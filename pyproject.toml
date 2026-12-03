@@ -9,10 +9,11 @@ keywords = ["ai", "agents", "rag", "langgraph", "fastapi"]
 # Each task in TASKS.md adds the packages it introduces (for example pydantic-settings in P1-1,
 # SQLAlchemy in P2-1, qdrant-client in P5-2). Vectors are Qdrant and the console is Next.js, so
 # chromadb and streamlit are not part of this design.
-# langchain, langchain-openai and langgraph are installed up front because Phase 10 builds on them; nothing
-# imports them yet (P10-1 adds langgraph-checkpoint-sqlite with the checkpointer). `openai` is imported lazily
-# in backend/app/core/llm.py for the OpenAI-compatible providers, which include Euron's euri endpoint, so that
-# provider, the planned LLM router and the planned euri embeddings provider need no extra package.
+# langchain, langchain-openai and langgraph back the workflow graph (Phase 10, with langgraph-checkpoint-sqlite for
+# the checkpointer). `openai` is imported lazily in backend/app/core/llm.py for the OpenAI-compatible providers,
+# which include Euron's euri endpoint, so the LLM router and the euri embeddings provider need no extra package;
+# it is installed up front with the others.
+# asyncpg is the PostgreSQL driver the Docker stack uses.
 # python-dotenv is not imported directly: pydantic-settings reads .env itself.
 dependencies = [
     "aiosqlite>=0.22.1",

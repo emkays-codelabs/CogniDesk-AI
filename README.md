@@ -1,6 +1,6 @@
 # CloudDesk AI
 
-_Last updated: 2026-11-27 22:43 +0530_
+_Last updated: 2026-12-04 00:45 +0530_
 
 > **Intelligent Resolution. Human-Controlled Decisions.**
 >
@@ -98,7 +98,7 @@ answers requests. What exists today:
 - **Service basics:** health routes (`/health`, `/health/live`, `/health/ready`), an `X-Request-ID` on every
   response and log line, redacted settings and JavaScript Object Notation (JSON) logging.
 - **Data:** SQLAlchemy models for 17 tables, tenant-scoped repositories, the Postgres schema, row-level
-  security policies and a first migration (the Structured Query Language (SQL) is text-checked only, never run against Postgres), and demo
+  security policies and a first migration (the Structured Query Language (SQL) was text-checked at first and, on 2026-11-27, run against a real Postgres 16, where the app now runs in Docker), and demo
   data: 13 tickets and 8 customers.
 - **Identity and guards:** JSON Web Token (JWT) sign-in for three demo users (viewer, agent, admin), role checks, a Redis rate
   limit and an audit log of every non-GET request.
