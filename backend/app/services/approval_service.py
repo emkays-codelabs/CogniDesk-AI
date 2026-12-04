@@ -128,11 +128,21 @@ async def expire_overdue(session: AsyncSession, now: datetime | None = None) -> 
     """FR-24: an approval nobody decided expires and the run escalates; it never executes."""
     approvals = ApprovalRepository(session)
     expired = await approvals.list_expired(now or datetime.now(UTC))
-    runs = {r.workflow_id for r in expired}
+    tickets = {r.workflow_id: r.ticket_id for r in expired}
     for row in expired:
         await approvals.decide(row.id, ApprovalStatus.rejected, "system", "Approval timed out.")
+    for ticket_id in set(tickets.values()):
+        await TicketRepository(session).update(
+            ticket_id, status=TicketStatus.escalated, approval_status=ApprovalStatus.rejected
+        )
     await session.commit()
-    for run_id in runs:
+    for run_id, ticket_id in tickets.items():
+        await WorkflowTracer(get_sessionmaker(), run_id, ticket_id).event(
+            WorkflowEventType.approval_resolved,
+            node="human_approval",
+            message="approval timed out; the run escalates and nothing was executed",
+            payload={"decision": "rejected", "note": "timeout"},
+        )
         await workflow_service.resume_workflow(run_id, ApprovalStatus.rejected.value, "timeout")
     return len(expired)
 

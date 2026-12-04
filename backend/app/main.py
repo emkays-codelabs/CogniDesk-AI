@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -19,17 +21,33 @@ from app.api.settings import router as settings_router
 from app.api.tickets import router as tickets_router
 from app.api.workflow import router as workflow_router
 from app.core.config import get_settings, redact_url
-from app.core.database import create_tables, dispose_engine
+from app.core.database import create_tables, dispose_engine, get_sessionmaker
 from app.core.logging import setup_logging
 from app.middleware.audit import AuditMiddleware
 from app.middleware.rate_limit import RateLimitMiddleware
 from app.middleware.request_id import HEADER as REQUEST_ID_HEADER
 from app.middleware.request_id import RequestIdMiddleware
+from app.services import approval_service
 from app.services.knowledge_service import index_knowledge_base
 from app.services.seed_service import bootstrap_demo_data
 from rag.ingest import get_vector_store
 
 logger = logging.getLogger(__name__)
+
+APPROVAL_SWEEP_SECONDS = 60
+
+
+async def _sweep_expired_approvals(interval: float = APPROVAL_SWEEP_SECONDS) -> None:
+    """FR-24: look for approvals nobody decided; each one expires and its run escalates."""
+    while True:
+        await asyncio.sleep(interval)
+        try:
+            async with get_sessionmaker()() as session:
+                expired = await approval_service.expire_overdue(session)
+            if expired:
+                logger.info("approvals expired", extra={"count": expired})
+        except Exception as exc:  # noqa: BLE001 - the sweep must outlive one bad pass
+            logger.error("approval sweep failed", extra={"error_type": type(exc).__name__})
 
 
 @asynccontextmanager
@@ -48,7 +66,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
             },
         )
     await _index_knowledge()
+    sweeper = asyncio.create_task(_sweep_expired_approvals())
     yield
+    sweeper.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await sweeper
     await dispose_engine()
 
 

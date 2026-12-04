@@ -68,6 +68,8 @@ class Settings(BaseSettings):
     approval_required_for_refunds: bool = True
     max_refund_without_approval: float = 0
     tool_timeout_seconds: float = 30
+    # FR-24: minutes an approval may wait before it expires and the run escalates.
+    approval_timeout_minutes: int = 1440
     rate_limit_per_minute: int = 120
     sample_data_dir: str = "./sample_data"
 

@@ -1,6 +1,6 @@
 # CLAUDE.md – CloudDesk AI, Project 1: Autonomous Customer Support & Resolution Platform
 
-_Last updated: 2026-11-27 22:27 +0530_
+_Last updated: 2026-12-04 23:49 +0530_
 
 This file is the single source of truth for building "Autonomous Customer Support & Resolution Platform". Read it before writing any code. When this file and a phase plan disagree, this file wins; update it first, then the code. The upstream product and architecture documents it is derived from are in `docs/` (§1.1).
 
@@ -96,7 +96,7 @@ Demo users: `admin@clouddesk.demo`, `sam.agent@clouddesk.demo`, `vic.viewer@clou
 | F13 | Every node, tool call, LLM call inspectable (timing, tokens, cost) | `workflow_events`, `GET /tickets/{id}/events` |
 | F14 | Runs offline in `DEMO_MODE` with no API key | `fake` provider in `backend/app/core/llm.py` |
 
-Status today: F1 to F14 are built and tested offline: the API, the specialist agents and rules, the graph with pause and resume (F9, F11), the trace behind F13, the ticket screen behind F12 and the fake provider (F14). Not built: the approval timeout (FR-24) and the other product requirements document (PRD) items in §20. The real model was exercised by hand through Docker, not by the test suite.
+Status today: F1 to F14 are built and tested offline: the API, the specialist agents and rules, the graph with pause and resume (F9, F11), the trace behind F13, the ticket screen behind F12 and the fake provider (F14). The approval timeout (FR-24) is built and tested offline; the other product requirements document (PRD) items in §20 are not. The real model was exercised by hand through Docker, not by the test suite.
 
 Non-functional: N1 JSON Web Token (JWT) auth (Supabase-compatible) · N2 rate limiting · N3 `X-Request-ID` on every
 response · N4 prompt-injection defence (ticket text is data) · N5 output validation before any reply
@@ -420,7 +420,8 @@ tags, summary) → `chunk_article` → embeddings → vector store + BM25 → `H
 - **Groundedness (N5):** `validate_customer_output` scores each claim against its cited chunk by word overlap (no judge model; `GROUNDEDNESS_THRESHOLD`, a module constant in `backend/app/core/output_validation.py`). Below **0.8** the
   reply is revised once, then escalated.
 - **Approval timeouts (FR-24):** an approval nobody decides expires and escalates. It never executes
-  by default. Not built.
+  by default. Built: `APPROVAL_TIMEOUT_MINUTES` (default 1440) sets `expires_at`, a sweep in the application
+  lifespan runs every 60 seconds, and an expired approval is rejected by `system`, the ticket escalates and a trace event records it.
 - Middleware order, outermost first: CORS → RequestId → RateLimit → Audit (so a 429 still carries the request id and CORS headers).
 
 ---
@@ -456,7 +457,7 @@ EMBEDDING_BASE_URL      empty falls back to the LLM base URL
 VECTOR_STORE            memory | qdrant
 QDRANT_URL, QDRANT_API_KEY, QDRANT_COLLECTION (clouddesk_knowledge)
 APPROVAL_REQUIRED_FOR_REFUNDS=true, MAX_REFUND_WITHOUT_APPROVAL=0
-TOOL_TIMEOUT_SECONDS, RATE_LIMIT_PER_MINUTE, SAMPLE_DATA_DIR
+TOOL_TIMEOUT_SECONDS, APPROVAL_TIMEOUT_MINUTES (default 1440), RATE_LIMIT_PER_MINUTE, SAMPLE_DATA_DIR
 LANGCHAIN_TRACING_V2, LANGCHAIN_API_KEY, LANGCHAIN_PROJECT (clouddesk-support)
 ```
 
@@ -471,7 +472,6 @@ MAX_GRAPH_STEPS=12                 budget that forces escalation instead of a lo
 ESCALATE_CONFIDENCE=0.6            escalate below this confidence
 MAX_CLARIFYING_QUESTIONS=2         then hand off to a human
 GROUNDEDNESS_THRESHOLD=0.8         output-judge floor before one revise
-APPROVAL_TIMEOUT_MINUTES           an undecided approval expires and escalates
 AUTONOMY_MODE                      copilot | supervised | autonomous (FR-41)
 COST_BUDGET_USD_PER_TICKET=0.08    tracked and alerted on, never an input to a decision
 ```
@@ -732,7 +732,7 @@ optional and is not a core exit criterion. All 14 phases are done and have their
   through make. Check each remaining target when the task that creates it lands (see `TASKS.md`), and fix this
   file if one differs.
 - Resolved in Phase 14: the per-environment var-files are `deployment/environments/<env>.tfvars`, not `terraform.tfvars`, so they can be committed while `terraform.tfvars` stays ignored. They hold non-secret sizing only.
-- Not built from the PRD (do not claim): an analytics page, memory erasure from the console, take-over and assign controls beyond `PATCH /tickets/{id}`, a tools and policies page, the approval timeout, the `prohibited` tier, and the harder evaluation set.
+- Not built from the PRD (do not claim): an analytics page, memory erasure from the console, take-over and assign controls beyond `PATCH /tickets/{id}`, a tools and policies page, the `prohibited` tier, and the harder evaluation set.
 - The upstream PRD, HLD and LLD are now in `docs/` (§1.1). The remaining course documents, and the
   `../deployment-agent/` and `../shared-infrastructure/` paths they reference, are still outside this
   repo. Decide whether they are copied in or referenced.

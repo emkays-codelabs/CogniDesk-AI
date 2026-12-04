@@ -50,7 +50,6 @@ from app.tools.factory import build_default_registry
 logger = logging.getLogger(__name__)
 
 AI_AUTHOR = "CloudDesk AI"
-APPROVAL_TTL = timedelta(hours=24)
 # A run still marked running after this long is treated as dead (a restart drops in-flight runs).
 RUN_STALE_AFTER = timedelta(minutes=15)
 
@@ -208,7 +207,8 @@ async def _handle_interrupt(run_id: str, values: dict[str, Any]) -> None:
                 reason="; ".join((values.get("risk") or {}).get("reasons", [])),
                 requested_by="ai",
                 status=ApprovalStatus.pending,
-                expires_at=datetime.now(UTC) + APPROVAL_TTL,
+                expires_at=datetime.now(UTC)
+                + timedelta(minutes=get_settings().approval_timeout_minutes),
             )
             first_id = first_id or row.id
         state = {**values, "approval_status": "pending", "approval_request_id": first_id}

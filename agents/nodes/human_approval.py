@@ -34,7 +34,12 @@ def human_approval(deps: GraphDeps) -> NodeFn:
         update: dict[str, Any] = {**progress(APPROVAL), "approval_status": status}
         if status == REJECTED:
             update["escalation_required"] = True
-            update["escalation_reason"] = "A person rejected the proposed actions."
+            timed_out = isinstance(decision, dict) and decision.get("note") == "timeout"
+            update["escalation_reason"] = (
+                "The approval timed out with no decision, so nothing was executed."
+                if timed_out
+                else "A person rejected the proposed actions."
+            )
         return update
 
     run.__name__ = APPROVAL

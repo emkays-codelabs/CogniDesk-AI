@@ -106,6 +106,51 @@ def test_a_rejected_refund_escalates_and_never_executes(client, agent_headers):
     assert not [a for a in executed if a["tool"] == "create_refund_request"]
 
 
+def test_an_approval_nobody_decides_expires_and_escalates_without_refunding(client, agent_headers):
+    """FR-24: an undecided approval never executes by default; it expires and escalates."""
+    from datetime import UTC, datetime, timedelta
+
+    from app.core.database import get_sessionmaker
+    from app.services import approval_service
+
+    ticket_id, _ = _run(client, agent_headers, "CD-1002")
+
+    async def sweep(now):
+        async with get_sessionmaker()() as session:
+            return await approval_service.expire_overdue(session, now=now)
+
+    # Nothing is overdue yet, so the sweep must leave the run paused.
+    assert client.portal.call(sweep, datetime.now(UTC)) == 0
+    assert client.get(f"{TICKETS}/{ticket_id}/workflow", headers=agent_headers).json()[
+        "status"
+    ] == ("waiting_for_approval")
+
+    assert client.portal.call(sweep, datetime.now(UTC) + timedelta(days=2)) == 1
+
+    state = client.get(f"{TICKETS}/{ticket_id}/workflow", headers=agent_headers).json()
+    assert state["status"] == "escalated"
+    detail = client.get(f"{TICKETS}/{ticket_id}", headers=agent_headers).json()
+    assert detail["status"] == "escalated"
+    assert detail["escalation"] is not None
+    executed = [a for a in detail["resolution_actions"] if a["status"] == "executed"]
+    assert not [a for a in executed if a["tool"] == "create_refund_request"]
+    assert "timed out" in detail["escalation"]["reason"]
+    events = client.get(f"{TICKETS}/{ticket_id}/events", headers=agent_headers).json()
+    assert any(
+        e["event_type"] == "approval_resolved" and "timed out" in e["message"] for e in events
+    )
+    # A second sweep finds nothing left to expire.
+    assert client.portal.call(sweep, datetime.now(UTC) + timedelta(days=2)) == 0
+
+
+def test_the_approval_timeout_comes_from_settings(monkeypatch):
+    from app.core.config import Settings
+
+    assert Settings().approval_timeout_minutes == 1440
+    monkeypatch.setenv("APPROVAL_TIMEOUT_MINUTES", "30")
+    assert Settings().approval_timeout_minutes == 30
+
+
 @pytest.mark.parametrize("number", ["CD-1005", "CD-1006", "CD-1009", "CD-1011"])
 def test_policy_cases_escalate_without_an_approval_wait(client, agent_headers, number):
     ticket_id, state = _run(client, agent_headers, number)
