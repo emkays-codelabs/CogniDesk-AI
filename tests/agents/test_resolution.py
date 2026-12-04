@@ -7,6 +7,7 @@ from agents.specialists.knowledge import KnowledgeAgent
 from agents.specialists.resolution import (
     VALIDATION_FAILED_MARKER,
     ResolutionAgent,
+    _ground_response,
     reply_failed_validation,
     trusted_values,
 )
@@ -176,6 +177,27 @@ async def test_a_leaking_reply_is_withheld_and_flagged_for_escalation(tool_env, 
     )
     assert reply_failed_validation(plan) and VALIDATION_FAILED_MARKER in plan.internal_notes
     assert "localhost" not in plan.customer_response
+
+
+def test_a_greeting_in_the_model_draft_is_not_repeated_after_ours():
+    evidence = [
+        Evidence(
+            id="a",
+            title="Refunds",
+            source="kb://a",
+            snippet="Refunds go back to the card.",
+            score=1,
+        )
+    ]
+    diagnosis = Diagnosis(problem="p", troubleshooting_steps=["1. Check the invoice"])
+
+    reply = _ground_response(
+        "Hello Sam, refunds go back to the card.", evidence, diagnosis, first_name="Sam"
+    )
+
+    assert reply.lower().count("hello") == 1
+    assert reply.startswith("Hello Sam,")
+    assert "refunds go back to the card" in reply.lower()
 
 
 async def test_model_failure_falls_back_to_the_grounded_reply(tool_env, seed_id, text_of):

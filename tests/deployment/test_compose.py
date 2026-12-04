@@ -82,7 +82,7 @@ def test_the_browser_facing_api_url_is_the_host_port():
     assert args["NEXT_PUBLIC_API_URL"] == "http://localhost:${BACKEND_PORT:-8000}"
 
 
-    """The Docker stack uses Postgres, Redis and Qdrant; SQLite and fakes are for offline tests."""
+def test_the_backend_runs_on_the_real_services_in_docker():
     """The Docker stack uses Postgres, Redis and Qdrant; SQLite and fakes are for offline tests."""
     env = SERVICES["backend"]["environment"]
 

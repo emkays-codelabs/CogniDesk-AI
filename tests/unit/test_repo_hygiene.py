@@ -163,9 +163,32 @@ class TestHooks:
     def test_the_claude_hook_blocks_with_exit_2_and_names_each_check(self):
         text = _read(".claude/hooks/pre-commit.sh")
 
-        assert text.count("exit 2") == 3
-        assert "ruff check" in text and "pytest" in text
+        assert text.count("exit 2") == 4
+        assert "ruff check" in text and "ruff format --check" in text and "pytest" in text
         assert "npm run --silent lint" in text and "frontend/node_modules" in text
+
+    def test_the_claude_hook_runs_the_full_suite_only_when_asked_and_names_where_it_always_runs(
+        self,
+    ):
+        text = _read(".claude/hooks/pre-commit.sh")
+
+        assert "FULL_TESTS" in text
+        assert "ship.sh" in text and "CI" in text
+        # the default path must not run the whole suite
+        assert "pytest -q -x $targets" in text and "tests/unit/test_env_settings.py" in text
+
+    def test_the_claude_hook_ignores_a_command_that_only_mentions_git_commit(self):
+        result = subprocess.run(
+            [self._sh(), ".claude/hooks/pre-commit.sh"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            input='{"tool_input": {"command": "grep -rn \\"git commit\\" docs"}}',
+            timeout=60,
+        )
+
+        assert result.returncode == 0
+        assert result.stderr == ""
 
     def test_the_git_hook_runs_the_stamp_script_and_skips_quietly_without_uv(self):
         text = _read(".githooks/pre-commit")

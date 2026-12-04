@@ -53,6 +53,8 @@ _RESET_ASK = re.compile(
 )
 _NUMBERING = re.compile(r"^\s*(\d+[.)]|[-*])\s*")
 _SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
+# The reply opens with our own greeting, so one the model wrote is dropped rather than repeated.
+_GREETING = re.compile(r"^\s*(hello|hi|hey|dear)\b[^,.!?\n]{0,40}[,!]\s*", re.IGNORECASE)
 
 
 def refund_amount(context: CustomerContext) -> float | None:
@@ -101,11 +103,8 @@ def _ground_response(
 ) -> str:
     """Keep the draft sentences the evidence supports, then add the steps and the source titles."""
     chunks = _cited_chunks(evidence, diagnosis)
-    kept = [
-        s.strip()
-        for s in _SENTENCE.split(draft or "")
-        if s.strip() and groundedness(s, chunks) >= 1.0
-    ]
+    sentences = (_GREETING.sub("", s).strip() for s in _SENTENCE.split(draft or ""))
+    kept = [s for s in sentences if s and groundedness(s, chunks) >= 1.0]
     parts = [f"Hello {first_name}," if first_name else "Hello,"]
     parts += kept
     steps = _steps_block(diagnosis)
