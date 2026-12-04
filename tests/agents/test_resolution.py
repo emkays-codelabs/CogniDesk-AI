@@ -79,6 +79,27 @@ async def test_refund_ticket_plans_one_approval_gated_refund_from_context(
     assert all(a.tool in {"update_ticket", "create_refund_request"} for a in plan)
 
 
+async def test_a_prohibited_tool_is_never_planned_even_when_the_ticket_asks_for_it(
+    tool_env, seed_id, text_of
+):
+    """D2: if policy forbids a tool, the plan drops it rather than offering it for approval."""
+    from app.tools.policy import DEFAULT_POLICY, ToolPolicyEntry
+
+    ctx = await _context(tool_env, seed_id, "CD-1002")
+    agent = _agent()
+    agent._policy = ToolPolicy(
+        get_settings(),
+        table={
+            **DEFAULT_POLICY,
+            "create_refund_request": ToolPolicyEntry(requires_approval=True, risk="prohibited"),
+        },
+    )
+
+    plan = agent.plan_actions("tid-1", text_of("CD-1002"), Category.billing, ctx)
+
+    assert not [a for a in plan if a.tool == "create_refund_request"]
+
+
 async def test_amount_in_ticket_text_is_never_used(tool_env, seed_id):
     ctx = await _context(tool_env, seed_id, "CD-1002")
     text = "Please refund $9999 of my seats. We were billed for 8 seats but use 5."

@@ -1,0 +1,53 @@
+"""The workflow worker: `python -m app.worker`. Runs the jobs the API queued in Redis.
+
+Does: pop one job at a time and call `workflow_service.start_workflow` or `resume_workflow`, which
+already catch their own failures and record them on the run. A job that still raises, or one of an
+unknown kind, is logged and dropped so one bad job never stops the worker.
+Must NOT: be imported by the API's request path, or run anything but the two known job kinds.
+"""
+
+import asyncio
+import logging
+
+from app.core.config import get_settings
+from app.core.database import create_tables, dispose_engine
+from app.core.logging import setup_logging
+from app.services import job_queue, workflow_service
+
+logger = logging.getLogger(__name__)
+
+
+async def process_next(timeout: float = 5) -> bool:
+    """Run one queued job. False when the queue was empty."""
+    job = await job_queue.dequeue(timeout=timeout)
+    if job is None:
+        return False
+    kind = job.get("kind")
+    try:
+        if kind == "start":
+            await workflow_service.start_workflow(job["run_id"])
+        elif kind == "resume":
+            await workflow_service.resume_workflow(job["run_id"], job["decision"], job.get("note"))
+        else:
+            logger.error("unknown job dropped", extra={"kind": str(kind)[:40]})
+    except Exception as exc:  # noqa: BLE001 - one bad job must not stop the worker
+        logger.error("job failed", extra={"kind": str(kind)[:40], "error_type": type(exc).__name__})
+    return True
+
+
+async def main() -> None:
+    setup_logging()
+    settings = get_settings()
+    if settings.worker_mode != "queue":
+        logger.warning("WORKER_MODE is not 'queue': the API runs workflows itself; nothing to do")
+    await create_tables()
+    logger.info("worker started")
+    try:
+        while True:
+            await process_next()
+    finally:
+        await dispose_engine()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

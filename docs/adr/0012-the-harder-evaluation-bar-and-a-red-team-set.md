@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted on 2026-11-27 (owner approval in chat). This is decision D6 in `CLAUDE.md` section 20. The decision is taken; the v1 gate in section 13 stays the only gate that runs until the red-team dataset and the harder metrics exist.
+Accepted on 2026-11-27 (owner approval in chat). This is decision D6 in `CLAUDE.md` section 20. The decision is taken and it was built on 2026-12-04: the harder metrics are in `tests/evaluation/test_eval_thresholds.py` and the red-team set is `datasets/red_team_cases.json`, run by `tests/evaluation/test_red_team.py`. Both fail the build. The red team found one real gap (a request to hand over secrets), now closed. On the 16 evaluation cases every measure is 1.0, so the set is too small to discriminate and should grow.
 
 ## Context
 

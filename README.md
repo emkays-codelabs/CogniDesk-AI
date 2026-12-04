@@ -1,6 +1,6 @@
 # CloudDesk AI
 
-_Last updated: 2026-12-04 00:45 +0530_
+_Last updated: 2026-12-05 00:31 +0530_
 
 > **Intelligent Resolution. Human-Controlled Decisions.**
 >
@@ -20,6 +20,8 @@ Designing Intelligent Systems That Last.
 
 **Name note**: the product is called CloudDesk AI. The repository, the Python package and the code are still
 named `clouddesk`.
+
+**Jump to:** [Table of contents](#table-of-contents) · [Getting started](#5-getting-started) · [How the numbering works](#71-how-the-project-numbering-works) · [Glossary](#8-glossary)
 
 ## Table of contents
 
@@ -41,6 +43,7 @@ named `clouddesk`.
    - [6.2 Working with Claude Code](#62-working-with-claude-code)
    - [6.3 Branches and pull requests](#63-branches-and-pull-requests)
 7. [Where to find things](#7-where-to-find-things)
+   - [7.1 How the project numbering works](#71-how-the-project-numbering-works)
 8. [Glossary](#8-glossary)
    - [8.1 Abbreviations](#81-abbreviations)
    - [8.2 Label schemes](#82-label-schemes)
@@ -92,7 +95,7 @@ account change waits for a recorded human approval.
 
 ## 2. Project status
 
-Phases 1 to 8 are complete and validated locally, and Phase 9 is built and awaiting its documents. The service starts offline, seeds a demo database and
+All 14 phases (84 tasks) are done and validated locally, and more was added afterwards (the last bullet below). The service starts offline, seeds a demo database and
 answers requests. What exists today:
 
 - **Service basics:** health routes (`/health`, `/health/live`, `/health/ready`), an `X-Request-ID` on every
@@ -112,23 +115,31 @@ answers requests. What exists today:
   validation and a secret scrubber.
 - **Memory:** short-term memory in Redis and long-term customer memory in the database, with duplicate
   skipping, a confidence floor and erasure.
-- **Console shell:** a Next.js app with navigation, a small user interface (UI) kit and placeholder pages. It has no real screens
-  yet and has not been opened in a browser.
-- **Containers:** Dockerfiles for the backend and frontend and a Compose stack. On 2026-11-27 the stack was built
-  and brought up once (see `MEMORY.md`).
+- **Console:** a Next.js app with navigation, a small user interface (UI) kit and eleven pages, including the ticket screen with its workflow steps,
+  evidence, approvals and actions, an analytics page and a tools-and-policies page. A headed browser test passed against the Docker stack
+  on 2026-11-27 (the two newest pages are not in it yet).
+- **Containers:** Dockerfiles for the backend and frontend and a Compose stack of six services (frontend, backend, worker, Postgres, Redis and
+  Qdrant). The stack was built and run with the real Euron model on 2026-11-27, and again on 2026-12-05 with the worker (see `MEMORY.md`).
 - An offline test suite (no network, no API key), a linter (Ruff) and a `Makefile`.
 - Tests that keep the documents honest: the task tracker's counters and dependencies, every link, the roadmap in this
   file, and the decision records are all checked, so a document that drifts fails the build.
 - A Claude Code setup in `.claude/` (see [6.2](#62-working-with-claude-code)).
 - The written specification and plan (see [7](#7-where-to-find-things)).
-- Architecture decision records in `docs/adr/`: seven decisions taken, and five open questions recorded as proposed.
+- Architecture decision records in `docs/adr/`: twelve decisions recorded. Two were built on 2026-12-04 (the prohibited tool tier and the harder evaluation bar) and two are deferred (write-capable MCP and Kubernetes).
 - The system diagrams and the API contract in `docs/design/`. The routes in the contract are built.
 
 - **Language-model layer and agents (Phase 9):** a `get_llm()` factory with a deterministic fake provider and an
   OpenAI-compatible provider (`openai`, or `euron`, Euron's euri API), `call_structured`, the six specialist agents and a
   16-case evaluation dataset. The LangGraph workflow (Phase 10), approvals and escalations (Phase 11), the console and ticket screen (Phases 12 and 13) and the evaluation and delivery files (Phase 14) are built on top.
 
-Nothing is deployed. Not built or not run: a real cloud deployment (the Terraform is validated, never applied), any GitHub Actions run, Postgres and the row-level-security policies against a live database, the approval timeout and the PRD extras in `CLAUDE.md` section 20. The real Euron model was exercised by hand through Docker; the test suite stays on the fake provider.
+- **Added after the 14 phases (2026-12-04 and 2026-12-05):** an approval timeout (an undecided approval expires after `APPROVAL_TIMEOUT_MINUTES` and the
+  run escalates), memory erasure for an admin (`DELETE /customers/{id}/memory` and an Erase memory button), a tenant setting on every Postgres
+  transaction (checked on a real Postgres as a non-superuser), a separate workflow worker (`WORKER_MODE=queue`), a prohibited tool tier that no approval can
+  unlock, a red-team set of 12 hostile tickets (none succeed) with a harder evaluation bar, and the analytics and tools-and-policies pages.
+
+Nothing is deployed. Not built or not run: a real cloud deployment (the Terraform is validated, never applied), any GitHub Actions run, row-level security
+enforced on the Docker stack (the backend connects as the Postgres superuser, which bypasses the policies), write-capable MCP and Kubernetes (deferred),
+and the model's quality at scale (the evaluation sets are small). `MEMORY.md` lists every open item.
 
 [↑ Back to top](#clouddesk-ai)
 
@@ -221,7 +232,7 @@ With Docker running, from the repository root:
 docker compose up --build
 ```
 
-The stack is `frontend` (:3000) to `backend` (:8000) to `postgres`, `redis` and `qdrant`, with named volumes, and every service is real: the backend uses PostgreSQL through `asyncpg`, real Redis and a local Qdrant container (no key needed). The chat model and the embeddings are Euron, chosen in `.env` (`LLM_PROVIDER=euron`, `EMBEDDING_PROVIDER=euron`). On start the backend creates its tables, seeds the demo data and fills Qdrant when it is empty. Row-level security is written and was tested against Postgres, but it is not enforced at runtime yet (the repository filter is the boundary). The compose file is checked statically; the stack was brought up and tested end to end on 2026-11-27 (see `MEMORY.md`). Compose values win over `.env` for the keys it sets.
+The stack is `frontend` (:3000) to `backend` (:8000) to `postgres`, `redis` and `qdrant`, plus a `worker` that runs the workflows the backend queues in Redis (`WORKER_MODE=queue`), with named volumes, and every service is real: the backend uses PostgreSQL through `asyncpg`, real Redis and a local Qdrant container (no key needed). The chat model and the embeddings are Euron, chosen in `.env` (`LLM_PROVIDER=euron`, `EMBEDDING_PROVIDER=euron`). On start the backend creates its tables, seeds the demo data and fills Qdrant when it is empty. Row-level security is written and was tested against Postgres, but it is not enforced at runtime yet (the repository filter is the boundary). The compose file is checked statically; the stack was brought up and tested end to end on 2026-11-27 (see `MEMORY.md`). Compose values win over `.env` for the keys it sets.
 
 Check a running stack with `BASE_URL=http://localhost:8000 make smoke`, and drive it in a visible browser with `cd frontend && npm run e2e` (Playwright). `make terraform-validate` checks the AWS, Azure and GCP Terraform offline; nothing is applied.
 
@@ -302,6 +313,55 @@ request also updates `TASKS.md`. The full flow is in [`docs/07_GIT_WORKFLOW.md`]
 The upstream design documents, `docs/01` to `docs/04`, describe the full multi-tenant product. This repository
 builds a single-tenant first version of the same architecture, and `docs/design/` shows that version.
 `CLAUDE.md` section 1.1 lists the differences.
+
+### 7.1 How the project numbering works
+
+Every requirement, decision, task and demo ticket carries a short label, and each label family has one home. Read the diagram left to
+right: requirements say what the product must do, decisions say why it is built this way, phases and tasks say how it was delivered, and the
+demo data exercises it. For example, `P10-5` is task 5 of phase 10 in `TASKS.md`, and it implements the requirements it names (such as `F9`).
+The full list of labels is in [8.2 Label schemes](#82-label-schemes).
+
+```mermaid
+flowchart LR
+    subgraph REQ["What must it do"]
+        direction TB
+        BO["BO-1 to BO-7<br/>business objectives"]
+        FR["FR-01 to FR-42<br/>NFR-01 to NFR-16<br/>upstream requirements"]
+        F["F1 to F14<br/>N1 to N8<br/>this project's requirements"]
+        BO --> FR --> F
+    end
+
+    subgraph DEC["Why it is built this way"]
+        direction TB
+        D["D1 to D6<br/>design decisions"]
+        ADR["ADR-0001 to ADR-0012<br/>one record per decision"]
+        D --> ADR
+    end
+
+    subgraph DEL["How it was delivered"]
+        direction TB
+        PH["Phase 1 to Phase 14<br/>14 build phases"]
+        PT["P10-5<br/>phase 10, task 5"]
+        BR["one branch, one commit,<br/>one test per task"]
+        PH --> PT --> BR
+    end
+
+    subgraph DATA["What it runs on"]
+        direction TB
+        CD["CD-1001 to CD-1013<br/>13 demo tickets"]
+        J["J1 to J5<br/>user journeys"]
+    end
+
+    F -->|"each maps to at least one"| TEST["tests/"]
+    PT -->|"implements"| F
+    D -.->|"changes"| F
+    CD -->|"exercise"| F
+    J -.->|"shape"| FR
+```
+
+![How the project labels fit together](docs/design/diagrams/08-project-numbering.svg)
+
+[↑ Back to top](#clouddesk-ai)
 
 [↑ Back to top](#clouddesk-ai)
 
@@ -461,6 +521,8 @@ Every abbreviation used in this repository's documents, written out. The documen
 | WS | WebSocket |
 | YAML | YAML Ain't Markup Language |
 
+[↑ Back to top](#clouddesk-ai) · [Glossary](#8-glossary)
+
 ### 8.2 Label schemes
 
 | Label | Meaning |
@@ -476,6 +538,8 @@ Every abbreviation used in this repository's documents, written out. The documen
 | J1 to J5 | User journey in the upstream product requirements document |
 | M1 to M4 | Mermaid diagram numbers in `docs/design/05_ARCHITECTURE.md` |
 | ADR-0001 to ADR-0012 | Architecture decision record number in `docs/adr/` |
+
+[↑ Back to top](#clouddesk-ai) · [Glossary](#8-glossary)
 
 ### 8.3 Plain words
 

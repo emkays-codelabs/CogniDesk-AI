@@ -1,6 +1,6 @@
 # Phase 14: system design evolution
 
-> **Status:** complete and validated locally. P14-1 to P14-5 are done. The stack was brought up in Docker; the Terraform roots were validated only; no workflow has run on GitHub; nothing is deployed.
+> **Status:** complete and validated locally. P14-1 to P14-5 are done. Added afterwards (2026-12-04 and 2026-12-05): the harder evaluation bar and the red-team set (decision D6), the prohibited tool tier (D2) and a separate workflow worker in the Docker stack; see `01_CODEBASE_EXPLAINED.md` and `03_INFRA_EVOLUTION.md`. The stack was brought up in Docker; the Terraform roots were validated only; no workflow has run on GitHub; nothing is deployed.
 
 ---
 

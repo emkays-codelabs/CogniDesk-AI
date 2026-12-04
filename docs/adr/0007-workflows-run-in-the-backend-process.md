@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Differs from upstream ADR-08, which queues runs on Redis for separate workers.
+Accepted. Differs from upstream ADR-08, which queues runs on Redis for separate workers. Amended on 2026-12-04: the default is still in process, but `WORKER_MODE=queue` now queues runs on Redis for a separate `python -m app.worker` process, which is what the Docker stack runs.
 
 ## Context
 

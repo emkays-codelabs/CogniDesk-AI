@@ -1,16 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { use } from "react";
+import { use, useState } from "react";
 import { DataState } from "@/components/ui/DataState";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { api } from "@/lib/api";
+import { isAdmin, useAuth } from "@/lib/auth";
 import { usePolling } from "@/lib/hooks";
 
 export default function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { data, error, loading } = usePolling(() => api.customer(id), [id]);
+  const { user } = useAuth();
+  const [version, setVersion] = useState(0);
+  const [erasing, setErasing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const { data, error, loading } = usePolling(() => api.customer(id), [id, version]);
+
+  async function erase() {
+    if (!window.confirm("Erase everything we remember about this customer? This cannot be undone.")) return;
+    setErasing(true);
+    try {
+      const done = await api.eraseCustomerMemory(id);
+      setNotice(`Erased ${done.rows} remembered ${done.rows === 1 ? "note" : "notes"}.`);
+      setVersion((v) => v + 1);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not erase the memory.");
+    } finally {
+      setErasing(false);
+    }
+  }
   return (
     <div>
       <Link href="/customers" className="text-sm text-slate-600 hover:underline">
@@ -67,6 +87,17 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
                   ))}
                 </ul>
               )}
+              <div className="mt-3 flex items-center gap-3">
+                <Button
+                  variant="secondary"
+                  disabled={!isAdmin(user) || erasing}
+                  title={isAdmin(user) ? undefined : "Only an admin can erase a customer's memory"}
+                  onClick={() => void erase()}
+                >
+                  {erasing ? "Erasing…" : "Erase memory"}
+                </Button>
+                {notice ? <span className="text-sm text-slate-600">{notice}</span> : null}
+              </div>
             </Card>
           </div>
         ) : null}

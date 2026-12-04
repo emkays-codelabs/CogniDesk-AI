@@ -1,6 +1,6 @@
 # CloudDesk user guide: from sign-in to resolution
 
-_Version 1.1 · updated 2026-11-27 · scope: the local Docker environment · checked against the code and the running screens, not against a deployed system._
+_Version 1.2 · updated 2026-12-05 · scope: the local Docker environment · checked against the code and the running screens, not against a deployed system._
 
 For support agents using the CloudDesk console. No technical knowledge is needed. Everything here is a demo: refunds and emails are simulated, so nothing real is sent or charged.
 
@@ -20,7 +20,7 @@ CloudDesk reads a support ticket, investigates it (customer, help articles, like
 1. Open the address. You land on the CloudDesk home page; choose **Open the console** or **Sign in**.
 2. Click one of the three demo users:
    - **Sam (agent)**: can run the AI workflow, approve or reject, reply and escalate. Use this one to follow the guide.
-   - **Admin**: everything Sam can do, plus rebuilding the knowledge index.
+   - **Admin**: everything Sam can do, plus rebuilding the knowledge index and erasing what is remembered about a customer.
    - **Vic (viewer)**: can read everything but cannot act. Action buttons are greyed out.
 3. You arrive on the **Dashboard**. Your name and role show at the top right. **Home** (top left) returns to the home page and **Sign out** ends your session.
 4. A session lasts a fixed eight hours from sign-in, whatever you do. After that you are sent back to sign in.
@@ -37,6 +37,8 @@ CloudDesk reads a support ticket, investigates it (customer, help articles, like
 | Escalations | Tickets handed to a specialist team, and why. |
 | Agents | The six AI agents and run statistics, with cost in United States dollars (USD) and Indian rupees (INR). |
 | Audit | A record of who changed what. |
+| Analytics | Counts and averages over everything the platform has done: tickets by status and channel, workflow runs by outcome and average run time, approvals and refund requests, escalations by team, and model usage. Cost is counted only for runs whose model has a verified price, and the page says how many runs are left out. |
+| Tools and policies | Every action the platform can take, how risky it is, and what has to happen before it runs: it runs on its own, it needs a person's approval, or it never runs at all. It also shows the refund limit and how long an approval may wait. |
 | Settings | Read-only view of the approval rules. |
 
 ## 5. Work a ticket, step by step
@@ -44,7 +46,7 @@ CloudDesk reads a support ticket, investigates it (customer, help articles, like
 1. Open **Tickets** and click a ticket, for example **CD-1010** (a simple feature request).
 2. The ticket page has three columns:
    - **Left:** the conversation and a **Reply** box with **Send reply**, **Request info** and **Escalate**. The box grows as you type, up to a maximum height.
-   - **Middle:** the **Customer**: company, plan, account status, seats, storage, customer since, region, customer identifier (ID) and a count of earlier tickets. Click the name for full details.
+   - **Middle:** the **Customer**: company, plan, account status, seats, storage, customer since, region, customer identifier (ID) and a count of earlier tickets. Click the name for full details. An admin can also open a customer and use **Erase memory** to delete every note the platform has saved about them; this cannot be undone, and it is recorded in the audit.
    - **Right:** **AI workflow**. Its status, progress bar and the **Run AI workflow** button stay at the top while you scroll the page.
 3. Click **Run AI workflow**. A message says "Workflow started." The button then reads **Workflow running…** and is disabled until the run ends; afterwards it reads **Run workflow again**. A second run cannot start while one is live.
 4. Watch the steps tick over. The platform has twelve possible steps: understand ticket, classify severity, customer context, knowledge retrieval, troubleshooting, resolution planning, risk check, human approval, execute resolution, escalation, ticket summary and memory update. **A single run uses only some of them**: it takes either human approval, execute or escalation depending on the risk check. The home page describes the same journey as ten stages (intake to memory); those are the same work grouped for readers, and the twelve steps here are what the platform actually runs.
@@ -80,7 +82,7 @@ Refunds and setting resets never run on their own.
 |---|---|
 | **Approve** | The requested action runs once. It cannot run twice, even if the run is retried. |
 | **Reject** | The action is cancelled and the ticket is escalated to a human team. |
-| Leave it pending | The ticket stays waiting. Nothing runs, and the ticket cannot be run again until someone decides. (There is no automatic expiry in this version.) |
+| Leave it pending | The ticket stays waiting. Nothing runs, and the ticket cannot be run again until someone decides. If nobody decides within the approval time limit (24 hours unless your administrator changed it), the approval expires, the ticket is escalated to a human team, and the escalation says it timed out. The action never runs by default. |
 
 4. The same request appears on the **Approvals** page.
 
@@ -97,6 +99,7 @@ To ask the customer for more detail, click **Request info**. The ticket moves to
 - **The run fails** (for example the model service is down): the ticket is escalated to a person rather than left stuck, and the panel shows the error. Start a new run with **Run again** only after the problem is fixed.
 - **The platform is unsure** on a serious ticket (confidence below 0.6): it escalates instead of guessing.
 - **There is little or no evidence** (the Evidence section is empty or every card is a Partial match): do not treat the diagnosis as confirmed. Check the **Knowledge** page, or escalate.
+- **The run stays on "Running" and no step moves:** the platform may be set to hand runs to a separate worker, and the worker may be stopped. Ask your administrator to check it. After 15 minutes a stuck run is treated as dead and you can start a new one.
 - **The run is slow:** with a real model each step can take tens of seconds. Do not start another run while one is going; the button is disabled while a run is active.
 - **The button is disabled:** a run is active, the ticket is waiting for approval, or you are signed in as the viewer.
 - **A "not allowed" message (409):** someone already decided or started it. Refresh the page.
@@ -125,6 +128,6 @@ To ask the customer for more detail, click **Request info**. The ticket moves to
 | Risk | How sensitive it would be to act on the issue. |
 | Approval | A person's authorisation before a controlled action runs. |
 | Escalation | Handing a case to a human specialist team. |
-| Memory | Safe customer notes kept to help future tickets. |
+| Memory | Safe customer notes kept to help future tickets. An admin can erase them for one customer. |
 | Audit | The record of actions and decisions. |
 | Model cost | The cost of the AI model's usage: actual, estimated, or unavailable when no verified price exists. |

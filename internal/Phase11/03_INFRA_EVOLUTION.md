@@ -40,7 +40,7 @@ Approvals, actions and escalations live in the application database on `backend-
 
 ## J. Health and resilience
 
-A paused run is stored, so a backend restart leaves the approval pending. The approval timeout that would expire it is not built.
+A paused run is stored, so a backend restart leaves the approval pending. Since 2026-12-04 an approval nobody decides expires after `APPROVAL_TIMEOUT_MINUTES` (default 1440) and the run escalates; the sweep that does it runs inside the API process every 60 seconds.
 
 ## K. Observability
 

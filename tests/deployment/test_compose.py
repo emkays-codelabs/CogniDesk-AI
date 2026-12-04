@@ -19,11 +19,11 @@ def test_the_project_is_named_clouddesk():
     assert COMPOSE["name"] == "clouddesk"
 
 
-def test_the_five_services_exist():
-    assert set(SERVICES) == {"frontend", "backend", "postgres", "redis", "qdrant"}
+def test_the_six_services_exist():
+    assert set(SERVICES) == {"frontend", "backend", "worker", "postgres", "redis", "qdrant"}
 
 
-@pytest.mark.parametrize("name", ["frontend", "backend", "postgres", "redis", "qdrant"])
+@pytest.mark.parametrize("name", ["frontend", "backend", "worker", "postgres", "redis", "qdrant"])
 def test_every_service_restarts_and_has_a_healthcheck(name):
     assert SERVICES[name]["restart"] == "unless-stopped"
     assert SERVICES[name]["healthcheck"]["test"]
@@ -31,7 +31,11 @@ def test_every_service_restarts_and_has_a_healthcheck(name):
 
 @pytest.mark.parametrize(
     ("service", "needs"),
-    [("frontend", {"backend"}), ("backend", {"postgres", "redis", "qdrant"})],
+    [
+        ("frontend", {"backend"}),
+        ("backend", {"postgres", "redis", "qdrant"}),
+        ("worker", {"postgres", "redis", "qdrant"}),
+    ],
 )
 def test_dependencies_wait_for_healthy(service, needs):
     depends = SERVICES[service]["depends_on"]
@@ -187,3 +191,13 @@ def test_no_secret_literals():
 
     assert hits == []
     assert "${JWT_SECRET:-change-me-demo-only}" in TEXT
+
+
+def test_the_worker_runs_the_worker_module_with_the_backends_settings_and_no_port():
+    worker, backend = SERVICES["worker"], SERVICES["backend"]
+
+    assert worker["command"] == ["python", "-m", "app.worker"]
+    assert worker["environment"] == backend["environment"]
+    assert backend["environment"]["WORKER_MODE"] == "${WORKER_MODE:-queue}"
+    assert "ports" not in worker
+    assert "backend-data:/app/data" in worker["volumes"]  # the checkpoints are shared

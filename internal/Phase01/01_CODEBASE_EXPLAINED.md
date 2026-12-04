@@ -120,9 +120,9 @@ Phase 1 contains eight parts. Think of the service as a small office with a fron
 
 ## D. Codebase structure and file-by-file explanation
 
-The Phase 1 application code is 531 lines across seven files today (it was 379 when the phase ended, because later phases added to `config.py`, `logging.py` and `main.py`), plus a 149-line test harness (106 when the phase ended). The line counts in the headings below are today's. Paths are relative to the project root.
+The Phase 1 application code is 538 lines across seven files today (it was 379 when the phase ended, because later phases added to `config.py`, `logging.py` and `main.py`), plus a 149-line test harness (106 when the phase ended). The line counts in the headings below are today's. Paths are relative to the project root.
 
-### `backend/app/main.py` (127 lines today; 33 in Phase 1, later phases added the seed hook and the auth, tickets, customers, dashboard, audit, settings, knowledge and mcp routers, and the knowledge indexing at startup and the approval-timeout sweep)
+### `backend/app/main.py` (131 lines today; 33 in Phase 1, later phases added the seed hook and the auth, tickets, customers, dashboard, audit, settings, knowledge and mcp routers, and the knowledge indexing at startup and the approval-timeout sweep)
 
 | Item | Explanation |
 |---|---|
@@ -138,7 +138,7 @@ The Phase 1 application code is 531 lines across seven files today (it was 379 w
 
 The order matters. Each `add_middleware` call wraps the previous layers, so the *last* one added is the *outermost*. CORS is added last, so it sees the request first and the response last.
 
-### `backend/app/core/config.py` (109 lines)
+### `backend/app/core/config.py` (112 lines)
 
 | Item | Explanation |
 |---|---|

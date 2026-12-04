@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     tool_timeout_seconds: float = 30
     # FR-24: minutes an approval may wait before it expires and the run escalates.
     approval_timeout_minutes: int = 1440
+    # inprocess: the API runs workflows itself (tests, demo).
+    # queue: it queues them in Redis for the separate `python -m app.worker` process.
+    worker_mode: Literal["inprocess", "queue"] = "inprocess"
     rate_limit_per_minute: int = 120
     sample_data_dir: str = "./sample_data"
 

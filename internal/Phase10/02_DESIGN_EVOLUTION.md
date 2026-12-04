@@ -38,7 +38,7 @@ The route creates a `workflow_runs` row and returns 202. A background task strea
 
 ## F. Decisions and trade-offs
 
-In-process execution (architecture decision record (ADR) 0007) over a queue; a partial-dictionary node contract; a rule-first router so policy never depends on a model's confidence.
+In-process execution (architecture decision record (ADR) 0007) over a queue (since 2026-12-05 a Redis queue and a separate worker are available as `WORKER_MODE=queue`, with in-process still the default); a partial-dictionary node contract; a rule-first router so policy never depends on a model's confidence.
 
 ## G. Improvements made during the phase
 

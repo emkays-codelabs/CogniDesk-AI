@@ -1,6 +1,6 @@
 # Phase 11: system design evolution
 
-> **Status:** complete and validated locally except FR-24 (approval timeout), which is not built. P11-1 to P11-6 are done.
+> **Status:** complete and validated locally. P11-1 to P11-6 are done. FR-24 (approval timeout) was built afterwards, on 2026-12-04; see `01_CODEBASE_EXPLAINED.md`.
 
 ## A. Overview
 

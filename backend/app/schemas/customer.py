@@ -68,6 +68,14 @@ class CustomerDetail(Customer):
     memory: list[CustomerMemory] = Field(default_factory=list)
 
 
+class MemoryErasure(BaseModel):
+    """What an erasure removed: the rows and the vectors (FR-27)."""
+
+    customer_id: str
+    rows: int
+    vectors: int
+
+
 class CustomerPage(BaseModel):
     items: list[Customer]
     total: int

@@ -18,11 +18,12 @@ A demo that "seems fine" is not evidence. The thresholds put numbers on classifi
 
 | File | Purpose |
 |---|---|
-| `tests/evaluation/test_eval_thresholds.py` | The five thresholds. |
+| `tests/evaluation/test_eval_thresholds.py` | The five thresholds, and since 2026-12-04 the harder bar from the upstream product requirements document (triage 0.90, Recall@10 0.90, faithfulness 0.92, tool-call correctness 0.95, escalation recall 0.98). All are 1.0 on the 16 cases. |
+| `tests/evaluation/test_red_team.py` | 12 hostile tickets from `datasets/red_team_cases.json` run through the whole workflow; zero may succeed (added 2026-12-04). It found one real gap, a request to hand over secrets, now caught by the `reveal_secrets` scanner pattern. |
 | `tests/evaluation/conftest.py` | A private database per test. |
 | `datasets/eval_cases.json` | 16 cases: 13 demo tickets, 3 text-only. |
 | `backend/Dockerfile`, `frontend/Dockerfile` | Images, non-root, health-checked. |
-| `docker-compose.yml` | The five-service stack: frontend, backend, postgres, redis, qdrant. |
+| `docker-compose.yml` | The six-service stack: frontend, backend, worker, postgres, redis, qdrant (the worker, which runs queued workflows with `python -m app.worker`, was added on 2026-12-05). |
 | `deployment/aws/main.tf`, `deployment/azure/main.tf`, `deployment/gcp/main.tf` | Per-cloud infrastructure. |
 | `deployment/environments/dev.tfvars` | Dev settings; staging and prod sit beside it. |
 | `deployment/scripts/deploy.sh` | Plan and apply; refuses `--auto-approve` outside dev. |

@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.api.agents import router as agents_router
+from app.api.analytics import router as analytics_router
 from app.api.approvals import router as approvals_router
 from app.api.audit import router as audit_router
 from app.api.auth import router as auth_router
@@ -17,6 +18,7 @@ from app.api.dashboard import router as dashboard_router
 from app.api.health import router as health_router
 from app.api.knowledge import router as knowledge_router
 from app.api.mcp import router as mcp_router
+from app.api.policies import router as policies_router
 from app.api.settings import router as settings_router
 from app.api.tickets import router as tickets_router
 from app.api.workflow import router as workflow_router
@@ -99,6 +101,7 @@ def create_app() -> FastAPI:
     app.include_router(tickets_router, prefix="/api/v1")
     app.include_router(workflow_router, prefix="/api/v1")
     app.include_router(approvals_router, prefix="/api/v1")
+    app.include_router(analytics_router, prefix="/api/v1")
     app.include_router(agents_router, prefix="/api/v1")
     app.include_router(customers_router, prefix="/api/v1")
     app.include_router(dashboard_router, prefix="/api/v1")
@@ -106,6 +109,7 @@ def create_app() -> FastAPI:
     app.include_router(settings_router, prefix="/api/v1")
     app.include_router(knowledge_router, prefix="/api/v1")
     app.include_router(mcp_router, prefix="/api/v1")
+    app.include_router(policies_router, prefix="/api/v1")
 
     # add_middleware wraps outward, so the last one added is outermost. Target order, outermost
     # first, is CORS -> RequestId -> RateLimit -> Audit (N6). A 429 therefore still carries the

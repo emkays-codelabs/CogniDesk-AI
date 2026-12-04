@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted on 2026-11-27 (owner approval in chat). This is decision D2 in `CLAUDE.md` section 20. The decision is taken; the code is not built yet, and building it needs a `TASKS.md` row.
+Accepted on 2026-11-27 (owner approval in chat). This is decision D2 in `CLAUDE.md` section 20. The decision is taken and it was built on 2026-12-04: `prohibited` is a risk tier in `ToolPolicy` (`close_account` and `delete_workspace`), `ToolRegistry.execute` refuses such a tool with the error `prohibited` even when approved, the planner drops it, and the tools-and-policies page shows it as "Never runs".
 
 ## Context
 

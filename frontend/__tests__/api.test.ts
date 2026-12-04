@@ -27,6 +27,18 @@ describe("api client", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  it("erases a customer's memory with a DELETE to the memory route", async () => {
+    setToken("abc");
+    const fetchMock = vi.fn().mockResolvedValue(reply(200, { customer_id: "c1", rows: 3, vectors: 0 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const done = await api.eraseCustomerMemory("c1");
+
+    expect(fetchMock.mock.calls[0][0]).toContain("/customers/c1/memory");
+    expect(fetchMock.mock.calls[0][1].method).toBe("DELETE");
+    expect(done.rows).toBe(3);
+  });
+
   it("sends the bearer token it holds", async () => {
     setToken("abc");
     const fetchMock = vi.fn().mockResolvedValue(reply(200, { ok: true }));

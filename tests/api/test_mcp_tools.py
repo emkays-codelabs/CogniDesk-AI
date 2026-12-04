@@ -14,7 +14,8 @@ def test_viewer_can_list_tools(client, viewer_headers):
     tools = response.json()["tools"]
     assert len(tools) == 9
     for tool in tools:
-        assert set(tool) == {"name", "description", "requires_approval"}
+        assert set(tool) == {"name", "description", "requires_approval", "prohibited"}
+        assert tool["prohibited"] is False  # the prohibited tools are not registered at all
         assert tool["description"]
 
 

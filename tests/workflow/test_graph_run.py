@@ -234,3 +234,43 @@ def test_a_second_run_while_one_is_running_is_a_conflict(client, agent_headers, 
     assert first.status_code == 202
     assert second.status_code == 409
     assert "in progress" in second.json()["detail"]
+
+
+def test_in_queue_mode_the_api_only_queues_and_a_worker_runs_it(client, agent_headers, monkeypatch):
+    """The split: the API returns 202 at once and does no work; the worker drains the queue."""
+    from app import worker
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("WORKER_MODE", "queue")
+    get_settings.cache_clear()
+
+    def drain():
+        async def go():
+            while await worker.process_next(timeout=0.2):
+                pass
+
+        client.portal.call(go)
+
+    ticket_id, state = _run(client, agent_headers, "CD-1002")
+    assert state["status"] == "running"  # queued, nothing has executed yet
+    assert client.get(f"{TICKETS}/{ticket_id}/events", headers=agent_headers).json() == []
+
+    drain()
+    state = client.get(f"{TICKETS}/{ticket_id}/workflow", headers=agent_headers).json()
+    assert state["status"] == "waiting_for_approval"
+
+    pending = client.get("/api/v1/approvals", headers=agent_headers, params={"status": "pending"})
+    approval = next(a for a in pending.json() if a["ticket_id"] == ticket_id)
+    done = client.post(
+        f"/api/v1/approvals/{approval['id']}/approve", headers=agent_headers, json={}
+    )
+    assert done.status_code == 200, done.text
+    detail = client.get(f"{TICKETS}/{ticket_id}", headers=agent_headers).json()
+    assert not [a for a in detail["resolution_actions"] if a["tool"] == "create_refund_request"]
+
+    drain()
+    state = client.get(f"{TICKETS}/{ticket_id}/workflow", headers=agent_headers).json()
+    assert state["status"] == "completed"
+    detail = client.get(f"{TICKETS}/{ticket_id}", headers=agent_headers).json()
+    refunds = [a for a in detail["resolution_actions"] if a["tool"] == "create_refund_request"]
+    assert len(refunds) == 1 and refunds[0]["status"] == "executed"

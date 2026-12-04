@@ -75,3 +75,18 @@ def test_provenance_rejects_id_from_ticket_text_and_ignores_other_fields():
         )
         == []
     )
+
+
+# --- D2: the prohibited tier -------------------------------------------------------------------
+
+
+def test_a_prohibited_tool_is_marked_and_ranked_above_high():
+    policy = ToolPolicy(Settings())
+
+    assert policy.is_prohibited("close_account")
+    assert policy.is_prohibited("delete_workspace")
+    assert policy.risk_tier("close_account") == "prohibited"
+    assert not policy.is_prohibited("create_refund_request")
+    assert not policy.is_prohibited(
+        "totally_unknown_tool"
+    )  # unknown fails closed as approval, not "never"

@@ -155,6 +155,8 @@ class ResolutionAgent:
         trusted = trusted_values(context)
         actions: list[PlannedAction] = []
         for tool, args, description in planned:
+            if self._policy.is_prohibited(tool):
+                continue  # D2: "never" is not offered for approval
             fields = self._policy.provenance_fields(tool)
             if validate_provenance(args, trusted, fields):
                 continue  # an argument without provenance is dropped, never executed

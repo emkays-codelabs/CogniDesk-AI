@@ -7,6 +7,7 @@ class ToolInfo(BaseModel):
     name: str
     description: str
     requires_approval: bool
+    prohibited: bool = False
 
 
 class ToolsResponse(BaseModel):

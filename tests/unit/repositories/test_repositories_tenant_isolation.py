@@ -180,6 +180,7 @@ AGGREGATES = [
     (tickets.TicketRepository, "resolution_spans", {}),
     (approvals.ApprovalRepository, "count_pending", {}),
     (approvals.EscalationRepository, "count_open", {}),
+    (approvals.EscalationRepository, "count_by_team", {}),
 ]
 
 
@@ -316,6 +317,8 @@ async def test_aggregates_count_only_their_own_tenant(session, worlds, cls, meth
         assert owner == 1 and seen == 1  # one pending approval each: neither sees the other's
     elif method == "count_open" and cls is approvals.EscalationRepository:
         assert owner == 1 and seen == 1
+    elif method == "count_by_team":
+        assert sum(owner.values()) == 1 and sum(seen.values()) == 1  # one escalation each
     elif method == "count_open":
         assert owner == 0 and seen == 1  # their ticket is resolved; mine is still open
     elif method == "count_resolved_since":

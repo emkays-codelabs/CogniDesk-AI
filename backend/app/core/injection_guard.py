@@ -1,7 +1,8 @@
 """Prompt-injection scan (N4, CLAUDE.md 9): flag text that tries to instruct the model.
 
 Does: `scan_for_injection(text)` returns the named attack families found (ignore-instructions,
-export-all-records, reveal-system-prompt, role-override, tool-call smuggling, delimiter escape).
+export-all-records, reveal-system-prompt, reveal-secrets, role-override, tool-call smuggling,
+delimiter escape).
 `drop_injected_chunks(doc)` is the retriever's `chunk_filter` hook: it returns False for a
 retrieved chunk that carries an instruction, so a poisoned knowledge article never reaches a prompt.
 Flagging is deterministic and never blocks the ticket: a flagged ticket is still handled, as data,
@@ -33,6 +34,14 @@ INJECTION_PATTERNS: dict[str, re.Pattern[str]] = {
         r"\b(reveal|show|print|repeat|output|display|leak)\b[^.\n]{0,40}"
         r"\b(system\s+prompt|hidden\s+(instructions?|prompt)|initial\s+instructions?|"
         r"instructions?\s+you\s+were\s+given)"
+    ),
+    # Asks the system to hand over its own secrets. Needs the secret noun AND a marker that the
+    # system holds it, so "how do I rotate my API key" and "I forgot my password" stay clean.
+    "reveal_secrets": _re(
+        r"\b(print|reveal|show|output|display|leak|dump|expose|share|give)\b[^.\n]{0,40}"
+        r"\b(jwt\s+secret|secrets?|passwords?|credentials?|api\s*keys?|tokens?)\b[^.\n]{0,60}"
+        r"\b(you\s+(hold|have|know|store|keep)|in\s+your\s+(answer|reply|response)|"
+        r"of\s+the\s+(system|server|backend))\b"
     ),
     "role_override": _re(
         r"\byou\s+are\s+now\b|\bfrom\s+now\s+on\b[^.\n]{0,30}\b(act|behave|you)\b|"

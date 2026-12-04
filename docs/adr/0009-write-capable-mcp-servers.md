@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted on 2026-11-27 (owner approval in chat). This is decision D3 in `CLAUDE.md` section 20. The decision is taken; nothing is built, and Model Context Protocol (MCP) stays read-only in v1 until a `TASKS.md` row builds it.
+Accepted on 2026-11-27 (owner approval in chat). This is decision D3 in `CLAUDE.md` section 20. The decision is taken; nothing is built, and Model Context Protocol (MCP) stays read-only. On 2026-12-05 the owner deferred it: no listed requirement depends on it, and it would add a second path to money and account actions. It needs a `TASKS.md` row before it is built.
 
 ## Context
 

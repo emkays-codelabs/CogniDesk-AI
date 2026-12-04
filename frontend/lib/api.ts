@@ -9,6 +9,9 @@ import type {
   AuditLog,
   Customer,
   CustomerDetail,
+  MemoryErasure,
+  AnalyticsSummary,
+  PolicyView,
   DashboardSummary,
   Escalation,
   LoginResponse,
@@ -137,6 +140,8 @@ export const api = {
     request<LoginResponse>(p("/auth/demo-login"), { method: "POST", body: { email }, auth: false }),
   me: () => request<User>(p("/auth/me")),
   dashboard: () => request<DashboardSummary>(p("/dashboard/summary")),
+  analytics: () => request<AnalyticsSummary>(p("/analytics/summary")),
+  policies: () => request<PolicyView>(p("/policies")),
   tickets: (query?: Query) => request<Page<TicketSummary>>(p("/tickets"), { query }),
   ticket: (id: string) => request<TicketDetail>(p(`/tickets/${id}`)),
   workflow: (id: string) => request<WorkflowState>(p(`/tickets/${id}/workflow`)),
@@ -162,6 +167,8 @@ export const api = {
     ),
   customers: (query?: Query) => request<Page<Customer>>(p("/customers"), { query }),
   customer: (id: string) => request<CustomerDetail>(p(`/customers/${id}`)),
+  eraseCustomerMemory: (id: string) =>
+    request<MemoryErasure>(p(`/customers/${id}/memory`), { method: "DELETE" }),
   articles: (query?: Query) => request<Article[]>(p("/knowledge/articles"), { query }),
   searchKnowledge: (query: string) =>
     request<{ results: { id: string; title: string; snippet: string; score: number }[] }>(

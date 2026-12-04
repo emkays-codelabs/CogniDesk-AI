@@ -164,3 +164,36 @@ async def test_non_idempotent_tool_runs_every_time():
     second = await reg.execute("search_docs", {})
     assert first.ok and second.ok and not second.idempotent
     assert calls.count("ping") == 2
+
+
+# --- D2: a prohibited tool is refused even with a recorded approval -----------------------------
+
+
+async def test_a_prohibited_tool_is_refused_even_when_approved_and_never_runs():
+    reg, calls = make_registry()
+
+    async def close_account(customer_id: str) -> dict:
+        """Close an account."""
+        calls.append(("close", customer_id))
+        return {"closed": customer_id}
+
+    reg.register(close_account)
+
+    for approved in (False, True):
+        result = await reg.execute("close_account", {"customer_id": "c1"}, approved=approved)
+        assert result.ok is False and result.error == "prohibited"
+    assert ("close", "c1") not in calls
+
+
+async def test_the_tool_listing_shows_a_prohibited_tool_as_refused_not_awaiting_approval():
+    reg, _ = make_registry()
+
+    async def close_account(customer_id: str) -> dict:
+        """Close an account."""
+        return {}
+
+    reg.register(close_account)
+    listed = {t["name"]: t for t in reg.list_tools()}
+
+    assert listed["close_account"]["prohibited"] is True
+    assert listed["create_refund_request"]["prohibited"] is False

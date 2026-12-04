@@ -10,6 +10,39 @@
 # Secrets come from the environment or an optional .env (git-ignored); nothing secret is written here.
 name: clouddesk
 
+# The backend and the worker run the same code with the same settings.
+x-backend-environment: &backend-environment
+  DEMO_MODE: "true"
+  ENVIRONMENT: development
+  CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-3000}
+  JWT_SECRET: ${JWT_SECRET:-change-me-demo-only}
+  DATABASE_URL: postgresql+asyncpg://clouddesk:${POSTGRES_PASSWORD:-clouddesk-local}@postgres:5432/clouddesk
+  CHECKPOINT_DB_PATH: /app/data/checkpoints.db
+  REDIS_URL: redis://redis:6379/0
+  USE_FAKE_REDIS: "false"
+  # Model settings come from the host environment or the project's .env (compose substitutes both),
+  # defaulting to the offline profile so a machine without a key still comes up. To run on Euron put
+  # LLM_PROVIDER=euron, EMBEDDING_PROVIDER=euron and LLM_API_KEY in .env; the key is only ever
+  # substituted here, never written. Embeddings change when the provider does: POST /knowledge/reindex.
+  LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+  LLM_API_KEY: ${LLM_API_KEY:-}
+  LLM_BASE_URL: ${LLM_BASE_URL:-}
+  LLM_MODEL: ${LLM_MODEL:-}
+  LLM_MODEL_FAST: ${LLM_MODEL_FAST:-}
+  LLM_MODEL_SMART: ${LLM_MODEL_SMART:-}
+  LLM_MODEL_REASONING: ${LLM_MODEL_REASONING:-}
+  LLM_PRICING: ${LLM_PRICING:-}
+  EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-fake}
+  EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+  EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
+  EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-384}
+  # Vectors live in Qdrant. Embeddings come from the project's .env (EMBEDDING_PROVIDER=euron);
+  # changing the embedding model needs POST /knowledge/reindex because it recreates the collection.
+  VECTOR_STORE: ${VECTOR_STORE:-qdrant}
+  QDRANT_URL: http://qdrant:6333
+  # queue: the API queues workflow runs in Redis and the worker executes them; inprocess runs them in the API.
+  WORKER_MODE: ${WORKER_MODE:-queue}
+
 services:
   postgres:
     image: postgres:16-alpine # pin by digest before production
@@ -62,35 +95,7 @@ services:
     env_file:
       - path: .env
         required: false
-    environment:
-      DEMO_MODE: "true"
-      ENVIRONMENT: development
-      CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-3000}
-      JWT_SECRET: ${JWT_SECRET:-change-me-demo-only}
-      DATABASE_URL: postgresql+asyncpg://clouddesk:${POSTGRES_PASSWORD:-clouddesk-local}@postgres:5432/clouddesk
-      CHECKPOINT_DB_PATH: /app/data/checkpoints.db
-      REDIS_URL: redis://redis:6379/0
-      USE_FAKE_REDIS: "false"
-      # Model settings come from the host environment or the project's .env (compose substitutes both),
-      # defaulting to the offline profile so a machine without a key still comes up. To run on Euron put
-      # LLM_PROVIDER=euron, EMBEDDING_PROVIDER=euron and LLM_API_KEY in .env; the key is only ever
-      # substituted here, never written. Embeddings change when the provider does: POST /knowledge/reindex.
-      LLM_PROVIDER: ${LLM_PROVIDER:-fake}
-      LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_BASE_URL: ${LLM_BASE_URL:-}
-      LLM_MODEL: ${LLM_MODEL:-}
-      LLM_MODEL_FAST: ${LLM_MODEL_FAST:-}
-      LLM_MODEL_SMART: ${LLM_MODEL_SMART:-}
-      LLM_MODEL_REASONING: ${LLM_MODEL_REASONING:-}
-      LLM_PRICING: ${LLM_PRICING:-}
-      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-fake}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
-      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
-      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-384}
-      # Vectors live in Qdrant. Embeddings come from the project's .env (EMBEDDING_PROVIDER=euron);
-      # changing the embedding model needs POST /knowledge/reindex because it recreates the collection.
-      VECTOR_STORE: ${VECTOR_STORE:-qdrant}
-      QDRANT_URL: http://qdrant:6333
+    environment: *backend-environment
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:
@@ -108,6 +113,33 @@ services:
         - python
         - -c
         - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3).status == 200 else 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "-m", "app.worker"]
+    env_file:
+      - path: .env
+        required: false
+    environment: *backend-environment
+    volumes:
+      - backend-data:/app/data # the workflow checkpoints are shared with the backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    healthcheck:
+      # The worker has no port. It is healthy while its process is alive and Redis answers.
+      test: ["CMD", "python", "-c", "import redis,os; redis.Redis.from_url(os.environ['REDIS_URL']).ping()"]
       interval: 30s
       timeout: 5s
       retries: 3

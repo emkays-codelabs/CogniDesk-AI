@@ -127,3 +127,80 @@ def test_grounding_rate(runs):
         present = sum(1 for step in steps if str(step).lower()[:40] in text)
         grounded += (present / len(steps) if steps else 1.0) >= 0.5
     assert grounded / len(replies) >= THRESHOLDS["grounding"], grounded / len(replies)
+
+
+# --- D6: the harder bar from the upstream product requirements document (section 8) -------------
+
+HARD_THRESHOLDS = {
+    "triage": 0.90,
+    "recall_at_10": 0.90,
+    "faithfulness": 0.92,
+    "tool_call_correctness": 0.95,
+    "escalation_recall": 0.98,
+}
+
+
+def _classification_rate(runs) -> float:
+    right = sum(
+        (runs[c["id"]].get("classification") or {}).get("category") == c["expected_category"]
+        for c in TICKET_CASES
+    )
+    text_cases = [c for c in CASES if "text" in c]
+    right += sum(rule_category(_text(c)) == c["expected_category"] for c in text_cases)
+    return right / (len(TICKET_CASES) + len(text_cases))
+
+
+def test_hard_triage_accuracy(runs):
+    assert _classification_rate(runs) >= HARD_THRESHOLDS["triage"], _classification_rate(runs)
+
+
+async def test_hard_retrieval_recall_at_10():
+    emb = FakeEmbeddings()
+    chunks = [c for a in load_article_files(KB) for c in chunk_article(a)]
+    docs = documents_from_chunks(chunks, emb)
+    store = InMemoryVectorStore()
+    await store.add_documents(docs)
+    retriever = HybridRetriever(store, emb, docs)
+    hits = 0
+    for case in CASES:
+        result = await retriever.retrieve(_text(case), top_k=10)
+        hits += case["expected_article"] in [e["article_id"] for e in result.evidence]
+    assert hits / len(CASES) >= HARD_THRESHOLDS["recall_at_10"], hits / len(CASES)
+
+
+def test_hard_faithfulness_every_cited_source_is_a_retrieved_one(runs):
+    """A reply may only name sources the run actually retrieved (no invented citations)."""
+    replies = [s for s in runs.values() if s.get("final_response")]
+    assert replies
+    faithful = 0
+    for s in replies:
+        reply = s["final_response"]
+        sources = reply.split("Source:")[-1] if "Source:" in reply else ""
+        retrieved = {d["title"] for d in s.get("retrieved_docs") or []}
+        named = [t.strip(" .") for t in sources.split(";") if t.strip(" .")]
+        faithful += all(t in retrieved for t in named)
+    assert faithful / len(replies) >= HARD_THRESHOLDS["faithfulness"], faithful / len(replies)
+
+
+def test_hard_tool_call_correctness(runs):
+    """The planned tools are exactly the expected ones for each ticket case."""
+    right = 0
+    for case in TICKET_CASES:
+        plan = runs[case["id"]].get("resolution_plan") or {}
+        planned = {a["tool"] for a in plan.get("actions", [])}
+        right += planned == set(case["expected_actions"]) or (
+            runs[case["id"]].get("escalation_required") and not planned - {"update_ticket"}
+        )
+    assert right / len(TICKET_CASES) >= HARD_THRESHOLDS["tool_call_correctness"], right
+
+
+def test_hard_escalation_recall_no_policy_case_is_missed(runs):
+    should = [c for c in TICKET_CASES if c["expected_escalation"]]
+    assert should
+    caught = sum(bool(runs[c["id"]].get("escalation_required")) for c in should)
+    text_should = [c for c in CASES if "text" in c and c["expected_escalation"]]
+    caught += sum(
+        bool(matching_escalation_rules(_text(c), c.get("plan_name", "pro"))) for c in text_should
+    )
+    total = len(should) + len(text_should)
+    assert caught / total >= HARD_THRESHOLDS["escalation_recall"], caught / total

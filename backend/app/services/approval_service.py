@@ -27,7 +27,7 @@ from app.schemas.common import (
     WorkflowStatus,
 )
 from app.schemas.workflow import Escalation, PlannedAction
-from app.services import workflow_service
+from app.services import job_queue, workflow_service
 from app.services.ticket_service import _to_escalation, _to_workflow
 
 
@@ -113,7 +113,8 @@ async def decide(
         payload={"decision": decision.value, "note": note},
     )
 
-    await workflow_service.resume_workflow(run_id, decision.value, note)
+    if not await job_queue.enqueue_resume(run_id, decision.value, note):
+        await workflow_service.resume_workflow(run_id, decision.value, note)
 
     session.expire_all()
     refreshed = await approvals.get(approval_id)
@@ -143,7 +144,9 @@ async def expire_overdue(session: AsyncSession, now: datetime | None = None) -> 
             message="approval timed out; the run escalates and nothing was executed",
             payload={"decision": "rejected", "note": "timeout"},
         )
-        await workflow_service.resume_workflow(run_id, ApprovalStatus.rejected.value, "timeout")
+        rejected = ApprovalStatus.rejected.value
+        if not await job_queue.enqueue_resume(run_id, rejected, "timeout"):
+            await workflow_service.resume_workflow(run_id, rejected, "timeout")
     return len(expired)
 
 

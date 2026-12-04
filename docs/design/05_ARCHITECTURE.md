@@ -1,6 +1,6 @@
 # CloudDesk AI architecture
 
-_Last updated: 2026-11-27 22:43 +0530_
+_Last updated: 2026-12-05 00:31 +0530_
 
 Target architecture for the autonomous support-resolution platform. `CLAUDE.md` wins if this document disagrees with it.
 
@@ -8,7 +8,7 @@ These are CloudDesk's own diagrams, for the single-tenant v1 this repository bui
 high-level and low-level designs for the full product are [`03_HLD.md`](../03_HLD.md) and [`04_LLD.md`](../04_LLD.md) one folder up;
 `CLAUDE.md` §1.1 tables where the two differ and §20 lists the decisions still open.
 
-This is the design, and v1 of it is built: all 14 phases exist and run locally in Docker on real services (PostgreSQL, Redis, a local Qdrant container, Euron embeddings and chat). What is not built: row-level security enforced at runtime, the approval timeout, and the decisions D2, D3, D5 and D6 in `CLAUDE.md` §20. The Terraform and the GitHub workflows are written and validated only: no cloud account has been applied, no workflow has run, and nothing in these diagrams is deployed.
+This is the design, and v1 of it is built: all 14 phases exist and run locally in Docker on real services (PostgreSQL, Redis, a local Qdrant container, Euron embeddings and chat). What is not built: row-level security enforced on the Docker stack (the per-transaction tenant setting is built and was checked on a real Postgres as a non-superuser, but the stack's backend connects as the superuser), and the decisions D3 and D5 in `CLAUDE.md` §20, which the owner deferred. Built after the first release of this design: the approval timeout, the prohibited tool tier, the red-team set and a separate workflow worker. The Terraform and the GitHub workflows are written and validated only: no cloud account has been applied, no workflow has run, and nothing in these diagrams is deployed.
 
 The product is used by support agents of the fictional software as a service (SaaS) **CloudDesk**. A ticket is understood, classified, investigated, and turned into a resolution plan. A human approves anything that spends money or changes an account. v1 integrations are mocks: the platform does not send real email and does not issue real refunds.
 
@@ -416,7 +416,7 @@ flowchart LR
 
 1. The console calls `POST /api/v1/tickets/{id}/run`.
 2. `workflow_service.create_run()` writes `workflow_runs` and returns **202** `{workflow_id}`.
-3. `BackgroundTasks` starts the graph. v1 runs the workflow in-process. A separate worker is a later extension.
+3. `BackgroundTasks` starts the graph. By default (`WORKER_MODE=inprocess`) the workflow runs in the API process. With `WORKER_MODE=queue`, which the Docker stack sets, the API instead pushes a job onto a Redis list and a separate `worker` process runs it; approvals queue a resume job the same way.
 4. After every node, state is saved. The console polls `GET /tickets/{id}/workflow` every 2 seconds.
 5. `human_approval` interrupts. The service writes `approval_requests` and sets the ticket to `waiting_on_approval`.
 6. `POST /approvals/{id}/approve` or reject calls `approval_service.decide()` and resumes with `Command(resume=…)`.
@@ -600,7 +600,7 @@ The Docker stack runs on real services and needs only your Euron key in `.env`. 
 | Frontend | `:3000` | n/a |
 | Backend | `:8000` (`BACKEND_PORT` moves it) | n/a |
 
-Compose is `frontend → backend → postgres, redis, qdrant`, with `depends_on: service_healthy`, named volumes, and `restart: unless-stopped`. On start the backend creates its tables, seeds the demo data and fills Qdrant when it is empty.
+Compose is `frontend → backend → postgres, redis, qdrant`, plus a `worker` (the backend's code, started with `python -m app.worker`) that runs the workflows the backend queues in Redis and shares the checkpoint volume, with `depends_on: service_healthy`, named volumes, and `restart: unless-stopped`. On start the backend creates its tables, seeds the demo data and fills Qdrant when it is empty.
 
 Images: backend `python:3.12-slim`, non-root user `app`, `HEALTHCHECK` on `/health/live`, build context the repository root. Frontend `node:22-alpine`, `output: "standalone"`, non-root, `HEALTHCHECK` on `/api/health`.
 
@@ -612,6 +612,7 @@ Dev [icon: monitor, color: blue, label: "Developer browser"]
 Compose [icon: docker, color: blue, label: "Docker Compose"] {
   Web [icon: next, label: "frontend :3000"]
   Api [icon: fastapi, label: "backend :8000"]
+  Worker [icon: server, label: "worker (python -m app.worker)"]
   PgC [icon: postgres, label: "postgres"]
   RedisC [icon: redis, label: "redis"]
   QdrantC [icon: qdrant, label: "qdrant"]
@@ -628,6 +629,10 @@ Api > RedisC: "cache and rate limit"
 Api > QdrantC: "knowledge vectors"
 Api > PgC: "tickets, customers, approvals, audit"
 Api > Checkpoint: "paused graphs"
+Api > RedisC: "queues workflow jobs"
+Worker > RedisC: "takes jobs"
+Worker > PgC: "tickets, runs, approvals"
+Worker > Checkpoint: "paused graphs"
 PgC > Vol
 RedisC > Vol
 QdrantC > Vol
@@ -641,6 +646,10 @@ flowchart LR
   Api --> RedisC[redis]
   Api --> QdrantC[qdrant]
   Api --> Checkpoint["checkpoints.db (backend-data volume)"]
+  Api -- queues jobs --> RedisC
+  Worker["worker"] -- takes jobs --> RedisC
+  Worker --> PgC
+  Worker --> Checkpoint
   PgC --> Vol[named volumes]
   RedisC --> Vol
   QdrantC --> Vol
@@ -648,7 +657,7 @@ flowchart LR
 
 ![The local Docker stack](diagrams/05-local-docker-stack.svg)
 
-Offline tests skip Compose. They use SQLite, fakeredis, the in-memory vector store, the fake LLM, and an in-memory checkpointer. Row-level security is applied to a real Postgres in a separate check, but the API does not yet set `app.tenant_id`, so at runtime the repository filter is the boundary.
+Offline tests skip Compose. They use SQLite, fakeredis, the in-memory vector store, the fake LLM, and an in-memory checkpointer. Row-level security is applied to a real Postgres in a separate check, and the API now sets `app.tenant_id` on every Postgres transaction. The Docker stack's backend still connects as the superuser, which bypasses the policies, so there the repository filter is the boundary.
 
 ---
 
@@ -658,7 +667,7 @@ Terraform is one root per cloud, `deployment/aws`, `deployment/azure` and `deplo
 
 These products stay outside every cloud account: **Supabase** (Postgres and JWT), **Qdrant Cloud**, and the **LLM API**.
 
-v1 background work stays inside the backend process. A restart can drop an in-memory pause. File checkpoints survive only if that file is on a volume. A separate worker is not part of v1.
+By default background work stays inside the backend process, and a restart can drop an in-memory pause. File checkpoints survive only if that file is on a volume. With `WORKER_MODE=queue` a separate worker process runs the workflows (the Docker stack does this); a queued job is lost only if Redis loses it, and a run still marked running after 15 minutes is treated as dead. An approval nobody decides expires after `APPROVAL_TIMEOUT_MINUTES` (default 1440) and the run escalates.
 
 Image tags equal the git Secure Hash Algorithm (SHA). The image that was tested is the image that ships.
 

@@ -26,6 +26,8 @@ None added. The user interface (UI) polls the backend over the same Representati
 
 `BackgroundTasks` start a run after the 202 response. Resume goes through `workflow_service.resume_workflow` from the approval route.
 
+**Updated 2026-12-05.** That is still the default (`WORKER_MODE=inprocess`: the tests and the offline demo). With `WORKER_MODE=queue` the API instead pushes a start or resume job onto a Redis list (`backend/app/services/job_queue.py`) and returns at once, and a separate process (`python -m app.worker`, a `worker` service in `docker-compose.yml`) pops the jobs and calls the same two service functions. The two processes share the workflow checkpoints through the `backend-data` volume. A queued job is lost if Redis loses it; a run still marked `running` after 15 minutes is treated as dead. Run in the Docker stack on 2026-12-05: queued by the API, paused for approval by the worker, resumed by the worker after an approval, one refund executed.
+
 ## G. Lifecycle commands
 
 `BACKEND_PORT=18000 docker compose up --build -d backend`, then `POST /api/v1/tickets/{id}/run` and `GET /api/v1/tickets/{id}/workflow`.

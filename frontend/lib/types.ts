@@ -102,6 +102,44 @@ export type CustomerMemory = {
   confidence?: number;
 };
 
+export type AnalyticsSummary = {
+  tickets: { total: number; by_status: Record<string, number>; by_channel: Record<string, number> };
+  workflow: {
+    runs: number;
+    by_status: Record<string, number>;
+    avg_duration_seconds: number;
+    cost: {
+      total_tokens: number;
+      usd: number;
+      runs_with_verified_price: number;
+      runs_without_verified_price: number;
+    };
+  };
+  approvals: { by_status: Record<string, number>; refund_requests: number };
+  escalations: { by_team: Record<string, number> };
+};
+
+export type PolicyRow = {
+  name: string;
+  description: string;
+  risk: string;
+  requires_approval: boolean;
+  prohibited: boolean;
+  registered: boolean;
+};
+
+export type PolicyView = {
+  tools: PolicyRow[];
+  limits: {
+    refunds_require_approval: boolean;
+    max_refund_without_approval: number;
+    approval_timeout_minutes: number;
+    tool_timeout_seconds: number;
+  };
+};
+
+export type MemoryErasure = { customer_id: string; rows: number; vectors: number };
+
 export type CustomerDetail = Customer & {
   subscription: Subscription | null;
   workspace: Workspace | null;

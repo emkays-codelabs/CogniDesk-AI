@@ -113,6 +113,7 @@ class ToolRegistry:
                 "name": n,
                 "description": t.description,
                 "requires_approval": self._policy.requires_approval(n),
+                "prohibited": self._policy.is_prohibited(n),
             }
             for n, t in self._tools.items()
         ]
@@ -141,6 +142,8 @@ class ToolRegistry:
         workflow_id: str,
         trusted_values: Iterable[Any] | None,
     ) -> ToolResult:
+        if self._policy.is_prohibited(name):
+            return ToolResult(ok=False, error="prohibited")  # no approval can unlock it
         requires_approval = self._policy.requires_approval(name, args)
         if requires_approval and not approved:
             return ToolResult(ok=False, error="approval_required")

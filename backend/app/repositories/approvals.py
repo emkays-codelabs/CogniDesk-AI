@@ -91,6 +91,14 @@ class EscalationRepository(ScopedRepository[Escalation]):
             stmt = stmt.where(Escalation.status == status)
         return list((await self.session.execute(stmt)).scalars().all())
 
+    async def count_by_team(self) -> dict[str, int]:
+        stmt = (
+            sa.select(Escalation.assigned_team, sa.func.count())
+            .where(Escalation.tenant_id == self.tenant_id)
+            .group_by(Escalation.assigned_team)
+        )
+        return {(team or "unassigned"): n for team, n in (await self.session.execute(stmt)).all()}
+
     async def count_open(self) -> int:
         stmt = (
             sa.select(sa.func.count())

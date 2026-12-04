@@ -16,7 +16,7 @@ from app.repositories.tickets import TicketRepository
 from app.repositories.workflow import WorkflowEventRepository, WorkflowRunRepository
 from app.schemas.approval import WorkflowEvent
 from app.schemas.workflow import WorkflowState
-from app.services import workflow_service
+from app.services import job_queue, workflow_service
 from app.services.ticket_service import _to_workflow
 
 router = APIRouter(prefix="/tickets", tags=["workflow"], dependencies=[Depends(get_current_user)])
@@ -49,7 +49,8 @@ async def run_workflow(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Ticket not found") from None
     except workflow_service.RunConflict as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, detail=str(exc)) from None
-    background.add_task(workflow_service.start_workflow, run_id)
+    if not await job_queue.enqueue_start(run_id):
+        background.add_task(workflow_service.start_workflow, run_id)
     return RunAccepted(workflow_id=run_id)
 
 

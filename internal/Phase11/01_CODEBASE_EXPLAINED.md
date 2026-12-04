@@ -1,6 +1,6 @@
 # Phase 11 explained: approval and escalation
 
-> **Status:** implemented and tested offline. Approval timeouts (FR-24) are NOT built. Nothing is deployed.
+> **Status:** implemented and tested offline. Approval timeouts (FR-24) were built afterwards, on 2026-12-04: `APPROVAL_TIMEOUT_MINUTES` (default 1440) sets `expires_at`, a 60-second sweep in the application lifespan calls `approval_service.expire_overdue`, which rejects the approval as `system`, escalates the ticket, writes an `approval_resolved` trace event and resumes the run with the note `timeout`, so the escalation reason says the approval timed out and nothing was executed. Nothing is deployed.
 
 ## A. Executive summary
 

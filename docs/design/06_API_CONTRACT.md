@@ -1,6 +1,6 @@
 # Project 1 – Backend API Contract (v1)
 
-_Last updated: 2026-11-27 21:56 +0530_
+_Last updated: 2026-12-05 00:31 +0530_
 
 Base uniform resource locator (URL): `http://localhost:8000` (environment `NEXT_PUBLIC_API_URL`). All routes below are prefixed with `/api/v1`
 except the health routes. All non-auth routes require `Authorization: Bearer <jwt>`.
@@ -9,12 +9,12 @@ from `A-Za-z0-9._:-`; any other value is replaced with a universally unique iden
 Errors: `{ "detail": string }` with proper Hypertext Transfer Protocol (HTTP) status.
 
 This is the v1 surface. The upstream low-level design (LLD) §4 also specifies routes this contract does not carry — an
-editable approval decision, customer feedback, analytics, memory erasure, the widget session and the
+editable approval decision, customer feedback, analytics, the widget session and the
 Server-sent events (SSE) stream. Each is listed under “Upstream Must requirements with no CloudDesk requirement” in
 `PLAN.md` and needs a decision before it is added here.
 
 **Built and planned.** Built today: health, auth, dashboard, tickets (list, create, read, `/reply`,
-`/request-info`, `/escalate`, PATCH), customers, knowledge, audit, settings and `/mcp/tools`. **Planned, not built
+`/request-info`, `/escalate`, PATCH), customers (and `DELETE /customers/{id}/memory`), knowledge, audit, settings, `/mcp/tools`, `/analytics/summary` and `/policies`. **Planned, not built
 yet** (marked below): `/tickets/{id}/run`, `/workflow` and `/events` (Phase 10), `/approvals` (Phase 11),
 `/escalations` (P11-6) and `/agents` (P10-7). The Workflow state and Approvals shapes describe those planned routes.
 
@@ -34,6 +34,12 @@ yet** (marked below): `/tickets/{id}/run`, `/workflow` and `/events` (Phase 10),
 `User = { id, email, full_name, role, avatar_url? }`
 
 `demo-login` needs `email` or `role` (**422** otherwise). It looks the user up among the seeded profiles (`admin@`, `sam.agent@`, `vic.viewer@clouddesk.demo`); an unknown email, or an email and role that name different users, is **401**. The token lasts 8 hours, `sub` is the profile id, and no server secret is ever returned. `/auth/me` is **401** for a missing, bad or expired token.
+
+## Analytics
+`GET /analytics/summary` (any role) → `{ tickets: { total, by_status, by_channel }, workflow: { runs, by_status, avg_duration_seconds, cost: { total_tokens, usd, runs_with_verified_price, runs_without_verified_price } }, approvals: { by_status, refund_requests }, escalations: { by_team } }`. Counted from the platform's own tables over the most recent 500 runs; a run whose model has no verified price is counted in `runs_without_verified_price` and left out of `usd`.
+
+## Policies
+`GET /policies` (any role) → `{ tools: { name, description, risk: "low"|"medium"|"high"|"prohibited", requires_approval, prohibited, registered }[], limits: { refunds_require_approval, max_refund_without_approval, approval_timeout_minutes, tool_timeout_seconds } }`. Read only. A prohibited tool is never registered and never runs, whatever the approval.
 
 ## Dashboard
 `GET /dashboard/summary` → `{ open_tickets, resolved_today, pending_approvals, escalations_open, avg_resolution_minutes, by_severity:{low,medium,high,critical}, by_category:{[category]:number}, recent_tickets: TicketSummary[], agent_activity: WorkflowEvent[] }`
@@ -120,6 +126,7 @@ WorkflowEvent = { id, workflow_id, ticket_id, event_type: "node_started"|"node_c
 |---|---|
 | GET | `/customers?search=&page=&page_size=` → `{items: Customer[], total, page, page_size}` |
 | GET | `/customers/{id}` → `CustomerDetail = Customer & { subscription, workspace, tickets: TicketSummary[], memory: CustomerMemory[] }` |
+| DELETE | `/customers/{id}/memory` (admin) → `MemoryErasure = { customer_id, rows, vectors }`; deletes every note and vector for that customer, audited, 404 for an unknown customer, 403 for agent and viewer |
 
 ```ts
 Customer = { id, name, email, company, plan_name, status: "active"|"trial"|"past_due"|"churned", created_at, region, lifetime_value }  // company and region may be ""
@@ -156,4 +163,4 @@ CustomerMemory = { id, customer_id, memory_type: "preference"|"past_issue"|"trou
 
 ## Settings
 `GET /settings` → `{ demo_mode, environment, llm: {llm_provider, llm_model, embedding_provider, embedding_model, api_key_configured, tracing}, vector_store, redis: "real"|"fake", database: "sqlite"|"postgres", approval_policy: { refunds_require_approval, max_refund_without_approval, approval_required_tools: string[] } }`
-`GET /mcp/tools` → `{ tools: {name, description, requires_approval}[] }` (Model Context Protocol (MCP) server introspection; built, any signed-in role)
+`GET /mcp/tools` → `{ tools: {name, description, requires_approval, prohibited}[] }` (Model Context Protocol (MCP) server introspection; built, any signed-in role)

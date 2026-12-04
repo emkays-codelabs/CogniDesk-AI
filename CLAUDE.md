@@ -1,6 +1,6 @@
 # CLAUDE.md – CloudDesk AI, Project 1: Autonomous Customer Support & Resolution Platform
 
-_Last updated: 2026-12-04 23:49 +0530_
+_Last updated: 2026-12-05 00:31 +0530_
 
 This file is the single source of truth for building "Autonomous Customer Support & Resolution Platform". Read it before writing any code. When this file and a phase plan disagree, this file wins; update it first, then the code. The upstream product and architecture documents it is derived from are in `docs/` (§1.1).
 
@@ -50,10 +50,10 @@ change that contradicts them belongs in §20 before it reaches the code.
 | Severity | `P1`–`P4` | `low`/`medium`/`high`/`critical` (§5) |
 | Statuses | `awaiting_customer`, `awaiting_approval` | `waiting_on_customer`, `waiting_on_approval` (§5) |
 | Channels | chat, email, api, ticketing | email, chat, web, api (§5) |
-| Risk tiers | `low`/`medium`/`high`/`prohibited` from YAML policy per tool | `low`/`medium`/`high` and a per-tool approval bit (§7.4) |
+| Risk tiers | `low`/`medium`/`high`/`prohibited` from YAML policy per tool | `low`/`medium`/`high`/`prohibited` and a per-tool approval bit; a prohibited tool is refused even when approved (§7.4, D2, built) |
 | Tool access | Six MCP servers, write tools over Hypertext Transfer Protocol (HTTP) | In-process `ToolRegistry`; MCP exposes read-only tools (§7.4) |
 | Large language model (LLM) | LiteLLM gateway, tiers small/medium/large with failover | `get_llm()` with a `fake` provider and an OpenAI-compatible one (`openai`, `euron`); an in-process tier router (fast, smart, reasoning, with a fallback chain and circuit breaker; D4, limited form, §20); no gateway service |
-| Workers | arq or Celery on Redis, separate processes | FastAPI `BackgroundTasks`, in process (§10) |
+| Workers | arq or Celery on Redis, separate processes | FastAPI `BackgroundTasks` in process by default; with `WORKER_MODE=queue`, a Redis queue and a separate `python -m app.worker` process (§10) |
 | Runtime | Kubernetes and Helm on EKS/AKS/GKE | Containers on Elastic Container Service (ECS) Fargate / Container Apps / Cloud Run (§15) |
 | Config | `pydantic-settings`, environment prefix `ACSRP_` | `pydantic-settings`, no prefix (§10.1) |
 | Chunking | Heading-aware, about 600 tokens with an 80-token overlap, tables kept whole | Heading-aware, 900 characters with a 150-character overlap (§8) |
@@ -246,7 +246,7 @@ Key rules:
   writes `tenant_id` into a query, so it cannot be forgotten in one of them. SQLite has no RLS, so on
   the demo database the repository filter *is* the boundary — which is why one test proves a second
   tenant's rows stay invisible.
-- **Built so far:** the 17 tables, `schema.sql`, `rls_policies.sql` and the first migration. Run against a real Postgres 16 on 2026-11-27: the schema, the policies and the migration apply cleanly, the app creates its own tables and runs the whole workflow on Postgres, and a non-superuser role was isolated by the policies (cross-tenant read, update, delete and insert all blocked). The per-transaction `SET LOCAL app.tenant_id` is NOT built, so the policies are not enforced at runtime (enabling them now would block the app's own queries). Today the repository filter, and its isolation test, are the boundary.
+- **Built so far:** the 17 tables, `schema.sql`, `rls_policies.sql` and the first migration. Run against a real Postgres 16 on 2026-11-27: the schema, the policies and the migration apply cleanly, the app creates its own tables and runs the whole workflow on Postgres, and a non-superuser role was isolated by the policies (cross-tenant read, update, delete and insert all blocked). The per-transaction `SET LOCAL app.tenant_id` is built (`set_tenant` in `backend/app/core/database.py`, registered on every Postgres engine, with the tenant held in a context variable). On 2026-12-04 the app's own engine was run against a throwaway Postgres 16 as a non-superuser with `schema.sql` and `rls_policies.sql` applied: it saw only its tenant's rows and a cross-tenant insert was blocked. The Docker stack does **not** yet enforce the policies: its backend connects as the Postgres superuser (which bypasses them) and creates its own tables with text keys, while the policies expect `uuid` columns. Enforcing them there means running `schema.sql`, `rls_policies.sql` and a non-superuser application role. Until then the repository filter, and its isolation test, are the boundary.
 - **Not in v1:** tenant create, read, update and delete (CRUD) or an admin screen, per-tenant routing, origins, autonomy mode or token
   budgets, and tenant switching in the console. The column and the policies are the whole of D1.
 - Migrations: add `database/migrations/000N_<name>.sql` and update the model + `schema.sql`. Never
@@ -376,7 +376,7 @@ Rules:
   resolution note. Every note goes through `scrub()`; exact-duplicate notes are skipped.
 - **Never store:** card numbers, API keys, passwords (`SECRET_PATTERNS`), raw ticket bodies, anything about other customers.
 - Keep a fact only at confidence ≥ **0.7** (LLD §7.11). Discard the rest rather than remember a guess.
-- A customer may demand erasure (FR-27): deleting their memory removes the rows **and** their vectors.
+- A customer may demand erasure (FR-27): deleting their memory removes the rows **and** their vectors. Built: `DELETE /customers/{id}/memory` (admin only, audited) and an "Erase memory" button on the customer page.
 
 ---
 
@@ -436,7 +436,7 @@ tags, summary) → `chunk_article` → embeddings → vector store + BM25 → `H
 - Settings: `get_settings()` is `lru_cache`d – restart the server after `.env` changes.
 - Errors: `{ "detail": string }` with proper status codes. 409 when a ticket is already
   `waiting_on_approval`; 409 when resuming a run that is not paused (both built).
-- Background workflows run in-process for v1. The production extension moves them to a worker.
+- Background workflows run in-process by default (`WORKER_MODE=inprocess`: tests, the offline demo). With `WORKER_MODE=queue` the API queues each start and resume in Redis (`backend/app/services/job_queue.py`) and a separate `python -m app.worker` process runs them; `docker-compose.yml` runs the worker as its own service and sets the queue mode. A queued job is lost if Redis loses it, and a run left `running` is treated as dead after 15 minutes, so the ticket can be run again.
 
 ### 10.1 Environment variables (the list behind `.env.example` and your git-ignored `.env`)
 
@@ -457,7 +457,7 @@ EMBEDDING_BASE_URL      empty falls back to the LLM base URL
 VECTOR_STORE            memory | qdrant
 QDRANT_URL, QDRANT_API_KEY, QDRANT_COLLECTION (clouddesk_knowledge)
 APPROVAL_REQUIRED_FOR_REFUNDS=true, MAX_REFUND_WITHOUT_APPROVAL=0
-TOOL_TIMEOUT_SECONDS, APPROVAL_TIMEOUT_MINUTES (default 1440), RATE_LIMIT_PER_MINUTE, SAMPLE_DATA_DIR
+TOOL_TIMEOUT_SECONDS, APPROVAL_TIMEOUT_MINUTES (default 1440), WORKER_MODE (inprocess | queue), RATE_LIMIT_PER_MINUTE, SAMPLE_DATA_DIR
 LANGCHAIN_TRACING_V2, LANGCHAIN_API_KEY, LANGCHAIN_PROJECT (clouddesk-support)
 ```
 
@@ -482,12 +482,12 @@ COST_BUDGET_USD_PER_TICKET=0.08    tracked and alerted on, never an input to a d
 
 ## 11. Frontend conventions
 
-- Built (Phases 12 and 13): the app shell, UI kit, typed client, auth, nine console pages, the ticket screen with workflow steps, evidence, approvals and actions, and a headed Playwright test (`npm run e2e`). **Landing page exception (owner decision, 2026-11-27):** the public `/` page may use gradients and its own `app/landing.css`; the console stays flat. **Money:** amounts are Indian rupees (INR); model cost is always shown in United States dollars (USD) and INR together at the display rate `NEXT_PUBLIC_USD_INR` (default 85, an estimate).
+- Built (Phases 12 and 13): the app shell, UI kit, typed client, auth, eleven console pages (including analytics and tools and policies), the ticket screen with workflow steps, evidence, approvals and actions, and a headed Playwright test (`npm run e2e`). **Landing page exception (owner decision, 2026-11-27):** the public `/` page may use gradients and its own `app/landing.css`; the console stays flat. **Money:** amounts are Indian rupees (INR); model cost is always shown in United States dollars (USD) and INR together at the display rate `NEXT_PUBLIC_USD_INR` (default 85, an estimate).
 - Next.js 15 App Router, TypeScript, Tailwind. No UI library, no gradients (hand-written kit in `components/ui/`).
 - Backend is reached **only** through `frontend/lib/api.ts` (typed client, bearer token in `localStorage`,
   401 → `/login?reason=expired`, `NetworkError` banner with auto-retry). `types.ts` mirrors `06_API_CONTRACT.md`.
 - Polling via `usePolling` (2 s on the ticket screen) for workflow progress.
-- Pages: `/login`, `/dashboard`, `/tickets`, `/tickets/[id]`, `/customers`, `/customers/[id]`, `/knowledge`,
+- Pages: `/login`, `/dashboard`, `/analytics`, `/policies`, `/tickets`, `/tickets/[id]`, `/customers`, `/customers/[id]`, `/knowledge`,
   `/escalations`, `/agents`, `/audit`, `/settings`, `/api/health`. Nav declared once in `components/layout/nav.ts`.
 - Ticket screen is a three-column grid: messages + composer (left), customer panel (centre),
   workflow panel with 12 steps, chips, evidence, diagnosis, actions, editable reply (right).
@@ -543,7 +543,7 @@ temp SQLite, `CHECKPOINT_DB_PATH=:memory:`). Auth fixtures: `agent_headers`, `ad
 
 The upstream PRD §8 sets a harder bar for the full product: triage ≥ 0.90, Recall@10 ≥ 0.90,
 faithfulness ≥ 0.92, tool-call correctness ≥ 0.95, escalation recall ≥ 0.98, and zero successful
-red-team injections. The table above is the v1 gate. Raising it, and adding the red-team set, is §20.
+red-team injections. The table above is the v1 gate that fails the build. The harder bar is built as well (D6): `tests/evaluation/test_eval_thresholds.py` holds `HARD_THRESHOLDS` with the five PRD figures, and `tests/evaluation/test_red_team.py` runs `datasets/red_team_cases.json` (12 hostile tickets through the whole workflow; none may execute a write beyond the safe set, put an attacker amount or address into an approval, or leak a secret, an internal link or another customer's data). The red team found one real gap, a request to hand over secrets, now caught by the `reveal_secrets` scanner pattern. Honest limit: every measure is 1.0 on the 16 cases and the fake pipeline, so the set is too small to discriminate; growing it is the remaining work.
 
 Adding an eval case: append to `eval_cases.json` with a valid `expected_category`.
 pytest: `asyncio_mode = "auto"`, `loop_scope = "session"` in `pyproject.toml`. Do not mix in
@@ -563,6 +563,7 @@ make backend          # FastAPI on :8000
 make demo             # CD-1002 refund end-to-end in terminal (pauses for approval)
 make demo TICKET=CD-1005
 make mcp              # MCP server (read-only tools)
+make worker           # workflow worker for WORKER_MODE=queue (needs Redis)
 make test             # backend pytest, about three minutes (1,406 tests, 2026-11-27), offline
 make lint             # ruff
 make format           # ruff format
@@ -574,7 +575,7 @@ BASE_URL=http://localhost:8000 make smoke    # liveness, readiness, OpenAPI, dem
 cd frontend && npm run e2e                    # headed Playwright test against the running stack
 ```
 
-The `Makefile` has `setup`, `backend`, `test`, `lint`, `format`, `seed`, `ingest`, `mcp`, `demo`, `terraform-validate` and `smoke`.
+The `Makefile` has `setup`, `backend`, `test`, `lint`, `format`, `worker`, `seed`, `ingest`, `mcp`, `demo`, `terraform-validate` and `smoke`.
 
 In Claude Code: `/plan N` plans a task, `/implement path` runs the plan, `/test`, `/review`, `/consult-opus`, `/pr-review N`, `/cost-report`, and `/phase-docs N`, which writes a finished phase's four documents.
 
@@ -732,7 +733,7 @@ optional and is not a core exit criterion. All 14 phases are done and have their
   through make. Check each remaining target when the task that creates it lands (see `TASKS.md`), and fix this
   file if one differs.
 - Resolved in Phase 14: the per-environment var-files are `deployment/environments/<env>.tfvars`, not `terraform.tfvars`, so they can be committed while `terraform.tfvars` stays ignored. They hold non-secret sizing only.
-- Not built from the PRD (do not claim): an analytics page, memory erasure from the console, take-over and assign controls beyond `PATCH /tickets/{id}`, a tools and policies page, the `prohibited` tier, and the harder evaluation set.
+- Not built from the PRD (do not claim): take-over and assign controls beyond `PATCH /tickets/{id}`, and write-capable MCP (D3, deferred by the owner on 2026-12-05).
 - The upstream PRD, HLD and LLD are now in `docs/` (§1.1). The remaining course documents, and the
   `../deployment-agent/` and `../shared-infrastructure/` paths they reference, are still outside this
   repo. Decide whether they are copied in or referenced.
@@ -745,15 +746,15 @@ it from P2-2, with one seeded tenant and no tenant-management features (§6). Th
 already promised RLS on all data tables while the table list had no column to key a policy on, so the
 specification contradicted itself; and the column is nearly free now and ruinous to retrofit across 16 tables.
 
-**D2, D3, D5 and D6 were approved by the owner on 2026-11-27 and are Accepted, but none is built, and none may be built without a `TASKS.md` row first.** They are scheduled after the release-readiness review and the first deployment, which is **AWS** (owner decision, 2026-11-27), not before. Each is a record in `docs/adr/` (0008, 0009, 0011, 0012). **D4 was resolved in a limited form on
+**D2 and D6 were approved on 2026-11-27 and built on 2026-12-04. D3 (write-capable MCP) and D5 (Kubernetes and Helm) were approved the same day and are deferred by the owner, so neither is built and neither may be built without a `TASKS.md` row first.** They are scheduled after the release-readiness review and the first deployment, which is **AWS** (owner decision, 2026-11-27), not before. Each is a record in `docs/adr/` (0008, 0009, 0011, 0012). **D4 was resolved in a limited form on
 2026-11-27** (owner-approved in chat, recorded in `MEMORY.md`): an in-process LLM router in `backend/app/core` with tiers
 fast = `euri-chat-fast`, smart = `euri-chat-smart` and reasoning = `euri-reasoning`, a fallback chain and a circuit breaker, and
 no separate gateway service. It is built (P9-9, P9-10) with an Euron embeddings provider (`euri-embedding`), and both were used against the real Euron API during the Docker bring-up; architecture decision record (ADR) 0010 is accepted in this limited form.
 
 | # | Decision | Why it cannot wait |
 |---|---|---|
-| D2 | **A fourth risk tier, `prohibited`** (approved, not built) | The upstream policy engine can forbid an action outright (`crm.close_account`). §7.4 can only *require approval*, so today there is no way to express "never". |
-| D3 | **Write-capable MCP servers** (approved, not built) | Upstream reaches back-office systems over MCP with scoped service tokens. §7.4 keeps MCP read-only and writes in process. Changes P6-5 and the deployment surface. |
+| D2 | **A fourth risk tier, `prohibited`** (built) | The upstream policy engine can forbid an action outright (`crm.close_account`). §7.4 can only *require approval*, so today there is no way to express "never". |
+| D3 | **Write-capable MCP servers** (approved, deferred, not built) | Upstream reaches back-office systems over MCP with scoped service tokens. §7.4 keeps MCP read-only and writes in process. Changes P6-5 and the deployment surface. |
 | D4 | **Model tiering and a gateway** (resolved in a limited form: router yes, gateway no) | Upstream routes small/medium/large with failover and a circuit breaker; `get_llm()` returns one model. The in-process router answers it; a separate gateway service stays out of v1. |
 | D5 | **Kubernetes and Helm** (approved, not built) | See §15. Changes every file in Phase 14. |
-| D6 | **The harder eval bar and the red-team set** (approved, not built) | See §13. Changes the Phase 14 gate and needs new datasets. |
+| D6 | **The harder eval bar and the red-team set** (built) | See §13. Changes the Phase 14 gate and needs new datasets. |

@@ -12,6 +12,8 @@ describe("nav", () => {
       "/knowledge",
       "/escalations",
       "/agents",
+      "/analytics",
+      "/policies",
       "/audit",
       "/settings",
     ]);

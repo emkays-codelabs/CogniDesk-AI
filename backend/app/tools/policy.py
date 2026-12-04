@@ -1,8 +1,8 @@
 """Tool approval policy (F9, CLAUDE.md 7.4).
 
 An explicit approval bit per tool. A tool that is not in the table always needs approval, so a
-newly added or misspelt tool fails closed. Tiers are low/medium/high only (D2 `prohibited` is
-not decided and is not built).
+newly added or misspelt tool fails closed. A fourth tier, `prohibited` (D2), expresses "never": the
+registry refuses such a tool even when a person approved it.
 """
 
 from collections.abc import Iterable, Mapping
@@ -12,7 +12,7 @@ from pydantic import BaseModel
 
 from app.core.config import Settings
 
-RiskTier = Literal["low", "medium", "high"]
+RiskTier = Literal["low", "medium", "high", "prohibited"]
 
 
 class ToolPolicyEntry(BaseModel):
@@ -30,6 +30,10 @@ DEFAULT_POLICY: dict[str, ToolPolicyEntry] = {
     "create_escalation": ToolPolicyEntry(requires_approval=False, risk="medium"),
     "reset_demo_setting": ToolPolicyEntry(requires_approval=True, risk="high"),
     "create_refund_request": ToolPolicyEntry(requires_approval=True, risk="high"),
+    # Never executed, whatever the approval: closing an account or deleting a workspace is a
+    # person's decision made outside this system.
+    "close_account": ToolPolicyEntry(requires_approval=True, risk="prohibited"),
+    "delete_workspace": ToolPolicyEntry(requires_approval=True, risk="prohibited"),
 }
 
 # Argument names whose values must come from customer context or an earlier tool result.
@@ -69,6 +73,10 @@ class ToolPolicy:
     def risk_tier(self, name: str) -> RiskTier:
         entry = self._table.get(name)
         return entry.risk if entry else "high"
+
+    def is_prohibited(self, name: str) -> bool:
+        entry = self._table.get(name)
+        return entry is not None and entry.risk == "prohibited"
 
     def is_known(self, name: str) -> bool:
         return name in self._table

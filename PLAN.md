@@ -1,6 +1,6 @@
 # PLAN.md — CloudDesk AI Project 1
 
-_Last updated: 2026-11-27 22:17 +0530_
+_Last updated: 2026-12-05 00:31 +0530_
 
 Build plan for the autonomous support-resolution platform. `CLAUDE.md` is the spec. `TASKS.md` is the order of work, and the phase exit criteria are at the end of this file. This file is the requirement catalog and the exit bar for the whole project.
 
@@ -22,7 +22,7 @@ Ship an agent console where a support agent opens a CloudDesk ticket, runs one w
 - Real email delivery and real refunds.
 - Languages other than English.
 - A customer-facing chat widget.
-- A separate worker process for workflows.
+- A separate worker process for workflows (built afterwards as an option, `WORKER_MODE=queue`; in-process stays the default).
 - Applying Terraform to a live cloud account.
 - The Stage 17 deployment agent (`../deployment-agent/`).
 
@@ -114,7 +114,7 @@ as a v1 non-goal in `CLAUDE.md` §1. None is decided, and none may be built with
 | FR-21 | An approver may **edit** the arguments before approving | `docs/design/06_API_CONTRACT.md` offers approve and reject only. |
 | FR-29, FR-07 | Distil resolutions into reviewed **resolution cards** and index them | The learning loop (upstream journey J5; FR-29 is a Should). F6 retrieves past tickets but nothing distils them. |
 | FR-30 | Capture customer satisfaction score and agent feedback, linked to traces | No `feedback` table, route or requirement. The eval suite has no outcome signal without it. |
-| FR-35 | Analytics: autonomous rate, first response time, mean time to resolution, customer satisfaction score, cost, escalation reasons | `GET /dashboard/summary` returns counts only. These are the PRD's business objectives BO-1 to BO-7. |
+| FR-35 | Analytics: autonomous rate, first response time, mean time to resolution, customer satisfaction score, cost, escalation reasons | `GET /dashboard/summary` returns counts, and `GET /analytics/summary` (built 2026-12-04) adds run counts, durations, approvals, escalations by team and cost with how many runs have a verified price. First response time, mean time to resolution and customer satisfaction score are not measured. These are the PRD's business objectives BO-1 to BO-7. |
 | FR-39 | Upload or connect knowledge sources, with scheduled re-index | P5-4 reindexes files already on disk; there is no upload path or schedule. |
 | NFR-09 | Personally identifiable information (PII) detection and redaction in **logs and traces** | N7 covers memory notes only. JavaScript Object Notation (JSON) logs are not redacted. |
 | NFR-10 | Large language model (LLM) token budgets per tenant | N2 limits requests, not tokens. The PRD names cost runaway as a risk. |
@@ -123,12 +123,11 @@ as a v1 non-goal in `CLAUDE.md` §1. None is decided, and none may be built with
 | FR-36 | Admin: knowledge sources, ingestion jobs, policies, tool registry, users and roles | `GET /settings` is read-only; nothing edits sources, policies, tools or users. |
 | FR-41 | Feature flags per tenant: copilot, supervised or autonomous | `AUTONOMY_MODE` is listed in `CLAUDE.md` §10.2 as a later setting; no requirement, task or test. |
 | NFR-05 | 99.9% availability; a human-handoff mode if the model provider fails | No handoff mode and no availability target. |
-| NFR-06 | Durable checkpoints; no lost tickets | The checkpointer is built (`agents/checkpointer.py`); runs are in process and a restart can drop one in flight (ADR-0007). |
+| NFR-06 | Durable checkpoints; no lost tickets | The checkpointer is built (`agents/checkpointer.py`); runs are in process by default and a restart can drop one in flight (ADR-0007); with `WORKER_MODE=queue` a separate worker runs them, and a queued job is lost only if Redis loses it. |
 | NFR-13 | Per-ticket cost accounting; model routing | Tokens and estimated cost are recorded (F13). Routing is decision D4 (ADR-0010), resolved in a limited form on 2026-11-27: an in-process router in `backend/app/core` over three Euron tiers, with a fallback chain and a circuit breaker, no gateway service. Planned and not built; `MEMORY.md` records it. |
 
 Already answered elsewhere, not repeated here: multi-tenancy is settled as D1 (`CLAUDE.md` §6), and a
-`prohibited` risk tier, Model Context Protocol (MCP) write servers, Kubernetes and the harder eval bar remain open as decisions
-D2, D3, D5 and D6 in `CLAUDE.md` §20; model tiering (D4) is resolved in a limited form (NFR-13 above). The chat widget (FR-37) and multi-language support are non-goals in
+the `prohibited` risk tier (D2) and the harder eval bar with a red-team set (D6) were built on 2026-12-04, and Model Context Protocol (MCP) write servers (D3) and Kubernetes (D5) are deferred by the owner (`CLAUDE.md` §20); model tiering (D4) is resolved in a limited form (NFR-13 above). The chat widget (FR-37) and multi-language support are non-goals in
 `CLAUDE.md` §1.
 
 

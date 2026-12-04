@@ -14,9 +14,11 @@ from app.schemas.customer import (
     CustomerDetail,
     CustomerMemory,
     CustomerPage,
+    MemoryErasure,
     Subscription,
     Workspace,
 )
+from app.services.customer_memory_service import erase_customer_memory
 from app.services.ticket_service import HISTORY_LIMIT, _to_summary
 
 MEMORY_LIMIT = 10
@@ -57,3 +59,12 @@ async def get_customer(session: AsyncSession, customer_id: str) -> CustomerDetai
         tickets=[_to_summary(t, customer.name) for t in tickets],
         memory=[CustomerMemory.model_validate(n) for n in notes],
     )
+
+
+async def erase_memory(session: AsyncSession, customer_id: str) -> MemoryErasure:
+    """FR-27: delete every remembered note and vector for one customer, and nothing else."""
+    if await CustomerRepository(session).get(customer_id) is None:
+        raise CustomerNotFound
+    report = await erase_customer_memory(session, customer_id)
+    await session.commit()
+    return MemoryErasure(customer_id=customer_id, rows=report.rows, vectors=report.vectors)
