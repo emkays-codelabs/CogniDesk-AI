@@ -95,7 +95,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     setup_logging()
 
-    app = FastAPI(title="CloudDesk AI API", version=__version__, lifespan=lifespan)
+    app = FastAPI(title="CogniDesk AI API", version=__version__, lifespan=lifespan)
     app.include_router(health_router)
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(tickets_router, prefix="/api/v1")
@@ -123,7 +123,7 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=[REQUEST_ID_HEADER],
+        expose_headers=[REQUEST_ID_HEADER, "X-Existing-Document"],
     )
     return app
 

@@ -8,14 +8,14 @@ Accepted. Differs from upstream ADR-02. The question of write-capable Model Cont
 ## Context
 
 Upstream ADR-02 puts all tool access behind MCP servers, with scoped service tokens and write tools over
-Hypertext Transfer Protocol (HTTP). CloudDesk v1 must run offline on one machine, and its integrations are mocks: no real email, no real
+Hypertext Transfer Protocol (HTTP). CogniDesk AI v1 must run offline on one machine, and its integrations are mocks: no real email, no real
 refunds.
 
 ## Decision
 
 Every tool is an async `@tool` function, and all execution goes through `ToolRegistry.execute(name, args,
 approved=...)`. Unknown tools require approval. A tool exception becomes `ToolResult(ok=False)` and never
-crashes the graph. MCP exposes the read-only tools only.
+crashes the graph. MCP exposes the read-only tools only. On 2026-12-05 that server was hardened: a token checked on every call, a role per tool, a rate limit, a tenant fixed by the server, bounded inputs and an audit row per call (`docs/13_MCP_INTEGRATION.md`).
 
 ## Consequences
 

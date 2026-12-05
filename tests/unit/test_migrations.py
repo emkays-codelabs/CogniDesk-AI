@@ -9,6 +9,7 @@ MIGRATIONS = sorted((DB / "migrations").glob("*.sql"))
 # Rule 12: an applied migration is never edited. Add each new file here with its hash.
 APPLIED = {
     "0001_initial.sql": "c798964be6dfd974b97ffbcc35dfd18edbc134ca925d6846b4b847bfcc42dcf2",
+    "0002_knowledge_documents.sql": "d7ee5333d300db52e7c27f41c527d0eb8baddd4e0a4b682b0b6a3f4e9b43c34d",  # noqa: E501
 }
 
 
@@ -23,11 +24,11 @@ def test_migration_names_are_numbered_from_0001_without_a_gap():
         assert int(m.name[:4]) == i, f"gap before {m.name}"
 
 
-def test_the_first_migration_creates_every_data_table_with_tenant_id_inline():
-    first = parse(read(MIGRATIONS[0]))
+def test_the_migrations_create_every_data_table_with_tenant_id_inline():
     schema = parse(read(DB / "schema.sql"))
-    assert set(first.tables) == set(schema.tables)
-    for name, t in first.tables.items():
+    every = parse("\n".join(read(m) for m in MIGRATIONS))
+    assert set(every.tables) == set(schema.tables)
+    for name, t in every.tables.items():
         if name != "tenants":
             assert "tenant_id" in t.columns, name
 

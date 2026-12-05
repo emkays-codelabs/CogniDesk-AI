@@ -20,6 +20,7 @@ from app.repositories import (
     tickets,
     workflow,
 )
+from app.repositories import documents as docs
 from app.repositories.base import ScopedRepository
 from app.repositories.tenants import TenantRepository
 from app.schemas.common import (
@@ -264,6 +265,61 @@ def _scoped_classes():
                 yield cls
 
 
+# Every method of the three upload repositories is checked by the test below.
+DOCUMENT_METHODS = {
+    (cls.__name__, name)
+    for cls in (
+        docs.KnowledgeDocumentRepository,
+        docs.DocumentChunkRepository,
+        docs.IngestionJobRepository,
+    )
+    for name, _fn in inspect.getmembers(cls, inspect.iscoroutinefunction)
+    if not name.startswith("_")
+}
+
+
+async def test_uploaded_document_repositories_never_reach_another_tenant(session, tenants):
+    theirs = docs.KnowledgeDocumentRepository(session, OTHER_TENANT_ID)
+    doc = await theirs.add(
+        title="t", filename="a.txt", file_type="txt", size_bytes=1, content_hash="h",
+        storage_key="k", status="indexed", version=1, uploaded_by="x",
+    )  # fmt: skip
+    doc_id = doc.id
+    await docs.DocumentChunkRepository(session, OTHER_TENANT_ID).replace(
+        doc_id, [{"ordinal": 0, "heading": "h", "text": "secret"}]
+    )
+    job = await docs.IngestionJobRepository(session, OTHER_TENANT_ID).add(document_id=doc_id)
+    job_id = job.id
+    await session.commit()
+
+    mine = docs.KnowledgeDocumentRepository(session, DEMO_TENANT_ID)
+    assert await mine.get(doc_id) is None
+    assert await mine.by_hash("h") is None
+    assert await mine.latest_by_filename("a.txt") is None
+    assert await mine.list_page(status=None, search=None, page=1, page_size=10) == ([], 0)
+    assert await mine.counts() == {}
+    assert await mine.update(doc_id, title="hacked") in (None, 0)
+    assert await mine.delete(doc_id) in (None, 0, False)
+    chunks = docs.DocumentChunkRepository(session, DEMO_TENANT_ID)
+    assert await chunks.for_document(doc_id) == []
+    assert await chunks.of_indexed_documents() == []
+    await chunks.delete_for_document(doc_id)
+    jobs = docs.IngestionJobRepository(session, DEMO_TENANT_ID)
+    assert await jobs.get(job_id) is None
+    assert await jobs.latest_for(doc_id) is None
+    assert await jobs.list_page(status=None, document_id=None, page=1, page_size=10) == ([], 0)
+    assert await jobs.update(job_id, status="failed") in (None, 0)
+    await jobs.delete_for_document(doc_id)
+
+    session.expire_all()
+    still = await theirs.get(doc_id)
+    assert still is not None and still.title == "t"
+    assert (
+        len(await docs.DocumentChunkRepository(session, OTHER_TENANT_ID).for_document(doc_id)) == 1
+    )
+    assert await docs.IngestionJobRepository(session, OTHER_TENANT_ID).get(job_id) is not None
+
+
 def test_every_public_repository_method_is_classified():
     known = (
         {(c.__name__, m) for c, m, *_ in READS}
@@ -271,6 +327,7 @@ def test_every_public_repository_method_is_classified():
         | CREATES
         | {("TicketRepository", "next_ticket_number")}
         | {(c.__name__, m) for c, m, _ in AGGREGATES}
+        | DOCUMENT_METHODS
     )
     unclassified = []
     for cls in _scoped_classes():

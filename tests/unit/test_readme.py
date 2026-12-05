@@ -12,10 +12,10 @@ README = (ROOT / "README.md").read_text(encoding="utf-8").replace("\r\n", "\n")
 PLAN = (ROOT / "PLAN.md").read_text(encoding="utf-8").replace("\r\n", "\n")
 MAKEFILE = (ROOT / "Makefile").read_text(encoding="utf-8").replace("\r\n", "\n")
 
-TITLE = "CloudDesk AI"
+TITLE = "CogniDesk AI"
 TAGLINE = "Intelligent Resolution. Human-Controlled Decisions."
 CATEGORY = "AI-Powered Customer Support & Ticket Investigation Platform"
-BACK_TO_TOP = "[↑ Back to top](#clouddesk-ai)"
+BACK_TO_TOP = "[↑ Back to top](#cognidesk-ai)"
 
 
 def slug(heading: str) -> str:
@@ -142,8 +142,8 @@ class TestTableOfContents:
 
 class TestBackToTop:
     def test_the_link_points_at_the_title_and_the_title_exists(self):
-        assert slug(TITLE) == "clouddesk-ai"
-        assert "clouddesk-ai" in ANCHORS
+        assert slug(TITLE) == "cognidesk-ai"
+        assert "cognidesk-ai" in ANCHORS
 
     def test_every_numbered_section_ends_with_one(self):
         body = "\n".join(LINES)

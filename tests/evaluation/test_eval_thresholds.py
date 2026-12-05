@@ -67,10 +67,10 @@ def runs(fresh_db, client, agent_headers):
 async def _hit_rate() -> float:
     emb = FakeEmbeddings()
     chunks = [c for a in load_article_files(KB) for c in chunk_article(a)]
-    docs = documents_from_chunks(chunks, emb)
+    docs = documents_from_chunks(chunks, emb, "t1")
     store = InMemoryVectorStore()
     await store.add_documents(docs)
-    retriever = HybridRetriever(store, emb, docs)
+    retriever = HybridRetriever(store, emb, docs, tenant="t1")
     hits = 0
     for case in CASES:
         result = await retriever.retrieve(_text(case), top_k=3)
@@ -157,10 +157,10 @@ def test_hard_triage_accuracy(runs):
 async def test_hard_retrieval_recall_at_10():
     emb = FakeEmbeddings()
     chunks = [c for a in load_article_files(KB) for c in chunk_article(a)]
-    docs = documents_from_chunks(chunks, emb)
+    docs = documents_from_chunks(chunks, emb, "t1")
     store = InMemoryVectorStore()
     await store.add_documents(docs)
-    retriever = HybridRetriever(store, emb, docs)
+    retriever = HybridRetriever(store, emb, docs, tenant="t1")
     hits = 0
     for case in CASES:
         result = await retriever.retrieve(_text(case), top_k=10)

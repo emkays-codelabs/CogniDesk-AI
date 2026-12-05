@@ -1,6 +1,6 @@
-# CloudDesk: local testing and verification checklist
+# CogniDesk AI: local testing and verification checklist
 
-Before deploying CloudDesk to any cloud, run a complete local verification cycle covering the frontend, backend, database, artificial intelligence (AI) workflow, permissions, safety controls and Docker infrastructure.
+Before deploying CogniDesk AI to any cloud, run a complete local verification cycle covering the frontend, backend, database, artificial intelligence (AI) workflow, permissions, safety controls and Docker infrastructure.
 
 Many automated tests already pass, but the final console restyle needs browser visual verification, and some infrastructure and database testing (live PostgreSQL and row-level security) is still unverified. Run the tests in the order given in section 15.
 
@@ -409,7 +409,7 @@ Browser and user experience (UX) reliability:
 
 ## 14. End-to-end acceptance tests
 
-Mandatory before calling CloudDesk locally verified:
+Mandatory before calling CogniDesk AI locally verified:
 
 1. Agent login, dashboard, ticket, AI workflow, evidence, diagnosis, draft reply, reply sent, ticket state updated.
 2. Refund ticket, AI workflow, approval created, approve, action processed, audit record created.
@@ -447,7 +447,7 @@ Mandatory before calling CloudDesk locally verified:
 
 ## 16. Local release gate (go / no-go)
 
-CloudDesk is locally verified only when:
+CogniDesk AI is locally verified only when:
 
 - [ ] Docker stack starts and remains healthy
 - [ ] Backend tests pass
@@ -473,7 +473,7 @@ CloudDesk is locally verified only when:
 
 Do not start by changing code. First perform a read-only local verification audit: run the existing tests, inspect the application in the browser, identify failures and report the evidence.
 
-**Task: complete local verification and quality assurance (QA) audit of CloudDesk after all 14 phases and 84 tasks.**
+**Task: complete local verification and quality assurance (QA) audit of CogniDesk AI after all 14 phases and 84 tasks.**
 
 Objective: determine whether the application works correctly locally and is ready for the next release-readiness stage. This is a verification task, not a feature-development task.
 

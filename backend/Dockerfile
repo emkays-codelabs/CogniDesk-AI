@@ -1,5 +1,5 @@
 # Backend image. Build from the REPOSITORY ROOT so the shared packages are in the context:
-#   docker build -f backend/Dockerfile -t clouddesk-backend .
+#   docker build -f backend/Dockerfile -t cognidesk-backend .
 # Base images are pinned by tag only: pin by digest before production.
 
 # ---- builder: resolve and install locked dependencies with uv ----

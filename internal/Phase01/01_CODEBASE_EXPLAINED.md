@@ -1,12 +1,12 @@
 # Phase 1 explained: the runtime skeleton
 
-> **What this document is.** A plain-language explanation of the code written in Phase 1 of CloudDesk, meant to be spoken aloud to recruiters, hiring managers and interview boards. It describes only what exists in the repository today. Where something is planned for a later phase, it says so.
+> **What this document is.** A plain-language explanation of the code written in Phase 1 of CogniDesk AI, meant to be spoken aloud to recruiters, hiring managers and interview boards. It describes only what exists in the repository today. Where something is planned for a later phase, it says so.
 >
 > **Status of this phase:** implemented and checked locally (97 tests pass, lint is clean). Nothing is deployed. Phase 1 has **no database, no artificial intelligence (AI) model, no login and no web screens**. Those arrive in later phases.
 >
 > **Related documents:** [system design evolution](./02_DESIGN_EVOLUTION.md) and [infrastructure evolution](./03_INFRA_EVOLUTION.md).
 >
-> **Updated 2026-11-03 (task P1-18).** Facts that changed after this phase was written were brought up to date: the application programming interface (API) title ("CloudDesk AI API"), the size of the test harness (106 lines), the whole-suite test count (346, of which 97 belong to Phase 1) and the range of later tooling and documentation tasks. The architecture and behaviour described here are unchanged.
+> **Updated 2026-11-03 (task P1-18).** Facts that changed after this phase was written were brought up to date: the application programming interface (API) title ("CogniDesk AI API"), the size of the test harness (106 lines), the whole-suite test count (346, of which 97 belong to Phase 1) and the range of later tooling and documentation tasks. The architecture and behaviour described here are unchanged.
 
 ---
 
@@ -14,7 +14,7 @@
 
 **The 30-second version, ready to say out loud:**
 
-"CloudDesk is a support platform where AI agents investigate customer tickets and a human approves anything risky. Phase 1 built the foundation everything else stands on: a small web service that starts up offline, reports whether it is healthy, labels every request with a tracking number, writes its logs in a tidy machine-readable format, and keeps its secrets out of those logs. It also built a safety net of ninety-seven automated checks that run without internet or any paid key. There is no AI in Phase 1 yet. The point was to get the boring, reliable parts right first."
+"CogniDesk AI is a support platform where AI agents investigate customer tickets and a human approves anything risky. Phase 1 built the foundation everything else stands on: a small web service that starts up offline, reports whether it is healthy, labels every request with a tracking number, writes its logs in a tidy machine-readable format, and keeps its secrets out of those logs. It also built a safety net of ninety-seven automated checks that run without internet or any paid key. There is no AI in Phase 1 yet. The point was to get the boring, reliable parts right first."
 
 **What the phase accomplished.** A web service that:
 
@@ -41,7 +41,7 @@
 
 ## B. Business problem and solution
 
-**The real-world problem.** CloudDesk is for a fictional software company's support team. Agents spend their day on tickets: a customer cannot log in, a bill looks wrong, a file has vanished. The long-term goal is for AI agents to do the investigation while a human approves anything that costs money or touches an account.
+**The real-world problem.** CogniDesk AI is for a fictional software company's support team. Agents spend their day on tickets: a customer cannot log in, a bill looks wrong, a file has vanished. The long-term goal is for AI agents to do the investigation while a human approves anything that costs money or touches an account.
 
 That goal is only safe if the system underneath is trustworthy. Imagine a hospital that buys an advanced scanner but has no reliable power supply. Phase 1 is the power supply.
 
@@ -120,7 +120,7 @@ Phase 1 contains eight parts. Think of the service as a small office with a fron
 
 ## D. Codebase structure and file-by-file explanation
 
-The Phase 1 application code is 538 lines across seven files today (it was 379 when the phase ended, because later phases added to `config.py`, `logging.py` and `main.py`), plus a 149-line test harness (106 when the phase ended). The line counts in the headings below are today's. Paths are relative to the project root.
+The Phase 1 application code is 541 lines across seven files today (it was 379 when the phase ended, because later phases added to `config.py`, `logging.py` and `main.py`), plus a 149-line test harness (106 when the phase ended). The line counts in the headings below are today's. Paths are relative to the project root.
 
 ### `backend/app/main.py` (131 lines today; 33 in Phase 1, later phases added the seed hook and the auth, tickets, customers, dashboard, audit, settings, knowledge and mcp routers, and the knowledge indexing at startup and the approval-timeout sweep)
 
@@ -131,7 +131,7 @@ The Phase 1 application code is 538 lines across seven files today (it was 379 w
 | Main components | `create_app()`, the module-level `app` |
 | Inputs | Settings from `get_settings()` |
 | Processing | Starts logging, adds the health router, adds `RequestIdMiddleware`, then `CORSMiddleware` |
-| Outputs | A configured `FastAPI` instance titled "CloudDesk AI API" |
+| Outputs | A configured `FastAPI` instance titled "CogniDesk AI API" |
 | Dependencies | `backend/app/core/config.py`, `backend/app/core/logging.py`, `backend/app/api/health.py`, `backend/app/middleware/request_id.py` |
 | Execution point | Loaded by uvicorn (`app.main:app`) and by the test client |
 | Interview explanation | "It is the front door: it wires the parts together in the right order." |
@@ -198,7 +198,7 @@ It is written as plain Asynchronous Server Gateway Interface (ASGI) rather than 
 
 The reply shapes are typed models, so a response that does not match its documented shape is a bug the framework catches.
 
-### `backend/app/core/readiness.py` (53 lines)
+### `backend/app/core/readiness.py` (54 lines)
 
 | Item | Explanation |
 |---|---|
@@ -353,11 +353,11 @@ These are the decisions the code and the project record actually show.
 
 ### The 30-second version
 
-"Phase 1 is the foundation of CloudDesk. It is a small web service that starts with no internet, tells you whether it is healthy, puts a tracking number on every reply so problems can be traced, logs in a structured format, and keeps secrets out of its logs. It has ninety-seven automated tests that cannot reach the internet. There is no AI in it yet, on purpose: I wanted the reliable, boring parts finished before the clever parts."
+"Phase 1 is the foundation of CogniDesk AI. It is a small web service that starts with no internet, tells you whether it is healthy, puts a tracking number on every reply so problems can be traced, logs in a structured format, and keeps secrets out of its logs. It has ninety-seven automated tests that cannot reach the internet. There is no AI in it yet, on purpose: I wanted the reliable, boring parts finished before the clever parts."
 
 ### The 2-minute version
 
-"CloudDesk will let AI agents investigate customer support tickets while a person approves anything risky. Before building any of that I built the base layer. First, one settings object that reads everything from the environment, validates it, and hides secrets whenever it is displayed. Second, structured logging, where every log line is a JSON record that carries a request ID and a workflow ID. Third, a small layer that gives every reply an ID, reusing the caller's if it is safe and making a new one if not, and that still returns a clean error with an ID if the service crashes. Fourth, three health endpoints: a cheap 'alive' check that does no work, a status check, and a readiness check that verifies the configuration makes sense. Fifth, a test setup that blocks all outside network access and blanks every key, so tests are free and cannot leak anything. Ninety-seven tests cover it, and the linter is clean."
+"CogniDesk AI will let AI agents investigate customer support tickets while a person approves anything risky. Before building any of that I built the base layer. First, one settings object that reads everything from the environment, validates it, and hides secrets whenever it is displayed. Second, structured logging, where every log line is a JSON record that carries a request ID and a workflow ID. Third, a small layer that gives every reply an ID, reusing the caller's if it is safe and making a new one if not, and that still returns a clean error with an ID if the service crashes. Fourth, three health endpoints: a cheap 'alive' check that does no work, a status check, and a readiness check that verifies the configuration makes sense. Fifth, a test setup that blocks all outside network access and blanks every key, so tests are free and cannot leak anything. Ninety-seven tests cover it, and the linter is clean."
 
 ### The 5-minute version
 
@@ -402,4 +402,4 @@ For tests, the environment is fixed before the application even loads, every cre
 | Offline harness | Every test in every phase |
 | Readiness checks | Phase 2 and later replace configuration checks with real connection checks |
 
-**Tooling added to Phase 1's tracker afterwards.** Tasks P1-5 to P1-18 in `TASKS.md` are additive developer tooling and documents (document timestamps, Claude Code setup, numbered documents, the documentation workflow, the README, an audit with decision records, ignore rules, the design folder, and this refresh). Only two of them touched Phase 1's own files: P1-14 gave the API the title "CloudDesk AI API" and made the test client import the app directly, which is why the harness grew by one line. They were added after the runtime skeleton was finished and are not part of what this document explains. The checks they added are why the whole suite is larger than Phase 1's 97 tests.
+**Tooling added to Phase 1's tracker afterwards.** Tasks P1-5 to P1-18 in `TASKS.md` are additive developer tooling and documents (document timestamps, Claude Code setup, numbered documents, the documentation workflow, the README, an audit with decision records, ignore rules, the design folder, and this refresh). Only two of them touched Phase 1's own files: P1-14 gave the API the title "CogniDesk AI API" and made the test client import the app directly, which is why the harness grew by one line. They were added after the runtime skeleton was finished and are not part of what this document explains. The checks they added are why the whole suite is larger than Phase 1's 97 tests.

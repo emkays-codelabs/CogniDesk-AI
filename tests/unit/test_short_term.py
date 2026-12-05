@@ -31,9 +31,9 @@ def test_ttls_are_24_hours_and_300_seconds_and_align_with_rag():
 
 
 def test_cache_key_has_the_documented_shape_and_matches_the_retriever():
-    assert cache_key("hybrid", "billing", 3, "refund seats") == "rag:hybrid:billing:3:refund seats"
-    assert cache_key("keyword", None, 5, "q") == "rag:keyword::5:q"
-    for args in [("hybrid", "billing", 3, "x"), ("semantic", None, 5, "y z")]:
+    assert cache_key("t1", "hybrid", "billing", 3, "refund") == "rag:t1:hybrid:billing:3:refund"
+    assert cache_key("t1", "keyword", None, 5, "q") == "rag:t1:keyword::5:q"
+    for args in [("t1", "hybrid", "billing", 3, "x"), ("t2", "semantic", None, 5, "y z")]:
         assert cache_key(*args) == rag_cache_key(*args)
 
 

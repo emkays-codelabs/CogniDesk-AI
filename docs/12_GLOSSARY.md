@@ -1,4 +1,4 @@
-# CloudDesk glossary: abbreviations and labels
+# CogniDesk AI glossary: abbreviations and labels
 
 Every abbreviation used in this repository's documents, written out. The documents themselves write an abbreviation in full the first time it appears in a file, with the abbreviation in brackets; this list is the one place to look one up. Code, file names, HTTP methods and product names (for example Next.js, LangGraph, Qdrant) are not abbreviations and are not listed.
 

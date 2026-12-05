@@ -1,12 +1,12 @@
-# PLAN.md — CloudDesk AI Project 1
+# PLAN.md — CogniDesk AI Project 1
 
-_Last updated: 2026-12-05 00:31 +0530_
+_Last updated: 2026-12-05 23:08 +0530_
 
 Build plan for the autonomous support-resolution platform. `CLAUDE.md` is the spec. `TASKS.md` is the order of work, and the phase exit criteria are at the end of this file. This file is the requirement catalog and the exit bar for the whole project.
 
 ## Goal
 
-Ship an agent console where a support agent opens a CloudDesk ticket, runs one workflow, inspects every step, and approves anything that spends money or changes an account. The same codebase runs offline with no application programming interface (API) key.
+Ship an agent console where a support agent opens a CogniDesk AI ticket, runs one workflow, inspects every step, and approves anything that spends money or changes an account. The same codebase runs offline with no application programming interface (API) key.
 
 ## Users
 
@@ -75,10 +75,10 @@ Pytest uses `asyncio_mode = "auto"` and `loop_scope = "session"`. Do not add `@p
 ## Upstream traceability
 
 `CLAUDE.md` §1.1 explains the relationship: the upstream PRD (`docs/02_PRD.md`) and BRD (`docs/01_BRD.md`) specify **Autonomous Customer Support and Resolution Platform (ACSRP)**, the full
-multi-tenant product, with requirements FR-01–42 and NFR-01–16. The catalogue above is CloudDesk's v1
+multi-tenant product, with requirements FR-01–42 and NFR-01–16. The catalogue above is CogniDesk AI's v1
 subset. This table is the map, so a reader can tell a deliberate omission from an oversight.
 
-| CloudDesk | Upstream |
+| CogniDesk AI | Upstream |
 |---|---|
 | F1 | FR-01 |
 | F2 | FR-02 (category and summary only) |
@@ -93,24 +93,24 @@ subset. This table is the map, so a reader can tell a deliberate omission from a
 | F11 | FR-25, FR-28 |
 | F12 | FR-31–34 |
 | F13 | NFR-11 (local tracing, not OpenTelemetry) |
-| F14 | — (CloudDesk's own: offline operation. NFR-05 is availability and a human-handoff mode, which v1 does not build) |
+| F14 | — (CogniDesk AI's own: offline operation. NFR-05 is availability and a human-handoff mode, which v1 does not build) |
 | N1 | NFR-07 |
 | N2 | NFR-10 (request limits, not token budgets) |
-| N3 | — (CloudDesk's own) |
+| N3 | — (CogniDesk AI's own) |
 | N4 | NFR-08 |
 | N5 | FR-10 |
 | N6 | NFR-07, compliance in BRD §11 |
 | N7 | NFR-09 (memory only, not logs) |
 | N8 | NFR-14 |
 
-### Upstream Must requirements with no CloudDesk requirement
+### Upstream Must requirements with no CogniDesk AI requirement
 
 Each row needs a decision: write it into this catalogue as a new `F`/`N` row with a task, or record it
 as a v1 non-goal in `CLAUDE.md` §1. None is decided, and none may be built without a `TASKS.md` row.
 
 | Upstream | Requirement | Where it stands |
 |---|---|---|
-| FR-05 | Ask clarifying questions, at most 2 turns, then hand off | No node and no requirement. The upstream graph has a `clarify` node; CloudDesk's does not. |
+| FR-05 | Ask clarifying questions, at most 2 turns, then hand off | No node and no requirement. The upstream graph has a `clarify` node; CogniDesk AI's does not. |
 | FR-21 | An approver may **edit** the arguments before approving | `docs/design/06_API_CONTRACT.md` offers approve and reject only. |
 | FR-29, FR-07 | Distil resolutions into reviewed **resolution cards** and index them | The learning loop (upstream journey J5; FR-29 is a Should). F6 retrieves past tickets but nothing distils them. |
 | FR-30 | Capture customer satisfaction score and agent feedback, linked to traces | No `feedback` table, route or requirement. The eval suite has no outcome signal without it. |
@@ -280,6 +280,8 @@ Tasks: `TASKS.md`, Phase 5.
 **Demo checkpoint.** `make ingest` reports the article and chunk counts. A query for the multi-factor authentication (MFA) recovery article returns `CD-1012`’s expected article in the top 3.
 
 **Exit.** Retrieval hit-rate@3 is measured, even if the full eval suite waits for Phase 14. Customer-facing policy claims have an article to cite. Query rewrite and the sufficiency check are in place (upstream FR-09), and the retry loop is bounded at one extra retrieval.
+
+**Added after Phase 14 (2026-12-05, validated locally).** Uploaded knowledge documents: three tables (`knowledge_documents`, `document_chunks`, `ingestion_jobs`, migration 0002), a storage abstraction over a Docker volume, a worker ingestion job with a read-back check before a document is `indexed`, a tenant filter on every vector and search, the `/knowledge/documents`, `/jobs`, `/overview` and `/config` routes, and the Knowledge Hub tabs. Tests: `tests/api/test_knowledge_documents.py`, `tests/unit/test_document_storage_extract.py`, the tenant cases in `tests/rag/` and `tests/unit/repositories/`.
 
 ### Phase 6 — Tools and mocks
 

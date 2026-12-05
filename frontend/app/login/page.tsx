@@ -33,7 +33,7 @@ function LoginForm() {
   }
 
   return (
-    <Card title="Sign in to CloudDesk" className="w-full max-w-sm">
+    <Card title="Sign in to CogniDesk AI" className="w-full max-w-sm">
       {expired ? (
         <p role="status" className="mb-3 rounded bg-amber-50 p-2 text-sm text-amber-900">
           Your session expired. Please sign in again.
@@ -73,8 +73,9 @@ export default function LoginPage() {
             <path d="M5 17.5 12 4l7 13.5M8 13h8M7 17.5h10" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </span>
-        CloudDesk
+        CogniDesk AI
       </div>
+      <p className="-mt-4 text-xs text-slate-500">A product by Saffronyx.in</p>
       <Suspense fallback={null}>
         <LoginForm />
       </Suspense>

@@ -18,7 +18,7 @@ def current_request_id() -> str | None:
     return _request_id.get()
 
 
-_HANDLER_MARK = "_clouddesk_json_handler"
+_HANDLER_MARK = "_cognidesk_json_handler"
 
 REDACTED = "***"
 # Keys whose value is a secret: password, secret, api key, authorization, or a lone `token` word

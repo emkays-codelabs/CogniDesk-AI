@@ -1,4 +1,4 @@
-"""Retrieval-augmented generation for CloudDesk knowledge articles.
+"""Retrieval-augmented generation for CogniDesk AI knowledge articles.
 
 Does: loads knowledge articles, chunks them, embeds and indexes them in a vector store, and
 retrieves cited evidence (hybrid semantic + keyword search, fusion and rerank).

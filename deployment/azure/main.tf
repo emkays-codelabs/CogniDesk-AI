@@ -1,4 +1,4 @@
-# CloudDesk on Azure: ACR, Container Apps, Key Vault, Log Analytics and Azure Cache for Redis.
+# CogniDesk AI on Azure: ACR, Container Apps, Key Vault, Log Analytics and Azure Cache for Redis.
 # Scaffold only: validated with `terraform validate`, never applied (CLAUDE.md 15.1).
 terraform {
   required_version = ">= 1.6"

@@ -1,6 +1,6 @@
-# CloudDesk AI — Task tracker
+# CogniDesk AI — Task tracker
 
-_Last updated: 2026-12-05 00:31 +0530_
+_Last updated: 2026-12-05 23:08 +0530_
 
 > Concise checklist for GitHub-visible progress.
 > Full plan and phase exit criteria: `PLAN.md` · Status and decisions: `MEMORY.md` · Spec: `CLAUDE.md`
@@ -246,7 +246,7 @@ The longest dependency chain is 16 tasks long.
 
 **P1-13 · Professional README**
 - **Needs:** `P1-12`
-- **Build:** The README takes the product identity the owner chose: title CloudDesk AI, category AI-Powered Customer Support
+- **Build:** The README takes the product identity the owner chose: title CogniDesk AI, category AI-Powered Customer Support
   & Ticket Investigation Platform, tagline "Intelligent Resolution. Human-Controlled Decisions." It gains a numbered table of
   contents, numbered sections and subsections in sequence, a back-to-top link ending every section, and plainer wording. The
   repository, package and code keep the name `clouddesk`, and the README says so.
@@ -259,21 +259,21 @@ The longest dependency chain is 16 tasks long.
 
 **P1-14 · Audit fixes and decision records**
 - **Needs:** `P1-13`
-- **Build:** Fixes the findings of the 2026-11-03 repository audit. The test client imports the app directly instead of skipping; ruff leaves markdown alone; the product name CloudDesk AI reaches `pyproject.toml`, the API title and the document headings; stale facts are corrected in `MEMORY.md`, `PLAN.md`, `docs/05`, `docs/07`, `docs/08` and the Phase 1 documents; the branch convention names `docs/` and `chore/`; plan files get a naming rule and are not committed; the permission lists no longer allow deleting a branch; and `docs/adr/` records the architecture decisions, with D2 to D6 as proposed. A second pass corrects the task dependencies (P9-1 and P11-2), the package lines of five tasks, the upstream requirement ids that `PLAN.md` and `MEMORY.md` cite, the Kubernetes folder that was planned while undecided, and the run-route file.
+- **Build:** Fixes the findings of the 2026-11-03 repository audit. The test client imports the app directly instead of skipping; ruff leaves markdown alone; the product name CogniDesk AI reaches `pyproject.toml`, the API title and the document headings; stale facts are corrected in `MEMORY.md`, `PLAN.md`, `docs/05`, `docs/07`, `docs/08` and the Phase 1 documents; the branch convention names `docs/` and `chore/`; plan files get a naming rule and are not committed; the permission lists no longer allow deleting a branch; and `docs/adr/` records the architecture decisions, with D2 to D6 as proposed. A second pass corrects the task dependencies (P9-1 and P11-2), the package lines of five tasks, the upstream requirement ids that `PLAN.md` and `MEMORY.md` cite, the Kubernetes folder that was planned while undecided, and the run-route file.
 - **Files:** `docs/adr/`, `tests/unit/test_tracker.py`, `tests/unit/test_adr.py`, `tests/unit/test_repo_hygiene.py`, `tests/unit/test_docs_folder.py`, `tests/conftest.py`, `pyproject.toml`, `.gitignore`, `.claude/`, `CLAUDE.md`, `PLAN.md`, `TASKS.md`, `MEMORY.md`, `README.md`, `docs/design/05_ARCHITECTURE.md`, `docs/07_GIT_WORKFLOW.md`, `docs/08_CLAUDE_SETUP.md`, `docs/09_PHASE_DOCUMENTATION.md`, `internal/Phase01/`, `backend/app/main.py`
 - **Done when:** The new tests fail on the audited state and pass now; the tracker counters, rows, definitions, `Needs` lines and branch prefixes are checked by a test; `PLAN.md` and `CLAUDE.md` give every phase the same status; `docs/adr/` has an index and twelve records; and the old-name guard catches the escaped and underscore forms it missed.
 - **Note:** left for the owner: promoting `development` to `main`, branch protection, and the untracked `docs/10_PROMPT_COST.md`. The unused language-model packages stay installed and are now explained rather than removed. No application behaviour changes beyond the API title.
 
 **P1-15 · Ignore the local prompt note**
 - **Needs:** `P1-14`
-- **Build:** `docs/10_PROMPT_COST.md` is the owner's project-agnostic prompt for setting up Claude Code cost governance. It was the source for P1-6 but is not CloudDesk documentation, and it sat untracked in `docs/`, showing in every `git status`. It is now git-ignored.
+- **Build:** `docs/10_PROMPT_COST.md` is the owner's project-agnostic prompt for setting up Claude Code cost governance. It was the source for P1-6 but is not CogniDesk AI documentation, and it sat untracked in `docs/`, showing in every `git status`. It is now git-ignored.
 - **Files:** `.gitignore`, `tests/unit/test_repo_hygiene.py`, `TASKS.md`, `MEMORY.md`
 - **Done when:** A test shows git ignores `docs/10_PROMPT_COST.md`; `git status` is clean with the file still on disk.
 - **Note:** the file is neither moved nor deleted. No application code changes.
 
 **P1-16 · Design documents in docs/design/**
 - **Needs:** `P1-15`
-- **Build:** At the owner's request `05_ARCHITECTURE.md` and `06_API_CONTRACT.md` move into `docs/design/`. Both are CloudDesk's own design (the diagrams, and the contract that code follows), kept apart from the process documents in `docs/`. They keep their numbers, so the numbering stays shared and unbroken across `docs/` and `docs/design/`. Every reference is updated: the stamp list, `CLAUDE.md`, `PLAN.md`, `TASKS.md`, `MEMORY.md`, `README.md`, `docs/07`, the `.claude` skill and agent, and the docstring in the health tests. The links inside `05` to the upstream HLD and LLD now point one folder up.
+- **Build:** At the owner's request `05_ARCHITECTURE.md` and `06_API_CONTRACT.md` move into `docs/design/`. Both are CogniDesk AI's own design (the diagrams, and the contract that code follows), kept apart from the process documents in `docs/`. They keep their numbers, so the numbering stays shared and unbroken across `docs/` and `docs/design/`. Every reference is updated: the stamp list, `CLAUDE.md`, `PLAN.md`, `TASKS.md`, `MEMORY.md`, `README.md`, `docs/07`, the `.claude` skill and agent, and the docstring in the health tests. The links inside `05` to the upstream HLD and LLD now point one folder up.
 - **Files:** `docs/design/05_ARCHITECTURE.md`, `docs/design/06_API_CONTRACT.md`, `scripts/stamp_docs.py`, `CLAUDE.md`, `PLAN.md`, `TASKS.md`, `MEMORY.md`, `README.md`, `docs/07_GIT_WORKFLOW.md`, `.claude/`, `tests/unit/test_docs_folder.py`, `tests/unit/test_repo_hygiene.py`, `tests/api/test_health.py`
 - **Done when:** The two files are in `docs/design/` and nowhere else; numbers run 01 to 10 across both folders with no gap; no tracked file uses the old flat paths, including the markdown-escaped form; the stamp list names the new paths and every listed file exists; and every relative link still resolves.
 - **Note:** the move was made with `git mv`, so history follows. The earlier tasks' texts (P1-7) name the files without a folder and are left as written. No application code changes.
@@ -287,7 +287,7 @@ The longest dependency chain is 16 tasks long.
 
 **P1-18 · Refresh the Phase 1 documents**
 - **Needs:** `P1-17`
-- **Build:** The four Phase 1 documents in `internal/Phase01/` quoted facts that later tasks changed. The API title is now "CloudDesk AI API", the test harness is 106 lines, the whole suite is 346 tests (97 of them Phase 1's, checked by running `make test` and `make lint`), and the range of later tooling and documentation tasks runs to P1-18. Each document carries a dated update note. The architecture and behaviour they describe did not change, so nothing else is rewritten. The private Q&A file is refreshed locally and stays git-ignored.
+- **Build:** The four Phase 1 documents in `internal/Phase01/` quoted facts that later tasks changed. The API title is now "CogniDesk AI API", the test harness is 106 lines, the whole suite is 346 tests (97 of them Phase 1's, checked by running `make test` and `make lint`), and the range of later tooling and documentation tasks runs to P1-18. Each document carries a dated update note. The architecture and behaviour they describe did not change, so nothing else is rewritten. The private Q&A file is refreshed locally and stays git-ignored.
 - **Files:** `internal/Phase01/01_CODEBASE_EXPLAINED.md`, `internal/Phase01/02_DESIGN_EVOLUTION.md`, `internal/Phase01/03_INFRA_EVOLUTION.md`, `internal/Phase01/04_INTERVIEW_QNA.md` (local only), `tests/unit/test_repo_hygiene.py`, `TASKS.md`, `MEMORY.md`, `PLAN.md`
 - **Done when:** Tests compare the API title, the harness size, the application size and the Phase 1 test count quoted in the documents with the real ones, and each committed document carries its update note; the cited-path and diagram checks still pass.
 - **Note:** documents are updated when what they state stops being true (`docs/09` section 7, Step 4); the whole-suite count is a dated snapshot and is deliberately not checked, because it changes with every task. No application code changes.
@@ -963,6 +963,10 @@ P1 Runtime
 Phases 4, 5, 6, and 7 start together once Phase 2 has merged. Phase 4 also waits for P3-1, and Phase 5 for P3-3 (and P3-1 for P5-4). Phase 12 starts when the API contract exists and does not wait for agents. Phase 13 is the join of the console shell and the approval workflow.
 
 ---
+
+## Work added after Phase 14
+
+Not a build phase and not counted below. On 2026-12-05 the Knowledge Hub document ingestion was added and validated locally (backend pipeline, worker job, tenant isolation, console tabs, live Docker check). Its detail is in `MEMORY.md` Honest status and `PLAN.md`.
 
 ## Progress summary
 

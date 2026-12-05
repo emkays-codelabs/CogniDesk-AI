@@ -4,8 +4,8 @@ import { AuthProvider } from "@/lib/auth";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "CloudDesk",
-  description: "Support console for CloudDesk AI",
+  title: "CogniDesk AI",
+  description: "Support console for CogniDesk AI, a product by Saffronyx.in",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

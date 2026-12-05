@@ -56,9 +56,9 @@ def same_default(col: sa.Column, sql: str | None) -> bool:
 
 
 def test_schema_sql_is_the_authority_for_the_table_count():
-    assert len(SCHEMA.tables) == 17
+    assert len(SCHEMA.tables) == 20
     with_tenant = {n for n, t in SCHEMA.tables.items() if "tenant_id" in t.columns}
-    assert len(with_tenant) == 16 and set(SCHEMA.tables) - with_tenant == {"tenants"}
+    assert len(with_tenant) == 19 and set(SCHEMA.tables) - with_tenant == {"tenants"}
     assert set(SCHEMA.tables) == set(Base.metadata.tables)
 
 

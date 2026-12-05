@@ -1,4 +1,4 @@
--- CloudDesk Postgres schema (Supabase SQL editor). 17 tables: 16 data tables + tenants.
+-- CogniDesk AI Postgres schema (Supabase SQL editor). 20 tables: 19 data tables + tenants.
 -- This file is the authority for the table count. Keep it in step with
 -- backend/app/models/entities.py: change both, then add a numbered migration.
 --
@@ -303,3 +303,58 @@ CREATE TABLE audit_logs (
 CREATE INDEX ix_audit_logs_tenant_created ON audit_logs (tenant_id, created_at);
 CREATE INDEX ix_audit_logs_tenant_id ON audit_logs (tenant_id);
 CREATE TRIGGER trg_audit_logs_updated_at BEFORE UPDATE ON audit_logs FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE knowledge_documents (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    title varchar(300) NOT NULL,
+    filename varchar(300) NOT NULL,
+    file_type varchar(16) NOT NULL,
+    size_bytes integer NOT NULL DEFAULT 0,
+    content_hash varchar(64) NOT NULL,
+    storage_key varchar(500) NOT NULL,
+    category varchar(32) NOT NULL DEFAULT 'other',
+    status varchar(32) NOT NULL DEFAULT 'queued',
+    version integer NOT NULL DEFAULT 1,
+    chunk_count integer NOT NULL DEFAULT 0,
+    error text NOT NULL DEFAULT '',
+    extracted_text text NOT NULL DEFAULT '',
+    uploaded_by varchar(200) NOT NULL DEFAULT '',
+    UNIQUE (tenant_id, content_hash),
+    tenant_id uuid NOT NULL REFERENCES tenants(id),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_knowledge_documents_tenant_status ON knowledge_documents (tenant_id, status);
+CREATE INDEX ix_knowledge_documents_tenant_id ON knowledge_documents (tenant_id);
+CREATE TRIGGER trg_knowledge_documents_updated_at BEFORE UPDATE ON knowledge_documents FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE document_chunks (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    document_id uuid NOT NULL REFERENCES knowledge_documents(id),
+    ordinal integer NOT NULL DEFAULT 0,
+    heading varchar(300) NOT NULL DEFAULT '',
+    text text NOT NULL,
+    tenant_id uuid NOT NULL REFERENCES tenants(id),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_document_chunks_tenant_document ON document_chunks (tenant_id, document_id);
+CREATE INDEX ix_document_chunks_tenant_id ON document_chunks (tenant_id);
+CREATE TRIGGER trg_document_chunks_updated_at BEFORE UPDATE ON document_chunks FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE ingestion_jobs (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    document_id uuid NOT NULL REFERENCES knowledge_documents(id),
+    status varchar(32) NOT NULL DEFAULT 'queued',
+    stage varchar(32) NOT NULL DEFAULT 'queued',
+    attempts integer NOT NULL DEFAULT 0,
+    error text NOT NULL DEFAULT '',
+    started_at timestamptz,
+    finished_at timestamptz,
+    tenant_id uuid NOT NULL REFERENCES tenants(id),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_ingestion_jobs_tenant_status ON ingestion_jobs (tenant_id, status);
+CREATE INDEX ix_ingestion_jobs_tenant_id ON ingestion_jobs (tenant_id);
+CREATE TRIGGER trg_ingestion_jobs_updated_at BEFORE UPDATE ON ingestion_jobs FOR EACH ROW EXECUTE FUNCTION set_updated_at();

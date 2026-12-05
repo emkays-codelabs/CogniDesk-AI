@@ -1,6 +1,6 @@
 # Phase 6 explained: tools and mocks
 
-> **What this document is.** A plain-language explanation of the code written in Phase 6 of CloudDesk, for explaining it to recruiters, hiring managers and interview boards. It describes only what exists in the repository today.
+> **What this document is.** A plain-language explanation of the code written in Phase 6 of CogniDesk AI, for explaining it to recruiters, hiring managers and interview boards. It describes only what exists in the repository today.
 >
 > **Status of this phase:** implemented and checked locally. All five tasks (P6-1 to P6-5) are done: P6-1 merged as pull request #50, and P6-2 to P6-5 landed together in pull request #51 by a decision to save agent usage. In a run made for this document (2026-11-22) the whole suite passed (974 tests) and `ruff check .` reported no problems. Nothing is deployed. Phase 6 has **no language model, no agents, no workflow, no approval screen, and no real outside system**. Tools are exercised only by tests and by one read-only Hypertext Transfer Protocol (HTTP) listing. The Model Context Protocol (MCP) stdio server and `make mcp` were not run end to end for this document.
 >

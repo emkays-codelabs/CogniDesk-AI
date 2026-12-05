@@ -9,12 +9,12 @@ tasks P9-9 (the router) and P9-10 (Euron embeddings) in `TASKS.md`.
 ## Context
 
 Upstream routes calls to small, medium and large models through a gateway with failover and a circuit
-breaker, which also gives multi-cloud portability and cost tracking. CloudDesk's `get_llm()` returns one
+breaker, which also gives multi-cloud portability and cost tracking. CogniDesk AI's `get_llm()` returns one
 model, with a `fake` provider for offline use.
 
 ## Decision
 
-CloudDesk adds tiers and a failover chain, and does not add a gateway service.
+CogniDesk AI adds tiers and a failover chain, and does not add a gateway service.
 
 - **Router.** `backend/app/core/llm_router.py` maps three tiers to Euron models: `fast` = `euri-chat-fast`
   (Supervisor), `smart` = `euri-chat-smart` (Resolution, Escalation), `reasoning` = `euri-reasoning`

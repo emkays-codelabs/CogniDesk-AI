@@ -3,7 +3,7 @@
 Does: `ShortTermMemory(redis)` keeps the conversation per ticket (`conv:{ticket_id}`, a list) and
 the workflow state (`wf:{ticket_id}`, JSON) for 24 hours, refreshed on every write, and exposes a
 retrieval cache (`get(key)`, `set(key, value, ttl)`, 300 s by convention) that fits `rag.retriever`.
-`cache_key` builds `rag:{mode}:{category}:{top_k}:{query}`, the same shape as the retriever's.
+`cache_key` builds `rag:{tenant}:{mode}:{category}:{top_k}:{query}`, as the retriever's does.
 Must NOT: import `backend/app` (the client is an argument), outlive a TTL, store secrets.
 """
 
@@ -14,8 +14,8 @@ SHORT_TERM_TTL_SECONDS = 24 * 3600
 CACHE_TTL_SECONDS = 300
 
 
-def cache_key(mode: str, category: str | None, top_k: int, query: str) -> str:
-    return f"rag:{mode}:{category or ''}:{top_k}:{query}"
+def cache_key(tenant: str, mode: str, category: str | None, top_k: int, query: str) -> str:
+    return f"rag:{tenant}:{mode}:{category or ''}:{top_k}:{query}"
 
 
 class RetrievalCache:

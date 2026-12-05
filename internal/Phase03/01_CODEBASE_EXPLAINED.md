@@ -1,6 +1,6 @@
 # Phase 3 explained: identity and request guards
 
-> **What this document is.** A plain-language explanation of the code written in Phase 3 of CloudDesk, for explaining it to recruiters, hiring managers and interview boards. It describes only what exists in the repository today.
+> **What this document is.** A plain-language explanation of the code written in Phase 3 of CogniDesk AI, for explaining it to recruiters, hiring managers and interview boards. It describes only what exists in the repository today.
 >
 > **Status of this phase:** implemented and checked locally. In a run made for this document (2026-11-22) the whole suite passed (708 tests) and `ruff check .` reported no problems. Nothing is deployed. Phase 3 has **no ticket application programming interface (API), no login screen, no artificial intelligence (AI) model, no Docker and no real Redis or Supabase run**.
 >
@@ -12,7 +12,7 @@
 
 **The 30-second version, ready to say out loud:**
 
-"After Phase 2 CloudDesk had a database full of demo tickets but anyone could ask it anything. Phase 3 adds the front desk. A demo user can sign in and get a signed pass that expires after eight hours. The pass says who they are and whether they are a viewer, an agent or an admin, and any later route can say 'agents and above only'. On top of that, every visitor is limited to 120 requests a minute, every response carries a tracking number, and every request that changes something is written in a logbook with who did it. There are still no business screens, but the doors now have locks, a counter and a guest book."
+"After Phase 2 CogniDesk AI had a database full of demo tickets but anyone could ask it anything. Phase 3 adds the front desk. A demo user can sign in and get a signed pass that expires after eight hours. The pass says who they are and whether they are a viewer, an agent or an admin, and any later route can say 'agents and above only'. On top of that, every visitor is limited to 120 requests a minute, every response carries a tracking number, and every request that changes something is written in a logbook with who did it. There are still no business screens, but the doors now have locks, a counter and a guest book."
 
 **What the phase accomplished.**
 

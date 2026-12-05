@@ -1,16 +1,16 @@
-# CloudDesk AI architecture
+# CogniDesk AI architecture
 
-_Last updated: 2026-12-05 00:31 +0530_
+_Last updated: 2026-12-05 23:08 +0530_
 
 Target architecture for the autonomous support-resolution platform. `CLAUDE.md` wins if this document disagrees with it.
 
-These are CloudDesk's own diagrams, for the single-tenant v1 this repository builds. The upstream
+These are CogniDesk AI's own diagrams, for the single-tenant v1 this repository builds. The upstream
 high-level and low-level designs for the full product are [`03_HLD.md`](../03_HLD.md) and [`04_LLD.md`](../04_LLD.md) one folder up;
 `CLAUDE.md` §1.1 tables where the two differ and §20 lists the decisions still open.
 
 This is the design, and v1 of it is built: all 14 phases exist and run locally in Docker on real services (PostgreSQL, Redis, a local Qdrant container, Euron embeddings and chat). What is not built: row-level security enforced on the Docker stack (the per-transaction tenant setting is built and was checked on a real Postgres as a non-superuser, but the stack's backend connects as the superuser), and the decisions D3 and D5 in `CLAUDE.md` §20, which the owner deferred. Built after the first release of this design: the approval timeout, the prohibited tool tier, the red-team set and a separate workflow worker. The Terraform and the GitHub workflows are written and validated only: no cloud account has been applied, no workflow has run, and nothing in these diagrams is deployed.
 
-The product is used by support agents of the fictional software as a service (SaaS) **CloudDesk**. A ticket is understood, classified, investigated, and turned into a resolution plan. A human approves anything that spends money or changes an account. v1 integrations are mocks: the platform does not send real email and does not issue real refunds.
+The product is used by support agents of the fictional software as a service (SaaS) **CogniDesk AI**. A ticket is understood, classified, investigated, and turned into a resolution plan. A human approves anything that spends money or changes an account. v1 integrations are mocks: the platform does not send real email and does not issue real refunds.
 
 ## How to create the diagrams in Eraser
 
@@ -274,7 +274,7 @@ ResolveAg > Registry
 KnowledgeAg > Retriever
 CustomerAg > MemoryBox
 Registry > Mocks
-MCPSrv --> Registry: "read-only"
+MCPSrv --> Registry: "read-only, token, tenant bound"
 Repos > SQL
 MemoryBox > Cache
 MemoryBox > SQL
@@ -518,7 +518,7 @@ The vector store is selected by `VECTOR_STORE`: `memory` or `qdrant`. Nothing ou
 
 `customer_context` recalls up to 10 notes. `memory_update` writes the past issue, the first three troubleshooting steps, and a resolution note. Every note passes `scrub()`. Exact duplicates are skipped.
 
-Never stored: card numbers, API keys, passwords, raw ticket bodies, or anything about another customer. Cache key shape is `rag:{mode}:{category}:{top_k}:{query}`.
+Never stored: card numbers, API keys, passwords, raw ticket bodies, or anything about another customer. Cache key shape is `rag:{tenant}:{mode}:{category}:{top_k}:{query}`.
 
 ---
 

@@ -34,7 +34,7 @@ Apply these between sessions: `CLAUDE.md` is read once at session start, so an e
    > and do not switch models mid-task. The full rules are in `.claude/rules/cost-and-delegation.md`.
 
 3. **Add a chunking row to the section 1.1 comparison table.** The upstream low-level design (LLD) sizes chunks at 600 tokens
-   with an 80-token overlap and keeps tables whole; CloudDesk uses 900 characters with 150 overlap
+   with an 80-token overlap and keeps tables whole; CogniDesk AI uses 900 characters with 150 overlap
    (section 8). It is a deliberate v1 choice that the table does not yet list.
 
 4. **Move path-specific detail out.** At 694 lines the file loads in full every session. Sections 8 (RAG),

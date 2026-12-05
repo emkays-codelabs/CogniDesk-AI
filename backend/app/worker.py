@@ -10,9 +10,9 @@ import asyncio
 import logging
 
 from app.core.config import get_settings
-from app.core.database import create_tables, dispose_engine
+from app.core.database import create_tables, dispose_engine, get_sessionmaker
 from app.core.logging import setup_logging
-from app.services import job_queue, workflow_service
+from app.services import ingestion_service, job_queue, workflow_service
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +24,9 @@ async def process_next(timeout: float = 5) -> bool:
         return False
     kind = job.get("kind")
     try:
-        if kind == "start":
+        if kind == "ingest":
+            await ingestion_service.process_job(job["job_id"], job.get("tenant"))
+        elif kind == "start":
             await workflow_service.start_workflow(job["run_id"])
         elif kind == "resume":
             await workflow_service.resume_workflow(job["run_id"], job["decision"], job.get("note"))
@@ -41,6 +43,15 @@ async def main() -> None:
     if settings.worker_mode != "queue":
         logger.warning("WORKER_MODE is not 'queue': the API runs workflows itself; nothing to do")
     await create_tables()
+    try:
+        async with get_sessionmaker()() as session:
+            recovered = await ingestion_service.recover_stale_jobs(session)
+        if recovered:
+            logger.warning(
+                "ingestion jobs left running were marked failed", extra={"count": recovered}
+            )
+    except Exception as exc:  # noqa: BLE001 - recovery must not stop the worker from starting
+        logger.error("stale job recovery failed", extra={"error_type": type(exc).__name__})
     logger.info("worker started")
     try:
         while True:

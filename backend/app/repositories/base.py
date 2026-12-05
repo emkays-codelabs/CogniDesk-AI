@@ -13,7 +13,8 @@ from typing import Any, ClassVar
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.entities import DEMO_TENANT_ID, Base
+from app.core.database import current_tenant
+from app.models.entities import Base
 
 MAX_PAGE_SIZE = 100
 _last_stamp = datetime.min.replace(tzinfo=UTC)
@@ -39,9 +40,11 @@ def contains_any(term: str, *columns: Any) -> sa.ColumnElement[bool]:
 class ScopedRepository[ModelT: Base]:
     model: ClassVar[type[Base]]
 
-    def __init__(self, session: AsyncSession, tenant_id: str = DEMO_TENANT_ID) -> None:
+    def __init__(self, session: AsyncSession, tenant_id: str | None = None) -> None:
+        # Default to the tenant bound to this task (the demo tenant unless a caller bound another),
+        # so a process that serves a different tenant, such as the MCP server, sets it once.
         self.session = session
-        self.tenant_id = tenant_id
+        self.tenant_id = tenant_id or current_tenant.get()
 
     def _select(self, *extra: Any) -> sa.Select[Any]:
         return sa.select(self.model).where(self.model.tenant_id == self.tenant_id, *extra)  # type: ignore[attr-defined]

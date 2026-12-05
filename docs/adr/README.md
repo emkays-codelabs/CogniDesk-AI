@@ -1,7 +1,7 @@
 # Architecture decision records
 
 An architecture decision record (ADR) says what was decided, why, and what follows from it, in one short
-file. This folder holds the ones that shape CloudDesk AI. `CLAUDE.md` still wins when it disagrees with a
+file. This folder holds the ones that shape CogniDesk AI. `CLAUDE.md` still wins when it disagrees with a
 record, and a decision that changes the plan is made in `CLAUDE.md` first.
 
 ## How to add one
@@ -35,7 +35,7 @@ What forced a decision, and what the upstream design says.
 
 ## Decision
 
-What CloudDesk AI does.
+What CogniDesk AI does.
 
 ## Consequences
 

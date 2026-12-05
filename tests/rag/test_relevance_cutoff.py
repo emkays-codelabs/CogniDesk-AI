@@ -23,10 +23,12 @@ KB = Path(__file__).resolve().parents[2] / "sample_data" / "knowledge_base"
 @pytest.fixture
 async def retriever():
     emb = FakeEmbeddings()
-    docs = documents_from_chunks([c for a in load_article_files(KB) for c in chunk_article(a)], emb)
+    docs = documents_from_chunks(
+        [c for a in load_article_files(KB) for c in chunk_article(a)], emb, "t1"
+    )
     store = InMemoryVectorStore()
     await store.add_documents(docs)
-    return HybridRetriever(store, emb, docs)
+    return HybridRetriever(store, emb, docs, tenant="t1")
 
 
 async def test_a_well_covered_query_keeps_its_article_and_drops_the_padding(retriever):

@@ -75,12 +75,12 @@ class TestVersionAndIdentity:
     def test_the_package_description_uses_the_product_name(self):
         description = tomllib.loads(_read("pyproject.toml"))["project"]["description"]
 
-        assert description.startswith("CloudDesk AI")
+        assert description.startswith("CogniDesk AI")
 
     def test_the_api_reports_the_product_name(self, client):
         title = client.get("/openapi.json").json()["info"]["title"]
 
-        assert title == "CloudDesk AI API"
+        assert title == "CogniDesk AI API"
 
     @pytest.mark.parametrize(
         "name",
@@ -96,7 +96,7 @@ class TestVersionAndIdentity:
     def test_the_main_documents_are_headed_with_the_product_name(self, name):
         heading = next(ln for ln in _read(name).splitlines() if ln.startswith("# "))
 
-        assert "CloudDesk AI" in heading
+        assert "CogniDesk AI" in heading
 
     def test_the_unused_language_model_packages_are_explained_not_left_unexplained(self):
         text = _read("pyproject.toml")

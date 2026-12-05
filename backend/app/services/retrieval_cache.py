@@ -18,3 +18,9 @@ class RedisRetrievalCache:
 
     async def set(self, key: str, value: str, ttl: int) -> None:
         await self._redis.set(key, value, ex=ttl)
+
+    async def invalidate(self, tenant: str) -> None:
+        """Forget every cached result of one tenant (its documents changed)."""
+        keys = [k async for k in self._redis.scan_iter(match=f"rag:{tenant}:*")]
+        if keys:
+            await self._redis.delete(*keys)

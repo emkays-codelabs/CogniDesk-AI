@@ -40,7 +40,7 @@ from app.tools.policy import ToolPolicy, validate_provenance
 
 VALIDATION_FAILED_MARKER = "OUTPUT_VALIDATION_FAILED"
 HOLDING_REPLY = (
-    "Thank you for contacting CloudDesk. A support specialist will review your request and "
+    "Thank you for contacting CogniDesk AI. A support specialist will review your request and "
     "reply to you shortly."
 )
 MAX_CITED_ARTICLES = 2

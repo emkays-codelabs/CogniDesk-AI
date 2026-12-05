@@ -15,12 +15,12 @@ import time
 from agents.prompts import ESCALATION_SYSTEM, wrap_untrusted
 from agents.rules import SEVERITY_ORDER, matching_escalation_rules
 from agents.specialists.common import ToolCallRecord, call_tool, elapsed_ms
+from agents.state import ESCALATE_CONFIDENCE
 from app.core.llm import LLMError, LLMProvider, call_structured
 from app.schemas.common import Severity
 from app.schemas.workflow import Classification, EscalationDecision, TokenUsage
 from app.tools.registry import ToolRegistry
 
-ESCALATE_CONFIDENCE = 0.6
 DEFAULT_TEAM = "Tier 2 support"
 _HIGH = {Severity.high, Severity.critical}
 

@@ -1,4 +1,4 @@
-# CloudDesk on GCP: Artifact Registry, Cloud Run, Secret Manager, Cloud Logging and Memorystore Redis.
+# CogniDesk AI on GCP: Artifact Registry, Cloud Run, Secret Manager, Cloud Logging and Memorystore Redis.
 # Scaffold only: validated with `terraform validate`, never applied (CLAUDE.md 15.1).
 terraform {
   required_version = ">= 1.6"

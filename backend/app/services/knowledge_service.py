@@ -15,8 +15,10 @@ from functools import lru_cache
 from pathlib import Path
 
 from app.core.config import Settings, get_settings
+from app.core.database import current_tenant, get_sessionmaker
 from app.core.injection_guard import drop_injected_chunks
 from app.core.llm import EURON_BASE_URL
+from app.repositories.documents import DocumentChunkRepository
 from app.schemas.knowledge import (
     Article,
     ArticleDetail,
@@ -68,6 +70,8 @@ def build_embeddings(settings: Settings) -> Embeddings:
     """
     provider = settings.embedding_provider.strip().lower()
     if provider == "fake":
+        if settings.environment.lower() == "production":
+            raise EmbeddingError("Fake embeddings are not allowed in production.")
         return FakeEmbeddings(settings.embedding_dimensions)
     if provider == "euron":
         key = settings.llm_api_key.get_secret_value()
@@ -86,10 +90,16 @@ def _embeddings() -> Embeddings:
 async def _build(*, recreate: bool) -> IngestResult:
     directory, embeddings = _directory(), _embeddings()
     store = get_vector_store(get_settings())
-    result = await ingest(store, embeddings, directory, recreate=recreate)
+    tenant = current_tenant.get()
+    if recreate:
+        # Only this tenant's built-in articles are replaced. The collection is shared, so it is
+        # never cleared: that would also drop every uploaded document.
+        ids = [d.id for d in _documents if d.metadata.get("tenant") == tenant]
+        await store.delete(ids, tenant)
+    result = await ingest(store, embeddings, directory, tenant)
     _articles.clear()
     _articles.update({a.slug: a for a in load_article_files(directory)})
-    _documents[:] = load_documents(directory, embeddings)[1]
+    _documents[:] = load_documents(directory, embeddings, current_tenant.get())[1]
     return result
 
 
@@ -145,13 +155,43 @@ async def get_article(article_id: str) -> ArticleDetail:
     return ArticleDetail(**_to_article(a).model_dump(), content=a.body)
 
 
+async def uploaded_chunk_documents() -> list[Document]:
+    """This tenant's indexed upload chunks as retriever documents (text and metadata only)."""
+    tenant = current_tenant.get()
+    try:
+        async with get_sessionmaker()() as session:
+            rows = await DocumentChunkRepository(session).of_indexed_documents()
+    except Exception:  # noqa: BLE001 - search must still answer from the built-in articles
+        logger.exception("uploaded documents unavailable; searching built-in articles only")
+        return []
+    return [
+        Document(
+            id=f"{doc.id}#{chunk.ordinal}",
+            text=f"{doc.title} - {chunk.heading}\n{chunk.text}",
+            vector=[],
+            metadata={
+                "article_id": doc.id,
+                "title": doc.title,
+                "category": doc.category,
+                "heading": chunk.heading,
+                "source": f"kb://{doc.id}#{chunk.ordinal}",
+                "tags": [],
+                "tenant": tenant,
+                "url": f"/knowledge/documents/{doc.id}",
+            },
+        )
+        for chunk, doc in rows
+    ]
+
+
 async def search(request: SearchRequest) -> SearchResponse:
     await _ensure_indexed()
     started = time.perf_counter()
     retriever = HybridRetriever(
         get_vector_store(get_settings()),
         _embeddings(),
-        _documents,
+        [*_documents, *await uploaded_chunk_documents()],
+        tenant=current_tenant.get(),
         cache=RedisRetrievalCache(),
         chunk_filter=CHUNK_FILTER,
     )

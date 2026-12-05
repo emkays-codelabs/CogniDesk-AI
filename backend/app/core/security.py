@@ -5,6 +5,7 @@ Tokens are HS256, signed with `settings.effective_jwt_secret` (the Supabase secr
 """
 
 import time
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Annotated, Any
@@ -14,6 +15,8 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import Settings, get_settings
+from app.core.database import current_tenant
+from app.models.entities import DEMO_TENANT_ID
 
 ALGORITHM = "HS256"
 ROLE_RANK: dict[str, int] = {"viewer": 1, "agent": 2, "admin": 3}
@@ -28,6 +31,7 @@ class Principal:
     sub: str
     role: str
     email: str | None = None
+    tenant: str = DEMO_TENANT_ID
 
 
 def create_access_token(
@@ -35,6 +39,7 @@ def create_access_token(
     role: str,
     *,
     email: str | None = None,
+    tenant: str | None = None,
     expires_in_seconds: int = DEFAULT_TTL_SECONDS,
     settings: Settings | None = None,
 ) -> str:
@@ -43,6 +48,8 @@ def create_access_token(
     claims: dict[str, Any] = {"sub": sub, "role": role, "iat": now, "exp": now + expires_in_seconds}
     if email:
         claims["email"] = email
+    if tenant:
+        claims["tenant"] = str(uuid.UUID(tenant))
     return jwt.encode(claims, settings.effective_jwt_secret, algorithm=ALGORITHM)
 
 
@@ -57,7 +64,11 @@ def decode_token(token: str, settings: Settings) -> Principal:
     role = claims.get("role")
     if role not in ROLE_RANK:
         raise jwt.InvalidTokenError("unknown role")
-    return Principal(sub=str(claims["sub"]), role=role, email=claims.get("email"))
+    try:
+        tenant = str(uuid.UUID(str(claims.get("tenant") or DEMO_TENANT_ID)))
+    except ValueError:
+        raise jwt.InvalidTokenError("bad tenant") from None
+    return Principal(sub=str(claims["sub"]), role=role, email=claims.get("email"), tenant=tenant)
 
 
 def _unauthorized(detail: str) -> HTTPException:
@@ -73,10 +84,13 @@ async def get_current_user(
     if credentials is None:
         raise _unauthorized("Not authenticated")
     try:
-        return decode_token(credentials.credentials, settings)
+        principal = decode_token(credentials.credentials, settings)
     except jwt.InvalidTokenError:
         # One message for every failure: do not tell a caller why a token was refused.
         raise _unauthorized("Invalid or expired token") from None
+    # The tenant comes from the signed token, never from the request: every query below runs as it.
+    current_tenant.set(principal.tenant)
+    return principal
 
 
 def require_role(minimum: str) -> Callable[..., Principal]:

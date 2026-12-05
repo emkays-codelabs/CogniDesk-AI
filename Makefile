@@ -5,7 +5,7 @@
 # `seed` and `ingest` run the service modules directly and `mcp` starts the read-only MCP server over stdio.
 
 # Recipes only call `uv`, so they work in cmd.exe, PowerShell and sh alike (no `test`/`cp`/`&&`).
-# `.env` is created by hand (git-ignored; there is no committed template). The variables are listed in CLAUDE.md section 10.1.
+# `.env` is created from the committed `.env.example` (git-ignored once created). The variables are listed in CLAUDE.md section 10.1.
 setup:
 	uv sync
 	git config core.hooksPath .githooks

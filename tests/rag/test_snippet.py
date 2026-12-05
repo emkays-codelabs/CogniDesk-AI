@@ -57,10 +57,12 @@ async def test_evidence_keeps_the_full_passage_behind_a_short_snippet():
 
     kb = Path(__file__).resolve().parents[2] / "sample_data" / "knowledge_base"
     emb = FakeEmbeddings()
-    docs = documents_from_chunks([c for a in load_article_files(kb) for c in chunk_article(a)], emb)
+    docs = documents_from_chunks(
+        [c for a in load_article_files(kb) for c in chunk_article(a)], emb, "t1"
+    )
     store = InMemoryVectorStore()
     await store.add_documents(docs)
-    result = await HybridRetriever(store, emb, docs).retrieve(
+    result = await HybridRetriever(store, emb, docs, tenant="t1").retrieve(
         "Refund: charged 8 seats, uses 5. Please refund the 3 unused seats.", top_k=3
     )
     first = result.evidence[0]

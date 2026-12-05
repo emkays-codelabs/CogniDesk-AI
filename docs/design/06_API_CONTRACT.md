@@ -1,6 +1,6 @@
 # Project 1 – Backend API Contract (v1)
 
-_Last updated: 2026-12-05 00:31 +0530_
+_Last updated: 2026-12-05 23:08 +0530_
 
 Base uniform resource locator (URL): `http://localhost:8000` (environment `NEXT_PUBLIC_API_URL`). All routes below are prefixed with `/api/v1`
 except the health routes. All non-auth routes require `Authorization: Bearer <jwt>`.
@@ -10,7 +10,7 @@ Errors: `{ "detail": string }` with proper Hypertext Transfer Protocol (HTTP) st
 
 This is the v1 surface. The upstream low-level design (LLD) §4 also specifies routes this contract does not carry — an
 editable approval decision, customer feedback, analytics, the widget session and the
-Server-sent events (SSE) stream. Each is listed under “Upstream Must requirements with no CloudDesk requirement” in
+Server-sent events (SSE) stream. Each is listed under “Upstream Must requirements with no CogniDesk AI requirement” in
 `PLAN.md` and needs a decision before it is added here.
 
 **Built and planned.** Built today: health, auth, dashboard, tickets (list, create, read, `/reply`,
@@ -142,8 +142,21 @@ CustomerMemory = { id, customer_id, memory_type: "preference"|"past_issue"|"trou
 | GET | `/knowledge/articles/{id}` → `Article & { content }` |
 | POST | `/knowledge/search` body `{ query, top_k?: 5, mode?: "hybrid"|"semantic"|"keyword" }` → `{ results: Evidence[], mode, took_ms }` |
 | POST | `/knowledge/reindex` (admin) → `{ indexed: number }` |
+| GET | `/knowledge/overview` → `{ documents: {total, indexed, processing, queued, failed}, built_in_articles, chunks_indexed, recent_jobs: Job[], retrieval }` |
+| GET | `/knowledge/config` → read-only retrieval settings (embedding model and dimensions, collection, chunk window and overlap, upload limit, formats, worker mode) |
+| POST | `/knowledge/documents` (agent, multipart `file`, optional `category`) → 202 `{ document, job_id }`. 400 invalid or unsupported file, 413 over `MAX_UPLOAD_MB`, 409 duplicate content (header `X-Existing-Document`) |
+| GET | `/knowledge/documents?status=&search=&page=&page_size=` → `Page<Document>` |
+| GET | `/knowledge/documents/{id}` → `Document & { content_hash, extracted_text, latest_job }` |
+| GET | `/knowledge/documents/{id}/chunks` → `{ id, ordinal, heading, text }[]` |
+| DELETE | `/knowledge/documents/{id}` (admin) → 204; removes the file, the chunks and the vectors |
+| POST | `/knowledge/documents/{id}/reprocess` (agent) → 202 `{ job_id }` |
+| GET | `/knowledge/jobs?status=&document_id=&page=&page_size=` → `Page<Job>` |
+| GET | `/knowledge/jobs/{id}` → `Job` |
+| POST | `/knowledge/jobs/{id}/retry` (agent) → 202 `{ job_id }`; 409 unless the job failed |
 
 `Article = { id, slug, title, category, tags: string[], summary, updated_at }`
+
+`Document = { id, title, filename, file_type: "pdf"|"docx"|"txt"|"md", size_bytes, category, status, version, chunk_count, error, uploaded_by, created_at, updated_at }`. `status` runs `queued`, `extracting`, `chunking`, `embedding`, `indexing`, `verifying`, then `indexed`, or `failed`. A document is `indexed` only after its chunk is read back from the vector store. `Job = { id, document_id, document_title, status: "queued"|"running"|"done"|"failed", stage, attempts, error, started_at, finished_at, created_at }`.
 
 ## Escalations - planned, not built (P11-6)
 | Method | Path |
@@ -163,4 +176,4 @@ CustomerMemory = { id, customer_id, memory_type: "preference"|"past_issue"|"trou
 
 ## Settings
 `GET /settings` → `{ demo_mode, environment, llm: {llm_provider, llm_model, embedding_provider, embedding_model, api_key_configured, tracing}, vector_store, redis: "real"|"fake", database: "sqlite"|"postgres", approval_policy: { refunds_require_approval, max_refund_without_approval, approval_required_tools: string[] } }`
-`GET /mcp/tools` → `{ tools: {name, description, requires_approval, prohibited}[] }` (Model Context Protocol (MCP) server introspection; built, any signed-in role)
+`GET /mcp/tools` → `{ tools: {name, description, requires_approval, prohibited}[] }` (Model Context Protocol (MCP) tool introspection; built, any signed-in role). It lists all nine registered application tools; the separate MCP server exposes only the five read tools (`docs/13_MCP_INTEGRATION.md`)

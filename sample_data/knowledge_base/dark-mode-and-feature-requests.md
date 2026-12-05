@@ -7,7 +7,7 @@ summary: Current appearance options, how to log a feature request and what we ca
 # Dark mode and handling feature requests
 
 ## Current appearance options
-CloudDesk follows the operating system setting for light and dark appearance in the desktop apps. The web app offers a light theme and a high contrast theme in Settings, Appearance. A full dark theme for the web app is not available yet.
+CogniDesk AI follows the operating system setting for light and dark appearance in the desktop apps. The web app offers a light theme and a high contrast theme in Settings, Appearance. A full dark theme for the web app is not available yet.
 
 ## Logging the request
 Feature requests are not defects. Record the request, the customer's use case in a sentence and the plan they are on. Link the ticket to an existing request if one exists, so that the product team can count demand. A request has low severity unless the customer says it blocks their work.

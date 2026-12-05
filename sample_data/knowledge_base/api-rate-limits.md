@@ -7,7 +7,7 @@ summary: How API rate limits work per plan, how to read the limit headers, and h
 # API rate limits and HTTP 429 errors
 
 ## What a 429 means
-The CloudDesk API returns HTTP 429 Too Many Requests when a key sends more requests than its plan allows in a rolling minute. The limit is per workspace, so several scripts sharing one key count together. A nightly sync that fires many parallel requests at the same second is the most common cause.
+The CogniDesk AI API returns HTTP 429 Too Many Requests when a key sends more requests than its plan allows in a rolling minute. The limit is per workspace, so several scripts sharing one key count together. A nightly sync that fires many parallel requests at the same second is the most common cause.
 
 ## Limits by plan
 Each subscription lists its limit in requests per minute. Free workspaces have a low limit, Pro and Business raise it, and Enterprise has the highest. The current limit is shown on the customer's subscription and in the `X-RateLimit-Limit` response header.

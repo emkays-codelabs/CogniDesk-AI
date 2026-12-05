@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
+import pytest
+
 from rag.embeddings import FakeEmbeddings
 from rag.vector_store import (
     Document,
@@ -18,7 +20,9 @@ from rag.vector_store import (
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def _doc(emb: FakeEmbeddings, id_: str, text: str, category: str = "login_issue") -> Document:
+def _doc(
+    emb: FakeEmbeddings, id_: str, text: str, category: str = "login_issue", tenant: str = "t1"
+) -> Document:
     return Document(
         id=id_,
         text=text,
@@ -28,9 +32,13 @@ def _doc(emb: FakeEmbeddings, id_: str, text: str, category: str = "login_issue"
             "category": category,
             "source": f"kb://{id_}",
             "heading": "H",
+            "tenant": tenant,
         },
         vector=emb.embed_query(text),
     )
+
+
+T1 = {"tenant": "t1"}
 
 
 def _dot(u: list[float], v: list[float]) -> float:
@@ -68,12 +76,14 @@ async def test_in_memory_add_search_delete_count():
         ]
     )
     assert await store.count() == 2
-    hits = await store.search(emb.embed_query("locked out MFA"), top_k=2)
+    hits = await store.search(emb.embed_query("locked out MFA"), top_k=2, filters=T1)
     assert hits[0].document.id == "mfa#0"
     assert hits[0].score >= hits[1].score
-    billing = await store.search(emb.embed_query("locked out MFA"), filters={"category": "billing"})
+    billing = await store.search(
+        emb.embed_query("locked out MFA"), filters={**T1, "category": "billing"}
+    )
     assert [h.document.id for h in billing] == ["bill#0"]
-    await store.delete(["mfa#0"])
+    await store.delete(["mfa#0"], "t1")
     assert await store.count() == 1
     await store.add_documents([_doc(emb, "bill#0", "refund for unused seats billing", "billing")])
     assert await store.count() == 1  # same id replaces
@@ -129,3 +139,53 @@ def test_nothing_outside_rag_imports_concrete_stores():
             if pattern.search(path.read_text(encoding="utf-8")):
                 offenders.append(str(path))
     assert offenders == []
+
+
+async def test_a_search_without_a_tenant_is_refused():
+    emb, store = FakeEmbeddings(), InMemoryVectorStore()
+    await store.add_documents([_doc(emb, "mfa#0", "MFA lockout recovery steps")])
+    with pytest.raises(ValueError):
+        await store.search(emb.embed_query("MFA"))
+    with pytest.raises(ValueError):
+        await store.search(emb.embed_query("MFA"), filters={"category": "login_issue"})
+
+
+async def test_two_tenants_with_the_same_chunk_id_never_see_or_overwrite_each_other():
+    emb, store = FakeEmbeddings(), InMemoryVectorStore()
+    await store.add_documents(
+        [
+            _doc(emb, "mfa#0", "tenant one MFA lockout", tenant="t1"),
+            _doc(emb, "mfa#0", "tenant two MFA lockout", tenant="t2"),
+        ]
+    )
+    assert await store.count() == 2
+    one = await store.search(emb.embed_query("MFA lockout"), filters={"tenant": "t1"})
+    two = await store.search(emb.embed_query("MFA lockout"), filters={"tenant": "t2"})
+    assert [h.document.text for h in one] == ["tenant one MFA lockout"]
+    assert [h.document.text for h in two] == ["tenant two MFA lockout"]
+    await store.delete(["mfa#0"], "t1")
+    assert [
+        h.document.text
+        for h in await store.search(emb.embed_query("MFA"), filters={"tenant": "t2"})
+    ] == ["tenant two MFA lockout"]
+
+
+def test_qdrant_refuses_a_collection_with_another_vector_size(monkeypatch):
+    class Vectors:
+        size = 1024
+
+    class FakeClient:
+        def collection_exists(self, name):
+            return True
+
+        def get_collection(self, name):
+            params = SimpleNamespace(vectors=Vectors())
+            return SimpleNamespace(config=SimpleNamespace(params=params))
+
+    mod = ModuleType("qdrant_client")
+    mod.models = SimpleNamespace()
+    monkeypatch.setitem(sys.modules, "qdrant_client", mod)
+    store = QdrantVectorStore("http://q:6333", None, "c", 384)
+    store._client = FakeClient()
+    with pytest.raises(ValueError, match="1024-dimension"):
+        store._ensure_collection()

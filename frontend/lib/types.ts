@@ -312,3 +312,72 @@ export type AppSettings = {
   database: string;
   approval_policy: { refunds_require_approval: boolean; max_refund_without_approval: number };
 };
+
+export type IngestionJob = {
+  id: string;
+  document_id: string;
+  document_title: string;
+  status: string;
+  stage: string;
+  attempts: number;
+  error: string;
+  started_at: string | null;
+  finished_at: string | null;
+  created_at: string;
+};
+
+export type KnowledgeDocument = {
+  id: string;
+  title: string;
+  filename: string;
+  file_type: string;
+  size_bytes: number;
+  category: string;
+  status: string;
+  version: number;
+  chunk_count: number;
+  error: string;
+  uploaded_by: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type KnowledgeDocumentDetail = KnowledgeDocument & {
+  content_hash: string;
+  extracted_text: string;
+  latest_job: IngestionJob | null;
+};
+
+export type DocumentChunk = { id: string; ordinal: number; heading: string; text: string };
+
+export type UploadResult = { document: KnowledgeDocument; job_id: string };
+
+export type KnowledgeOverview = {
+  documents: { total: number; indexed: number; processing: number; queued: number; failed: number };
+  built_in_articles: number;
+  chunks_indexed: number;
+  recent_jobs: IngestionJob[];
+  retrieval: {
+    vector_store: string;
+    vector_store_ok: boolean;
+    embedding_provider: string;
+    embedding_model: string;
+    embedding_dimensions: number;
+  };
+};
+
+export type KnowledgeConfig = {
+  embedding_provider: string;
+  embedding_model: string;
+  embedding_dimensions: number;
+  vector_store: string;
+  collection: string;
+  chunk_window: number;
+  chunk_overlap: number;
+  max_upload_mb: number;
+  supported_formats: string[];
+  worker_mode: string;
+  cache_ttl_seconds: number;
+};
+
+export type SearchMode = "hybrid" | "semantic" | "keyword";

@@ -36,13 +36,20 @@ class VectorStoreService(Protocol):
         self, vector: list[float], top_k: int = 5, filters: dict[str, Any] | None = None
     ) -> list[SearchHit]: ...
 
-    async def delete(self, ids: list[str]) -> None: ...
+    async def delete(self, ids: list[str], tenant: str = "") -> None: ...
 
     async def count(self) -> int: ...
 
     async def clear(self) -> None: ...
 
     async def health(self) -> bool: ...
+
+
+def require_tenant(filters: dict[str, Any] | None) -> dict[str, Any]:
+    """A search must name its tenant; an unscoped search is refused, never answered."""
+    if not filters or not filters.get("tenant"):
+        raise ValueError("vector search needs a tenant filter")
+    return filters
 
 
 def _matches(doc: Document, filters: dict[str, Any] | None) -> bool:
@@ -57,15 +64,16 @@ def _cosine(a: list[float], b: list[float]) -> float:
 
 class InMemoryVectorStore:
     def __init__(self) -> None:
-        self._docs: dict[str, Document] = {}
+        self._docs: dict[tuple[str, str], Document] = {}
 
     async def add_documents(self, documents: list[Document]) -> None:
         for doc in documents:
-            self._docs[doc.id] = doc
+            self._docs[(doc.metadata.get("tenant", ""), doc.id)] = doc
 
     async def search(
         self, vector: list[float], top_k: int = 5, filters: dict[str, Any] | None = None
     ) -> list[SearchHit]:
+        filters = require_tenant(filters)
         hits = [
             SearchHit(d, _cosine(vector, d.vector))
             for d in self._docs.values()
@@ -73,9 +81,9 @@ class InMemoryVectorStore:
         ]
         return sorted(hits, key=lambda h: (-h.score, h.document.id))[:top_k]
 
-    async def delete(self, ids: list[str]) -> None:
+    async def delete(self, ids: list[str], tenant: str = "") -> None:
         for id_ in ids:
-            self._docs.pop(id_, None)
+            self._docs.pop((tenant, id_), None)
 
     async def count(self) -> int:
         return len(self._docs)
@@ -87,9 +95,10 @@ class InMemoryVectorStore:
         return True
 
 
-def _point_id(doc_id: str) -> str:
-    # Qdrant point ids must be UUIDs or ints; derive a stable UUID from the chunk id.
-    return str(uuid.uuid5(uuid.NAMESPACE_URL, doc_id))
+def _point_id(tenant: str, doc_id: str) -> str:
+    # Qdrant point ids must be UUIDs or ints; derive a stable UUID from the tenant and chunk id,
+    # so two tenants with the same article slug never overwrite each other.
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"{tenant}/{doc_id}"))
 
 
 class QdrantVectorStore:
@@ -109,12 +118,23 @@ class QdrantVectorStore:
         from qdrant_client import models
 
         client = self._get_client()
-        if not client.collection_exists(self._collection):
+        if client.collection_exists(self._collection):
+            vectors = client.get_collection(self._collection).config.params.vectors
+            size = getattr(vectors, "size", None)
+            if size is not None and size != self._dimensions:
+                raise ValueError(
+                    f"Collection {self._collection!r} holds {size}-dimension vectors but the "
+                    f"embeddings produce {self._dimensions}. Reindex into a new collection."
+                )
+        else:
             client.create_collection(
                 self._collection,
                 vectors_config=models.VectorParams(
                     size=self._dimensions, distance=models.Distance.COSINE
                 ),
+            )
+            client.create_payload_index(
+                self._collection, "tenant", models.PayloadSchemaType.KEYWORD
             )
 
     async def add_documents(self, documents: list[Document]) -> None:
@@ -123,7 +143,7 @@ class QdrantVectorStore:
         self._ensure_collection()
         points = [
             models.PointStruct(
-                id=_point_id(d.id),
+                id=_point_id(d.metadata.get("tenant", ""), d.id),
                 vector=d.vector,
                 payload={**d.metadata, "doc_id": d.id, "text": d.text},
             )
@@ -136,14 +156,12 @@ class QdrantVectorStore:
     ) -> list[SearchHit]:
         from qdrant_client import models
 
-        flt = None
-        if filters:
-            flt = models.Filter(
-                must=[
-                    models.FieldCondition(key=k, match=models.MatchValue(value=v))
-                    for k, v in filters.items()
-                ]
-            )
+        flt = models.Filter(
+            must=[
+                models.FieldCondition(key=k, match=models.MatchValue(value=v))
+                for k, v in require_tenant(filters).items()
+            ]
+        )
         res = self._get_client().query_points(
             self._collection, query=vector, limit=top_k, query_filter=flt, with_payload=True
         )
@@ -154,12 +172,12 @@ class QdrantVectorStore:
             hits.append(SearchHit(Document(doc_id, text, [], payload), float(p.score)))
         return hits
 
-    async def delete(self, ids: list[str]) -> None:
+    async def delete(self, ids: list[str], tenant: str = "") -> None:
         from qdrant_client import models
 
         self._get_client().delete(
             self._collection,
-            points_selector=models.PointIdsList(points=[_point_id(i) for i in ids]),
+            points_selector=models.PointIdsList(points=[_point_id(tenant, i) for i in ids]),
         )
 
     async def count(self) -> int:

@@ -86,3 +86,14 @@ async def test_an_unknown_job_kind_is_dropped_not_executed(monkeypatch):
     await get_redis().lpush(job_queue.QUEUE_KEY, '{"kind": "format_disk"}')
 
     assert await worker.process_next(timeout=1) is True
+
+
+async def test_a_redis_read_timeout_while_waiting_means_an_empty_queue(monkeypatch):
+    from redis.exceptions import TimeoutError as RedisTimeout
+
+    class Stub:
+        async def brpop(self, *_a, **_k):
+            raise RedisTimeout("Timeout reading from redis:6379")
+
+    monkeypatch.setattr(job_queue, "get_redis", lambda: Stub())
+    assert await job_queue.dequeue(timeout=0.01) is None

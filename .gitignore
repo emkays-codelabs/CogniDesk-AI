@@ -10,7 +10,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .coverage
+.coverage.*
 htmlcov/
+.mypy_cache/
 
 # --- Build Output (wheels and source distributions) ---
 dist/
@@ -23,6 +25,10 @@ build/
 !.env.example
 *.env
 secrets.json
+# Private keys and certificates (an MCP or cloud credential file never belongs in the repository).
+*.pem
+*.key
+*.p12
 
 # --- IDEs and Workspace Metadata ---
 # .vscode/* (not .vscode/) so the exceptions below can re-include shared config.
@@ -62,6 +68,9 @@ node_modules/
 out/
 *.tsbuildinfo
 npm-debug.log*
+yarn-error.log*
+.vercel/
+.turbo/
 
 coverage/
 .eslintcache
@@ -93,8 +102,10 @@ Screenshot*.png
 # --- OS Files ---
 .DS_Store
 Thumbs.db
+Desktop.ini
 
 # --- Local Databases and Runtime Data (demo SQLite, LangGraph checkpoints, Postgres dumps) ---
+# data/ also holds the uploaded knowledge documents (DOCUMENT_STORAGE_PATH) when run outside Docker.
 data/
 *.db
 *.sqlite3
@@ -113,7 +124,7 @@ backend.hcl
 crash.log
 
 # --- The owner's local prompt note ---
-# A project-agnostic prompt, not CloudDesk documentation, so it is not committed. docs/ holds numbered project documents.
+# A project-agnostic prompt, not CogniDesk AI documentation, so it is not committed. docs/ holds numbered project documents.
 docs/10_PROMPT_COST.md
 
 # --- Private interview preparation (see docs/09_PHASE_DOCUMENTATION.md) ---

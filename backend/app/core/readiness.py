@@ -44,7 +44,8 @@ def _check_llm(settings: Settings) -> CheckResult:
 
 
 def check_readiness(settings: Settings) -> dict[str, CheckResult]:
-    """Configuration probes only. They open no connection until later phases add the clients."""
+    """Configuration probes only: each checks that a setting is present and well formed and opens no
+    connection, so `ready` means "configured", not "reachable"."""
     return {
         "database": _check_database(settings),
         "redis": _check_redis(settings),

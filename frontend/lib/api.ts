@@ -8,6 +8,15 @@ import type {
   Article,
   AuditLog,
   Customer,
+  DocumentChunk,
+  Evidence,
+  IngestionJob,
+  KnowledgeConfig,
+  KnowledgeDocument,
+  KnowledgeDocumentDetail,
+  KnowledgeOverview,
+  SearchMode,
+  UploadResult,
   CustomerDetail,
   MemoryErasure,
   AnalyticsSummary,
@@ -25,7 +34,7 @@ import type {
 } from "./types";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-export const TOKEN_KEY = "clouddesk_token";
+export const TOKEN_KEY = "cognidesk_token";
 const PREFIX = "/api/v1";
 
 export class ApiError extends Error {
@@ -170,11 +179,22 @@ export const api = {
   eraseCustomerMemory: (id: string) =>
     request<MemoryErasure>(p(`/customers/${id}/memory`), { method: "DELETE" }),
   articles: (query?: Query) => request<Article[]>(p("/knowledge/articles"), { query }),
-  searchKnowledge: (query: string) =>
-    request<{ results: { id: string; title: string; snippet: string; score: number }[] }>(
-      p("/knowledge/search"),
-      { method: "POST", body: { query, top_k: 5 } },
-    ),
+  searchKnowledge: (query: string, mode: SearchMode = "hybrid", topK = 5) =>
+    request<{ results: Evidence[]; mode: SearchMode; took_ms: number }>(p("/knowledge/search"), {
+      method: "POST",
+      body: { query, top_k: topK, mode },
+    }),
+  knowledgeOverview: () => request<KnowledgeOverview>(p("/knowledge/overview")),
+  knowledgeConfig: () => request<KnowledgeConfig>(p("/knowledge/config")),
+  documents: (query?: Query) => request<Page<KnowledgeDocument>>(p("/knowledge/documents"), { query }),
+  document: (id: string) => request<KnowledgeDocumentDetail>(p(`/knowledge/documents/${id}`)),
+  documentChunks: (id: string) => request<DocumentChunk[]>(p(`/knowledge/documents/${id}/chunks`)),
+  deleteDocument: (id: string) => request<void>(p(`/knowledge/documents/${id}`), { method: "DELETE" }),
+  reprocessDocument: (id: string) =>
+    request<{ job_id: string }>(p(`/knowledge/documents/${id}/reprocess`), { method: "POST" }),
+  ingestionJobs: (query?: Query) => request<Page<IngestionJob>>(p("/knowledge/jobs"), { query }),
+  retryJob: (id: string) => request<{ job_id: string }>(p(`/knowledge/jobs/${id}/retry`), { method: "POST" }),
+  uploadDocument: (file: File, onProgress?: (percent: number) => void) => uploadDocument(file, onProgress),
   escalations: (status?: string) => request<Escalation[]>(p("/escalations"), { query: { status } }),
   updateEscalation: (id: string, status: Escalation["status"], note?: string) =>
     request<Escalation>(p(`/escalations/${id}`), { method: "PATCH", body: { status, note } }),
@@ -182,3 +202,53 @@ export const api = {
   audit: (query?: Query) => request<{ items: AuditLog[]; total: number }>(p("/audit"), { query }),
   settings: () => request<AppSettings>(p("/settings")),
 };
+
+/** A duplicate upload: the file is already stored, and `existingId` is the document that holds it. */
+export class DuplicateUpload extends ApiError {
+  constructor(
+    detail: string,
+    public existingId: string | null,
+  ) {
+    super(409, detail);
+    this.name = "DuplicateUpload";
+  }
+}
+
+/** Multipart upload through XMLHttpRequest, because fetch cannot report upload progress. */
+function uploadDocument(file: File, onProgress?: (percent: number) => void): Promise<UploadResult> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url(p("/knowledge/documents")));
+    const token = getToken();
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    xhr.onerror = () => reject(new NetworkError());
+    xhr.onload = () => {
+      let body: { detail?: string } | UploadResult | null = null;
+      try {
+        body = JSON.parse(xhr.responseText);
+      } catch {
+        /* keep the status text */
+      }
+      if (xhr.status === 401) {
+        clearToken();
+        onUnauthorized();
+        reject(new ApiError(401, "Your session has expired."));
+      } else if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(body as UploadResult);
+      } else {
+        const detail = (body as { detail?: string } | null)?.detail ?? xhr.statusText;
+        reject(
+          xhr.status === 409
+            ? new DuplicateUpload(detail, xhr.getResponseHeader("X-Existing-Document"))
+            : new ApiError(xhr.status, detail),
+        );
+      }
+    };
+    const form = new FormData();
+    form.append("file", file);
+    xhr.send(form);
+  });
+}

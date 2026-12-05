@@ -8,7 +8,7 @@ from app.core.config import Settings, get_settings
 from app.core.readiness import check_readiness
 from app.schemas.health import HealthResponse, LiveResponse, ReadinessResponse
 
-SERVICE_NAME = "clouddesk-api"
+SERVICE_NAME = "cognidesk-api"
 
 router = APIRouter(tags=["health"])
 

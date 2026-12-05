@@ -1,4 +1,4 @@
-# CloudDesk on AWS: ECR, ECS Fargate, an ALB, Secrets Manager, CloudWatch and ElastiCache Redis.
+# CogniDesk AI on AWS: ECR, ECS Fargate, an ALB, Secrets Manager, CloudWatch and ElastiCache Redis.
 # Scaffold only: validated with `terraform validate`, never applied (CLAUDE.md 15.1).
 terraform {
   required_version = ">= 1.6"

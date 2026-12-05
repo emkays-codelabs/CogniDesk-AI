@@ -2,12 +2,12 @@
 
 ## Status
 
-Accepted on 2026-11-27 (owner approval in chat). This is decision D3 in `CLAUDE.md` section 20. The decision is taken; nothing is built, and Model Context Protocol (MCP) stays read-only. On 2026-12-05 the owner deferred it: no listed requirement depends on it, and it would add a second path to money and account actions. It needs a `TASKS.md` row before it is built.
+Accepted on 2026-11-27 (owner approval in chat). This is decision D3 in `CLAUDE.md` section 20. The decision is taken; nothing is built, and Model Context Protocol (MCP) stays read-only. On 2026-12-05 a hardened read-only MCP server was built (token, role, rate limit, server-side tenant, audit; no write tool), and the owner deferred this decision: no listed requirement depends on it, and it would add a second path to money and account actions. It needs a `TASKS.md` row before it is built.
 
 ## Context
 
 Upstream reaches back-office systems over MCP with scoped service tokens, including write tools over Hypertext Transfer Protocol (HTTP).
-CloudDesk keeps MCP read-only and runs writes in process (see
+CogniDesk AI keeps MCP read-only and runs writes in process (see
 [ADR-0004](0004-tools-run-in-process-through-one-registry.md)).
 
 ## Decision

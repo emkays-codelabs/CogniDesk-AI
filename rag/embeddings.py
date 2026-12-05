@@ -3,10 +3,9 @@
 Does: define the `Embeddings` protocol; `FakeEmbeddings`, a deterministic hashed bag of words
 (lower-cased tokens hashed into `dimensions` buckets, then L2-normalised) so similar wording scores
 high offline; and `EuronEmbeddings`, which sends batches to an OpenAI-compatible embeddings
-endpoint,
-reads the vector size from the first response and refuses a size that differs from the configured
-`dimensions` (a clear `EmbeddingError`). Settings arrive as constructor arguments; the selector that
-reads them is in `backend/app/services/knowledge_service.py`.
+endpoint, reads the vector size from the first response and refuses a size that differs from the
+configured `dimensions` (a clear `EmbeddingError`). Settings arrive as constructor arguments; the
+selector that reads them is in `backend/app/services/knowledge_service.py`.
 Must NOT: import anything from `app` (settings come in as arguments), know about tickets, customers
 or workflows, import `app.repositories` / `app.models`, or put a provider message (which could echo
 a key) into an error. `EuronEmbeddings` is the only network call in `rag/`, and the one place

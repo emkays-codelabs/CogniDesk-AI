@@ -1,6 +1,6 @@
 # Phase 2: system design evolution
 
-> **What this document is.** How the CloudDesk architecture changed during Phase 2, "Persistence and demo data", from a service with no data at all to a service that owns a tenant-scoped data layer and fills it with a demo scenario at startup. It describes only what exists in the repository today. Where something is planned, it says so.
+> **What this document is.** How the CogniDesk AI architecture changed during Phase 2, "Persistence and demo data", from a service with no data at all to a service that owns a tenant-scoped data layer and fills it with a demo scenario at startup. It describes only what exists in the repository today. Where something is planned, it says so.
 >
 > **Status of this phase:** tasks P2-1 to P2-4 are merged (pull requests #26, #27, #28 and #29, merge commits `cee4332`, `ac7515b`, `7ddaadb` and `aa2ea62`, all on 2026-11-22). Checked locally only: 659 tests pass across the whole suite and `ruff check` is clean (run for this document, 2026-11-22). Nothing in this phase has ever run against Postgres, and nothing is deployed. The phase status tables in `CLAUDE.md` and `PLAN.md` are the owner's to update.
 >
@@ -12,7 +12,7 @@
 
 ## A. Phase overview
 
-**Objectives.** Give CloudDesk somewhere to keep data and something to keep in it:
+**Objectives.** Give CogniDesk AI somewhere to keep data and something to keep in it:
 
 1. a portable data model that runs on SQLite for the demo and on Postgres in the cloud (P2-1);
 2. one place where all Structured Query Language (SQL) lives, and one place where the tenant filter lives (P2-3);

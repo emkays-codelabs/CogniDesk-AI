@@ -1,16 +1,16 @@
-# CloudDesk AI
+# CogniDesk AI
 
-_Last updated: 2026-12-05 00:31 +0530_
+_Last updated: 2026-12-05 23:08 +0530_
 
 > **Intelligent Resolution. Human-Controlled Decisions.**
 >
-> CloudDesk AI is an AI-Powered Customer Support & Ticket Investigation Platform. A ticket arrives,
+> CogniDesk AI is an AI-Powered Customer Support & Ticket Investigation Platform. A ticket arrives,
 > a team of AI agents investigates it and proposes a resolution, and a human approves anything that
 > costs money or touches an account.
 
-> An AI-powered solution developed by Saffronyx.
+> CogniDesk AI is a product by Saffronyx.in. Think Smarter. Resolve Faster. Designing Intelligent Systems That Last.
 
-**Built by Saffronyx — AI Product & Engineering Studio**
+**Built by Saffronyx.in — AI Product & Engineering Studio**
 
 Designing Intelligent Systems That Last.
 
@@ -18,14 +18,14 @@ Designing Intelligent Systems That Last.
 
 **Status**: All 14 phases and all 84 tasks are done and validated locally: the backend, the six-agent LangGraph workflow with human approval, the console and landing page, the evaluation thresholds, Docker and Compose, and validated (never applied) Terraform for Amazon Web Services (AWS), Azure and Google Cloud Platform (GCP). Not done: any real cloud deployment, any GitHub Actions run, Postgres and row-level security (RLS) against a live database, the approval timeout and the product requirements document (PRD) items listed in `CLAUDE.md` section 20. **Version**: 0.1.0
 
-**Name note**: the product is called CloudDesk AI. The repository, the Python package and the code are still
+**Name note**: the product is called CogniDesk AI. The repository, the Python package and the code are still
 named `clouddesk`.
 
 **Jump to:** [Table of contents](#table-of-contents) · [Getting started](#5-getting-started) · [How the numbering works](#71-how-the-project-numbering-works) · [Glossary](#8-glossary)
 
 ## Table of contents
 
-1. [About CloudDesk AI](#1-about-clouddesk-ai)
+1. [About CogniDesk AI](#1-about-cognidesk-ai)
    - [1.1 What it does](#11-what-it-does)
    - [1.2 How a ticket is handled](#12-how-a-ticket-is-handled)
    - [1.3 The one design rule](#13-the-one-design-rule)
@@ -38,6 +38,7 @@ named `clouddesk`.
    - [5.3 Without make](#53-without-make)
    - [5.4 Activate the environment](#54-activate-the-environment)
    - [5.5 Run with containers](#55-run-with-containers)
+   - [5.6 Start the whole project with Docker, step by step](#56-start-the-whole-project-with-docker-step-by-step)
 6. [Development](#6-development)
    - [6.1 Everyday commands](#61-everyday-commands)
    - [6.2 Working with Claude Code](#62-working-with-claude-code)
@@ -50,10 +51,10 @@ named `clouddesk`.
    - [8.3 Plain words](#83-plain-words)
 9. [Ownership & Attribution](#9-ownership--attribution)
 
-## 1. About CloudDesk AI
+## 1. About CogniDesk AI
 
-CloudDesk AI is built for support agents, not for customers. It is shown here working for a fictional
-software company, also called CloudDesk, which sells team collaboration, cloud file storage, billing,
+CogniDesk AI is built for support agents, not for customers. It is shown here working for a fictional
+software company, also called CogniDesk AI, which sells team collaboration, cloud file storage, billing,
 workspaces and application programming interface (API) access.
 
 ### 1.1 What it does
@@ -91,7 +92,7 @@ Cases such as payment disputes, account deletion, security incidents and data lo
 fixed, tested rules. They are never left to the model's odds. Anything that involves a refund or an
 account change waits for a recorded human approval.
 
-[↑ Back to top](#clouddesk-ai)
+[↑ Back to top](#cognidesk-ai)
 
 ## 2. Project status
 
@@ -100,7 +101,7 @@ answers requests. What exists today:
 
 - **Service basics:** health routes (`/health`, `/health/live`, `/health/ready`), an `X-Request-ID` on every
   response and log line, redacted settings and JavaScript Object Notation (JSON) logging.
-- **Data:** SQLAlchemy models for 17 tables, tenant-scoped repositories, the Postgres schema, row-level
+- **Data:** SQLAlchemy models for 20 tables, tenant-scoped repositories, the Postgres schema, row-level
   security policies and a first migration (the Structured Query Language (SQL) was text-checked at first and, on 2026-11-27, run against a real Postgres 16, where the app now runs in Docker), and demo
   data: 13 tickets and 8 customers.
 - **Identity and guards:** JSON Web Token (JWT) sign-in for three demo users (viewer, agent, admin), role checks, a Redis rate
@@ -108,9 +109,12 @@ answers requests. What exists today:
 - **Support API:** create, list and read tickets and customers, reply, request information, escalate and update
   a ticket, plus the dashboard summary, audit and settings views.
 - **Knowledge:** 15 fictional articles, a chunker, a vector store (in memory, with a Qdrant option), hybrid
-  retrieval (semantic plus BM25) and search and reindex routes.
+  retrieval (semantic plus BM25) and search and reindex routes. Agents can also upload their own PDF, DOCX, TXT or
+  Markdown documents in the Knowledge Hub: they are stored on a Docker volume, extracted, chunked, embedded and
+  indexed by the worker, and become searchable only after a read-back check (statuses, retry, reprocess and
+  delete included; see `docs/11_USER_GUIDE.md` section 4.5).
 - **Tools:** a tool registry with approval, timeout, idempotency and provenance checks, mock integrations
-  (nothing real is sent or refunded), read and write tools, and a read-only Model Context Protocol (MCP) server.
+  (nothing real is sent or refunded), read and write tools, and an optional read-only Model Context Protocol (MCP) server (five read tools, access token, server-side tenant, bounded inputs, audit; see `docs/13_MCP_INTEGRATION.md`).
 - **Guardrails:** policy rules for escalation and severity, prompt-injection defence, customer-output
   validation and a secret scrubber.
 - **Memory:** short-term memory in Redis and long-term customer memory in the database, with duplicate
@@ -141,7 +145,7 @@ Nothing is deployed. Not built or not run: a real cloud deployment (the Terrafor
 enforced on the Docker stack (the backend connects as the Postgres superuser, which bypasses the policies), write-capable MCP and Kubernetes (deferred),
 and the model's quality at scale (the evaluation sets are small). `MEMORY.md` lists every open item.
 
-[↑ Back to top](#clouddesk-ai)
+[↑ Back to top](#cognidesk-ai)
 
 ## 3. Planned architecture
 
@@ -162,7 +166,7 @@ The whole stack is designed to run offline with a fake language model, so the te
 API key. The real model is Euron's OpenAI-compatible euri API, reached through a small router
 inside the backend rather than a separate gateway service.
 
-[↑ Back to top](#clouddesk-ai)
+[↑ Back to top](#cognidesk-ai)
 
 ## 4. Roadmap
 
@@ -185,7 +189,7 @@ inside the backend rather than a separate gateway service.
 
 All 14 phases are built and checked locally (84 of 84 tasks). The task list is in `TASKS.md`.
 
-[↑ Back to top](#clouddesk-ai)
+[↑ Back to top](#cognidesk-ai)
 
 ## 5. Getting started
 
@@ -244,7 +248,40 @@ BACKEND_PORT=18000 FRONTEND_PORT=13000 docker compose up --build
 
 These two are compose-only variables, so they are not in the `CLAUDE.md` variable list and `Settings` does not read them. The frontend image inlines the API port at build time, so rebuild it after changing `BACKEND_PORT`.
 
-[↑ Back to top](#clouddesk-ai)
+### 5.6 Start the whole project with Docker, step by step
+
+This starts the backend, the worker, the frontend and the three data services (Postgres, Redis, Qdrant). Run every command from the repository root, in PowerShell or a terminal.
+
+1. **Install Docker Desktop** and start it. Check with `docker --version` and `docker compose version`.
+2. **Create your `.env`** (never commit it): `Copy-Item .env.example .env` in PowerShell, or `cp .env.example .env`. Open it and set `LLM_API_KEY` (your Euron key), a long random `JWT_SECRET`, and the four model lines (`LLM_MODEL`, `LLM_MODEL_FAST`, `LLM_MODEL_SMART`, `LLM_MODEL_REASONING`). To run with no key at all, set `LLM_PROVIDER=fake`, `EMBEDDING_PROVIDER=fake` and `EMBEDDING_DIMENSIONS=384`.
+3. **Validate the file:** `docker compose config -q` prints nothing when it is valid.
+4. **Start the data services first** (optional, shows they are healthy before the app starts): `docker compose up -d postgres redis qdrant`, then `docker compose ps`.
+5. **Build and start the backend and the worker:** `docker compose up -d --build backend worker`. The backend creates its tables, seeds the demo data and indexes the built-in articles. Wait until `docker compose ps` shows `backend` as `healthy`, or check `curl http://localhost:8000/health/ready` (it should report `ready`). The API documentation is at http://localhost:8000/docs.
+6. **Build and start the frontend:** `docker compose up -d --build frontend`, then open http://localhost:3000.
+7. **Sign in** with one of the demo users on the login page: `admin@clouddesk.demo` (everything), `sam.agent@clouddesk.demo` (runs, approves, replies, uploads) or `vic.viewer@clouddesk.demo` (read only). The demo email addresses keep the old `clouddesk` spelling on purpose, so existing data and sign-ins keep working.
+8. **Try it:** open Tickets, pick CD-1002 and run the AI workflow; open Knowledge, Documents and upload a PDF, DOCX, TXT or Markdown file, and wait for the status `indexed`.
+
+Or start everything at once: `docker compose up -d --build`.
+
+Everyday commands:
+
+| Task | Command |
+|---|---|
+| See what is running | `docker compose ps` |
+| Follow the backend log | `docker compose logs -f backend` |
+| Follow the worker log (ingestion and workflow jobs) | `docker compose logs -f worker` |
+| Follow the frontend log | `docker compose logs -f frontend` |
+| Rebuild after changing backend code | `docker compose up -d --build backend worker` |
+| Rebuild after changing frontend code | `docker compose up -d --build frontend` |
+| Restart one service | `docker compose restart backend` |
+| Stop everything (data is kept in volumes) | `docker compose down` |
+| Stop and erase all data, including uploaded documents | `docker compose down -v` |
+
+If a port is busy, set `BACKEND_PORT` and `FRONTEND_PORT` (section 5.5). If the backend is not healthy, read `docker compose logs backend`; a wrong `LLM_API_KEY` or an embedding size that differs from an existing Qdrant collection are the usual causes (after changing the embedding model, use `docker compose down -v` once, or reindex into a new collection). Uploaded originals live on the `backend-data` volume at `/app/data/documents`.
+
+Without Docker: run `make backend` for the API (section 5.2) and `cd frontend && npm install && npm run dev` for the console on http://localhost:3000; with no `.env` the API uses SQLite and the offline fake model.
+
+[↑ Back to top](#cognidesk-ai)
 
 ## 6. Development
 
@@ -256,7 +293,7 @@ make lint               # check the code with ruff (or: uv run python -m ruff ch
 make format             # format the code with ruff
 make seed               # load the demo data into the database
 make ingest             # chunk and index the knowledge base
-make mcp                # start the read-only MCP server
+make mcp                # start the read-only MCP server (needs MCP_ACCESS_TOKEN from scripts/mcp_token.py)
 cd frontend && npm run dev | npm run lint | npm run test -- --run | npm run build
 ```
 
@@ -292,7 +329,7 @@ One task is one branch and one pull request. Name the branch as in `TASKS.md`: `
 against `development`. `testing` and `main` are promotion branches, and nothing has been promoted yet. Each pull
 request also updates `TASKS.md`. The full flow is in [`docs/07_GIT_WORKFLOW.md`](docs/07_GIT_WORKFLOW.md).
 
-[↑ Back to top](#clouddesk-ai)
+[↑ Back to top](#cognidesk-ai)
 
 ## 7. Where to find things
 
@@ -306,6 +343,7 @@ request also updates `TASKS.md`. The full flow is in [`docs/07_GIT_WORKFLOW.md`]
 | How to use the console, from sign-in to resolution | [`docs/11_USER_GUIDE.md`](docs/11_USER_GUIDE.md) |
 | Git and GitHub flow | `docs/07_GIT_WORKFLOW.md` |
 | Every abbreviation written out | [`docs/12_GLOSSARY.md`](docs/12_GLOSSARY.md) |
+| The optional read-only MCP server and Claude Desktop setup | [`docs/13_MCP_INTEGRATION.md`](docs/13_MCP_INTEGRATION.md) |
 | The system diagrams and the API contract | `docs/design/` |
 | Why an architecture choice was made | `docs/adr/` |
 | Documents written for each finished phase | `internal/` |
@@ -361,9 +399,9 @@ flowchart LR
 
 ![How the project labels fit together](docs/design/diagrams/08-project-numbering.svg)
 
-[↑ Back to top](#clouddesk-ai)
+[↑ Back to top](#cognidesk-ai)
 
-[↑ Back to top](#clouddesk-ai)
+[↑ Back to top](#cognidesk-ai)
 
 ## 8. Glossary
 
@@ -521,7 +559,7 @@ Every abbreviation used in this repository's documents, written out. The documen
 | WS | WebSocket |
 | YAML | YAML Ain't Markup Language |
 
-[↑ Back to top](#clouddesk-ai) · [Glossary](#8-glossary)
+[↑ Back to top](#cognidesk-ai) · [Glossary](#8-glossary)
 
 ### 8.2 Label schemes
 
@@ -539,22 +577,22 @@ Every abbreviation used in this repository's documents, written out. The documen
 | M1 to M4 | Mermaid diagram numbers in `docs/design/05_ARCHITECTURE.md` |
 | ADR-0001 to ADR-0012 | Architecture decision record number in `docs/adr/` |
 
-[↑ Back to top](#clouddesk-ai) · [Glossary](#8-glossary)
+[↑ Back to top](#cognidesk-ai) · [Glossary](#8-glossary)
 
 ### 8.3 Plain words
 
 The documents write "for example" rather than "e.g.", "that is" rather than "i.e.", "versus" rather than "vs", "repository" rather than "repo", "configuration" rather than "config", "environment" rather than "env", "specification" rather than "spec" and "infrastructure" rather than "infra". Environment names such as `dev`, `staging` and `prod` are literal names in file paths and variable files, so they stay as written.
 
-[↑ Back to top](#clouddesk-ai)
+[↑ Back to top](#cognidesk-ai)
 
 ## 9. Ownership & Attribution
 
-This project is developed and maintained by **Saffronyx**.
+This project is developed and maintained by **Saffronyx.in**.
 
 **Founder:** Mahesh Kumar  
-**Organization:** Saffronyx — AI Product & Engineering Studio  
+**Organization:** Saffronyx.in — AI Product & Engineering Studio  
 **Website:** https://saffronyx.in
 
-© 2026 Saffronyx. All rights reserved.
+© 2026 Saffronyx.in. All rights reserved.
 
-[↑ Back to top](#clouddesk-ai)
+[↑ Back to top](#cognidesk-ai)

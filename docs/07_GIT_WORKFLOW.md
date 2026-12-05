@@ -1,22 +1,22 @@
-# CloudDesk AI: Git & GitHub Workflow Guide
+# CogniDesk AI: Git & GitHub Workflow Guide
 
-_Last updated: 2026-11-27 22:17 +0530_
+_Last updated: 2026-12-05 23:08 +0530_
 
-CloudDesk AI — AI-Powered Customer Support & Ticket Investigation Platform
+CogniDesk AI — AI-Powered Customer Support & Ticket Investigation Platform
 
 *Version 1.2*
 
 |  |  |
 |---|---|
 | Audience | Contributors: backend, frontend, retrieval-augmented generation (RAG), infrastructure, and quality assurance (QA) |
-| Repository | https://github.com/emkays-codelabs/clouddesk.git |
+| Repository | https://github.com/emkays-codelabs/CogniDesk-AI.git |
 | GitHub account | emkays-codelabs |
 | Default integration branch | development |
 | Long-lived branches | development, testing, main |
 | Task tracker | TASKS.md — one branch per sub-task: feature/\<name\>, docs/\<name\> or chore/\<name\> |
 | Remote status | `main`, `development`, and `testing` exist on GitHub. Pushes wait for the owner's go-ahead (see MEMORY.md). |
 
-This guide is how code moves for CloudDesk. Feature work branches from development and merges back through a pull request. testing and main are promotion branches for staging and production. Follow it so main stays releasable and every sub-task in TASKS.md has one reviewable branch.
+This guide is how code moves for CogniDesk AI. Feature work branches from development and merges back through a pull request. testing and main are promotion branches for staging and production. Follow it so main stays releasable and every sub-task in TASKS.md has one reviewable branch.
 
 # Contents
 
@@ -27,7 +27,7 @@ This guide is how code moves for CloudDesk. Feature work branches from developme
 - 5. Pull requests
 - 6. Promoting code: development → testing → main
 - 7. Branch naming
-- 8. CloudDesk checks before you open a pull request (PR)
+- 8. CogniDesk AI checks before you open a pull request (PR)
 - 9. Quick reference
 - 10. Questions
 
@@ -54,7 +54,7 @@ Three long-lived branches. Day-to-day work targets development only. They alread
 
 ## Access
 
-- Use the GitHub account that owns https://github.com/emkays-codelabs/clouddesk. Collaborators need write access before they can push.
+- Use the GitHub account that owns https://github.com/emkays-codelabs/CogniDesk-AI. Collaborators need write access before they can push.
 - Confirm the repository page loads and lists main, development, and testing.
 - Turn on two-factor authentication on the GitHub account.
 - Prefer Hypertext Transfer Protocol Secure (HTTPS) with GitHub command-line interface (CLI), or Secure Shell (SSH) if you already have a key on the account. Do not put tokens in the repo.
@@ -125,8 +125,8 @@ git init
 git checkout -b main
 git add CLAUDE.md PLAN.md TASKS.md MEMORY.md docs .claude
 git status
-git commit -m "docs: add CloudDesk specification and git workflow"
-git remote add origin https://github.com/emkays-codelabs/clouddesk.git
+git commit -m "docs: add CogniDesk AI specification and git workflow"
+git remote add origin https://github.com/emkays-codelabs/CogniDesk-AI.git
 git push -u origin main
 git checkout -b development
 git push -u origin development
@@ -146,13 +146,13 @@ Before that first commit, git status must not list any of these:
 SSH remote, if you use keys:
 
 ```
-git remote add origin git@github.com:emkays-codelabs/clouddesk.git
+git remote add origin git@github.com:emkays-codelabs/CogniDesk-AI.git
 ```
 
 ## Clone the repository
 
 ```
-git clone https://github.com/emkays-codelabs/clouddesk.git
+git clone https://github.com/emkays-codelabs/CogniDesk-AI.git
 cd clouddesk
 git fetch origin
 git checkout development
@@ -381,7 +381,7 @@ When staging behavior is accepted and a production candidate is intended. Mergin
 - Do not use feature/fix-bug-2, feature/wip, or a person's name.
 - A hotfix name says the fault: hotfix/viewer-can-approve.
 
-# 8. CloudDesk checks before you open a PR
+# 8. CogniDesk AI checks before you open a PR
 
 Run the checks that exist for the phase you are in. Do not claim a later checkpoint.
 

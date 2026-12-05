@@ -1,16 +1,16 @@
 ---
 name: clouddesk-support
 description: >-
-  Implements the CloudDesk autonomous customer-support platform in this
+  Implements the CogniDesk AI autonomous customer-support platform in this
   repository. Use when adding or changing tickets, agents, the LangGraph
   workflow, retrieval-augmented generation (RAG), tools, memory, guardrails, the Next.js console, application programming interface (API) routes,
-  tests, or deployment, and when the user mentions CloudDesk, CLAUDE.md,
+  tests, or deployment, and when the user mentions CogniDesk AI, CLAUDE.md,
   TASKS.md, requirements F1-F14 or N1-N8, approvals, escalations, or DEMO_MODE.
 ---
 
-# CloudDesk support platform
+# CogniDesk AI support platform
 
-_Last updated: 2026-11-27 21:56 +0530_
+_Last updated: 2026-12-05 23:08 +0530_
 
 ## The files, and which one to trust
 
@@ -27,10 +27,10 @@ _Last updated: 2026-11-27 21:56 +0530_
 
 If a change would contradict `CLAUDE.md`, update `CLAUDE.md` first, then the plan, then the code.
 
-### Do not “fix” CloudDesk to match the upstream documents
+### Do not “fix” CogniDesk AI to match the upstream documents
 
 The documents in `docs/01`–`04` specify the full multi-tenant product. This repository is a deliberately
-scoped single-tenant v1, and `CLAUDE.md` §1.1 tables every difference. CloudDesk's own vocabulary is
+scoped single-tenant v1, and `CLAUDE.md` §1.1 tables every difference. CogniDesk AI's own vocabulary is
 built and under test: severity is `low`/`medium`/`high`/`critical` (not `P1`–`P4`), statuses are
 `waiting_on_*` (not `awaiting_*`), the channels are email/chat/web/api, and environment variables
 carry no `ACSRP_` prefix. Renaming any of these to match a document breaks the schema, the API
@@ -41,16 +41,29 @@ indexed `tenant_id` from P2-1, the row-level security (RLS) policies are keyed o
 features are built. Repositories are the only place the filter lives, so SQLite's lack of RLS still
 leaves one enforcement point. See `CLAUDE.md` §6.
 
-**D2–D6 in `CLAUDE.md` §20 are still open**: a `prohibited` risk tier, write-capable MCP servers, model
-tiering, Kubernetes, and the harder eval bar. Do not build any of them and do not assume one.
+**D2, D4 and D6 in `CLAUDE.md` §20 are decided and built**: the `prohibited` risk tier (D2), the in-process
+model router (D4, limited form: no gateway service) and the harder evaluation bar with the red-team set (D6).
+**D3 (write-capable MCP servers) and D5 (Kubernetes and Helm) are deferred by the owner.** Do not build either,
+and do not assume one, without a `TASKS.md` row and an update to `CLAUDE.md` first.
 
 ## What is built
 
-Phases 1-6 are validated locally, and Phase 9 specialists exist: `agents/rules.py`, `agents/prompts.py`
-and `agents/specialists/` (supervisor, customer, knowledge, troubleshooting, resolution, escalation).
-`agents/state.py`, `agents/graph.py`, `agents/nodes/` and `agents/checkpointer.py` are **Phase 10 and not
-built yet**; so are `memory/` (Phase 8) and `tests/workflow/`. Check `TASKS.md` and `MEMORY.md` before
-assuming a file exists, and do not describe a planned file as present.
+All 14 phases are validated locally and each has its four documents under `internal/`. Beyond the
+original plan, these are also built: the approval timeout (FR-24), a separate workflow worker
+(`WORKER_MODE=queue`), the prohibited tool tier, the red-team set, the per-transaction tenant setting,
+memory erasure, and the analytics and tools-and-policies pages. Check `CLAUDE.md` §15.1 and `MEMORY.md`
+for the honest status before describing anything as deployed or enforced: no cloud deployment, no CI run
+and no runtime row-level security on the Docker stack exist yet.
+
+**The MCP server is optional and read-only.** It lives in `integrations/mcp/` and nothing in the app
+imports it. It exposes exactly five read tools (`get_customer`, `get_subscription`,
+`get_ticket_history`, `search_docs`, `check_service_status`) over stdio. It needs `MCP_ACCESS_TOKEN` (made
+with `scripts/mcp_token.py`), takes its tenant from `MCP_TENANT_ID` on the server and never from the
+client, validates every argument, rate limits, audits each call and returns safe errors. Never add a write
+tool to it; that is D3. See `.claude/rules/mcp.md`.
+
+**Models are Euron `euri-*` only** (`euri-chat-fast`, `euri-chat-smart`, `euri-reasoning`,
+`euri-embedding`); tests use the fake provider.
 
 ## Before coding
 
@@ -149,8 +162,10 @@ with `;`, and set `PYTHONIOENCODING=utf-8`.
 - Memory notes containing card numbers, keys, passwords, or raw ticket bodies.
 - Deploying production from the dev var-file, or applying an unreviewed plan.
 - Writing "deployed", "passes in continuous integration (CI)", or "validated" before it is true.
-- Building any of decisions D2–D6, or renaming a status, severity, channel or environment variable to
+- Building D3 (write-capable MCP) or D5 (Kubernetes and Helm) without a `TASKS.md` row and a `CLAUDE.md`
+  update first, exposing a write tool over MCP, or renaming a status, severity, channel or environment variable to
   match an upstream document, without that decision being taken in `CLAUDE.md` first. (D1 is settled
   and P2-1 onward **does** build it.)
+- Reading, printing or committing `.env`, or putting a real key or MCP token in any committed file.
 - Pushing to GitHub, or opening, closing, or merging a pull request, without the owner saying so.
   Commit locally by default. Never push directly to `development`, `testing`, or `main`.

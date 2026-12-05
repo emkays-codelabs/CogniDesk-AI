@@ -49,7 +49,7 @@ from app.tools.factory import build_default_registry
 
 logger = logging.getLogger(__name__)
 
-AI_AUTHOR = "CloudDesk AI"
+AI_AUTHOR = "CogniDesk AI"
 # A run still marked running after this long is treated as dead (a restart drops in-flight runs).
 RUN_STALE_AFTER = timedelta(minutes=15)
 

@@ -11,5 +11,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose config -q
-      - run: docker build -f backend/Dockerfile -t clouddesk-backend:${{ github.sha }} .
-      - run: docker build -f frontend/Dockerfile -t clouddesk-frontend:${{ github.sha }} frontend
+      - run: docker build -f backend/Dockerfile -t cognidesk-backend:${{ github.sha }} .
+      - run: docker build -f frontend/Dockerfile -t cognidesk-frontend:${{ github.sha }} frontend

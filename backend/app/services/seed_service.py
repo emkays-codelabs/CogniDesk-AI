@@ -272,7 +272,7 @@ async def bootstrap_demo_data(
     data = load_sample_data(sample_dir or settings.sample_data_dir)  # validate before any write
 
     async with (sessionmaker or get_sessionmaker())() as session:
-        await TenantRepository(session).ensure(DEMO_TENANT_ID, "CloudDesk Demo")
+        await TenantRepository(session).ensure(DEMO_TENANT_ID, "CogniDesk AI Demo")
         _, customer_total = await CustomerRepository(session).list(page_size=1)
         _, ticket_total = await TicketRepository(session).list(page_size=1)
         if customer_total or ticket_total:

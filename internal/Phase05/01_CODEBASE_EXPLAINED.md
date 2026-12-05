@@ -1,6 +1,6 @@
 # Phase 5 explained: the knowledge pipeline
 
-> **What this document is.** A plain-language explanation of the code written in Phase 5 of CloudDesk, for explaining it to recruiters, hiring managers and interview boards. It describes only what exists in the repository today.
+> **What this document is.** A plain-language explanation of the code written in Phase 5 of CogniDesk AI, for explaining it to recruiters, hiring managers and interview boards. It describes only what exists in the repository today.
 >
 > **Status of this phase:** implemented and checked locally. All four tasks (P5-1 to P5-4) are merged (pull requests #42, #46, #47, #48). In a run made for this document (2026-11-22) the whole suite passed (893 tests) and `ruff check .` reported no problems. Nothing is deployed. Phase 5 has **no language model, no agents, no workflow, no frontend page, and no real Qdrant or Redis run**. Search uses fake, offline embeddings.
 >

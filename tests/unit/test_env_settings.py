@@ -81,8 +81,15 @@ def test_the_template_names_every_settings_field():
 
 
 def test_the_template_names_nothing_the_application_does_not_read():
-    # POSTGRES_PASSWORD is read by docker-compose.yml, not by Settings.
-    assert _example_names() - _fields() - {"POSTGRES_PASSWORD"} == set()
+    # POSTGRES_PASSWORD is read by docker-compose.yml, and the MCP_ names by the separate MCP
+    # process (integrations/mcp/security.py); neither is a Settings field.
+    outside_settings = {
+        "POSTGRES_PASSWORD",
+        "MCP_ACCESS_TOKEN",
+        "MCP_TENANT_ID",
+        "MCP_RATE_LIMIT_PER_MINUTE",
+    }
+    assert _example_names() - _fields() - outside_settings == set()
 
 
 def test_the_template_holds_placeholders_only_never_a_real_secret():

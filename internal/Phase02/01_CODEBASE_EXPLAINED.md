@@ -1,6 +1,6 @@
 # Phase 2 explained: persistence and demo data
 
-> **What this document is.** A plain-language explanation of the code written in Phase 2 of CloudDesk, meant to be spoken aloud to recruiters, hiring managers and interview boards. It describes only what exists in the repository today. Where something is planned for a later phase, it says so.
+> **What this document is.** A plain-language explanation of the code written in Phase 2 of CogniDesk AI, meant to be spoken aloud to recruiters, hiring managers and interview boards. It describes only what exists in the repository today. Where something is planned for a later phase, it says so.
 >
 > **Status of this phase:** implemented and checked locally. In a run made for this document (2026-11-22) the whole suite passed (659 tests) and `ruff check .` reported no problems. Nothing is deployed. Phase 2 has **no ticket application programming interface (API), no login, no artificial intelligence (AI) model, no Docker and no Postgres run**. The data layer is used only by tests, by `make seed` and by the startup code.
 >
@@ -12,7 +12,7 @@
 
 **The 30-second version, ready to say out loud:**
 
-"After Phase 1 CloudDesk could start and report that it was healthy, but it had nowhere to keep anything. Phase 2 gave it a memory and a story. It built a database layout that works on a laptop file today and on a cloud database later, a single gatekeeper that every database question must go through so one customer organisation can never see another's data, and a set of made-up customers and tickets that load themselves the first time the service starts. There is still no screen and no AI. But for the first time there are thirteen realistic support tickets sitting in a database, waiting for the later phases to work on them."
+"After Phase 1 CogniDesk AI could start and report that it was healthy, but it had nowhere to keep anything. Phase 2 gave it a memory and a story. It built a database layout that works on a laptop file today and on a cloud database later, a single gatekeeper that every database question must go through so one customer organisation can never see another's data, and a set of made-up customers and tickets that load themselves the first time the service starts. There is still no screen and no AI. But for the first time there are thirteen realistic support tickets sitting in a database, waiting for the later phases to work on them."
 
 **What the phase accomplished.**
 
@@ -281,7 +281,7 @@ sequenceDiagram
 ## F. Technical concepts explained simply
 
 - **Database and table.** A table is a spreadsheet with strict columns. A foreign key says "this ticket belongs to a customer that must exist".
-- **SQLite versus Postgres.** SQLite is a database in one file, needing no server. Postgres is a full server used in the cloud. CloudDesk uses the first for the demo and is written to move to the second.
+- **SQLite versus Postgres.** SQLite is a database in one file, needing no server. Postgres is a full server used in the cloud. CogniDesk AI uses the first for the demo and is written to move to the second.
 - **ORM (SQLAlchemy).** Describe tables as Python classes and let the library write the SQL.
 - **Async.** The code can wait for the database without freezing everything else. That is why functions are `async` and called with `await`.
 - **Transaction, flush and commit.** A transaction is a batch of writes that succeeds or fails together. *Flush* sends writes to the database inside the transaction; *commit* makes them permanent.
@@ -339,7 +339,7 @@ These were decisions made while building the phase; each is also recorded in the
 
 ## J. Interview-ready explanation
 
-**30 seconds.** "Phase 2 gave CloudDesk a database. I described the data once so it runs on a laptop file now and on Postgres later, put one gatekeeper layer between the code and the database that always adds the organisation filter, wrote the cloud security rules as SQL, and added a loader that fills the demo with thirteen tickets on first start. There is still no AI or screen, but the data the agents will work on now exists."
+**30 seconds.** "Phase 2 gave CogniDesk AI a database. I described the data once so it runs on a laptop file now and on Postgres later, put one gatekeeper layer between the code and the database that always adds the organisation filter, wrote the cloud security rules as SQL, and added a loader that fills the demo with thirteen tickets on first start. There is still no AI or screen, but the data the agents will work on now exists."
 
 **2 minutes.** "There are four pieces. First, a shared vocabulary file defines categories, statuses, severities and channels, and the models import it. Second, seventeen SQLAlchemy models, written to be portable: ids as text, lists as JSON, enums as text with a CHECK. Every data table carries a required tenant id, and it leads every index. Third, a repository layer. A base class adds the tenant filter to every read and stamps every write, and repositories flush but never commit, so the caller decides the transaction. Tests with two tenants prove neither can see the other. Fourth, a seed loader that validates seven JSON files, loads them in one transaction with deterministic ids, and only runs in demo mode on an empty database. Alongside this I wrote the Postgres schema, row-level security and a first migration, compared against the models by tests. I have to be honest that nothing has been run on a real Postgres yet."
 

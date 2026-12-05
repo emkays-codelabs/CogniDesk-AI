@@ -1,6 +1,6 @@
-# CLAUDE.md – CloudDesk AI, Project 1: Autonomous Customer Support & Resolution Platform
+# CLAUDE.md – CogniDesk AI, Project 1: Autonomous Customer Support & Resolution Platform
 
-_Last updated: 2026-12-05 00:31 +0530_
+_Last updated: 2026-12-05 23:08 +0530_
 
 This file is the single source of truth for building "Autonomous Customer Support & Resolution Platform". Read it before writing any code. When this file and a phase plan disagree, this file wins; update it first, then the code. The upstream product and architecture documents it is derived from are in `docs/` (§1.1).
 
@@ -8,7 +8,7 @@ This file is the single source of truth for building "Autonomous Customer Suppor
 
 ## 1. What we are building
 
-An AI-powered support-resolution platform for a fictional software as a service (SaaS) company, **CloudDesk** (team
+An AI-powered support-resolution platform for a fictional software as a service (SaaS) company, **CogniDesk AI** (team
 collaboration, cloud file storage, billing, workspaces, application programming interface (API) access).
 
 The product is used by **support agents**, not by customers directly. A ticket arrives, the platform
@@ -28,7 +28,7 @@ Non-goals for v1:
 
 ### 1.1 Upstream design documents and scope
 
-The product and architecture documents for this project sit in `docs/` and are owned by Saffronyx (Mahesh Kumar).
+The product and architecture documents for this project sit in `docs/` and are owned by Saffronyx.in (Mahesh Kumar).
 They began as a course design by Anu — OrionVexa, were copied into the repository on 2 November 2026 and are now
 this product's own documents:
 
@@ -39,19 +39,19 @@ this product's own documents:
 | [`docs/03_HLD.md`](docs/03_HLD.md) | Component architecture, agent graph, retrieval design, security, multi-cloud mapping, ADR-01–08 |
 | [`docs/04_LLD.md`](docs/04_LLD.md) | Postgres data definition language (DDL), API endpoints, LangGraph state and nodes, policy YAML Ain't Markup Language (YAML), Model Context Protocol (MCP) servers, Terraform, continuous integration (CI) |
 
-They describe **Autonomous Customer Support and Resolution Platform (ACSRP)**, the full multi-tenant product. This repository builds **CloudDesk**, a single-tenant
+They describe **Autonomous Customer Support and Resolution Platform (ACSRP)**, the full multi-tenant product. This repository builds **CogniDesk AI**, a single-tenant
 v1 of the same architecture, scoped so it runs offline on one machine. For anything under `backend/`,
 `agents/`, `rag/`, `memory/` or `frontend/`, this file wins; the upstream documents win on intent, and a
 change that contradicts them belongs in §20 before it reaches the code.
 
-| Topic | ACSRP (upstream) | CloudDesk (this repository, v1) |
+| Topic | ACSRP (upstream) | CogniDesk AI (this repository, v1) |
 |---|---|---|
 | Tenancy | Multi-tenant: `tenant_id` and row-level security (RLS) on every table | Same column and policies, one tenant in use, no tenant features (D1, settled 2026-11-02) |
 | Severity | `P1`–`P4` | `low`/`medium`/`high`/`critical` (§5) |
 | Statuses | `awaiting_customer`, `awaiting_approval` | `waiting_on_customer`, `waiting_on_approval` (§5) |
 | Channels | chat, email, api, ticketing | email, chat, web, api (§5) |
 | Risk tiers | `low`/`medium`/`high`/`prohibited` from YAML policy per tool | `low`/`medium`/`high`/`prohibited` and a per-tool approval bit; a prohibited tool is refused even when approved (§7.4, D2, built) |
-| Tool access | Six MCP servers, write tools over Hypertext Transfer Protocol (HTTP) | In-process `ToolRegistry`; MCP exposes read-only tools (§7.4) |
+| Tool access | Six MCP servers, write tools over Hypertext Transfer Protocol (HTTP) | In-process `ToolRegistry`; an optional read-only MCP server exposes five read tools over stdio, with a token, a server-side tenant and bounded inputs (§7.4.1) |
 | Large language model (LLM) | LiteLLM gateway, tiers small/medium/large with failover | `get_llm()` with a `fake` provider and an OpenAI-compatible one (`openai`, `euron`); an in-process tier router (fast, smart, reasoning, with a fallback chain and circuit breaker; D4, limited form, §20); no gateway service |
 | Workers | arq or Celery on Redis, separate processes | FastAPI `BackgroundTasks` in process by default; with `WORKER_MODE=queue`, a Redis queue and a separate `python -m app.worker` process (§10) |
 | Runtime | Kubernetes and Helm on EKS/AKS/GKE | Containers on Elastic Container Service (ECS) Fargate / Container Apps / Cloud Run (§15) |
@@ -162,7 +162,7 @@ backend/app/   main.py · api/ · core/ · middleware/ · models/entities.py · 
 agents/        state.py · graph.py · checkpointer.py · rules.py · prompts.py · nodes/ · specialists/
 rag/           chunking.py · embeddings.py · vector_store.py · retriever.py · ingest.py
 memory/        short_term.py · long_term.py · memory_service.py
-integrations/  protocols.py · mock/services.py · factory.py · mcp/server.py · mcp/client_example.py
+integrations/  protocols.py · mock/services.py · factory.py · mcp/server.py · mcp/security.py · mcp/client_example.py
 frontend/      app/ (App Router) · components/ · lib/ (api.ts, types.ts, hooks.ts, format.ts, cn.ts) · __tests__/
 database/      schema.sql · rls_policies.sql · seed.sql · migrations/
 sample_data/   tickets.json · customers.json · subscriptions.json · workspaces.json · incidents.json
@@ -170,12 +170,12 @@ sample_data/   tickets.json · customers.json · subscriptions.json · workspace
 tests/         unit/ · api/ · rag/ · agents/ · workflow/ · evaluation/ · deployment/
 deployment/    aws/ · azure/ · gcp/ · docker/ · scripts/   (a kubernetes/ folder only if D5 is accepted)
 data/          (git-ignored) support.db · checkpoints.db
-docs/          07_GIT_WORKFLOW.md · 08_CLAUDE_SETUP.md · 09_PHASE_DOCUMENTATION.md · 11_USER_GUIDE.md (step-by-step guide for a new agent, sign-in to resolution) · 12_GLOSSARY.md (every abbreviation written out)
+docs/          07_GIT_WORKFLOW.md · 08_CLAUDE_SETUP.md · 09_PHASE_DOCUMENTATION.md · 11_USER_GUIDE.md (step-by-step guide for a new agent, sign-in to resolution) · 12_GLOSSARY.md (every abbreviation written out) · 13_MCP_INTEGRATION.md (the optional MCP server, Claude Desktop setup, security)
                design/ 05_ARCHITECTURE.md · 06_API_CONTRACT.md (the API contract – source of truth for routes and types)
                01_BRD · 02_PRD · 03_HLD · 04_LLD (upstream design, §1.1)
                docs/adr/ (architecture decision records, one per file) · docs/plans/ (working plans, git-ignored)
 datasets/      eval_cases.json
-scripts/       demo.py · stamp_docs.py · check_phase_docs.py · claude_usage/ (placeholder)
+scripts/       demo.py · stamp_docs.py · check_phase_docs.py · mcp_token.py · claude_usage/ (placeholder)
 .githooks/     pre-commit (committed, installed by `make setup`)
 .github/       workflows/ (test · security · docker-build · terraform-validate · _deploy)
 .claude/       settings.json · agents/ · skills/ · rules/ · hooks/pre-commit.sh (a commands/ folder is tracked too if one is added)
@@ -228,7 +228,7 @@ Two forms on purpose:
 
 Tables: `profiles, customers, subscriptions, workspaces, products, tickets, ticket_messages,
 support_articles, incidents, workflow_runs, workflow_events, resolution_actions, approval_requests,
-escalations, customer_memory, audit_logs`, plus `tenants`, which holds the one seeded tenant (D1).
+escalations, customer_memory, audit_logs, knowledge_documents, document_chunks, ingestion_jobs`, plus `tenants`, which holds the one seeded tenant (D1).
 
 Key rules:
 - The workflow itself is data: `workflow_runs.state` (JSON = `WorkflowState`), `workflow_events`,
@@ -246,7 +246,7 @@ Key rules:
   writes `tenant_id` into a query, so it cannot be forgotten in one of them. SQLite has no RLS, so on
   the demo database the repository filter *is* the boundary — which is why one test proves a second
   tenant's rows stay invisible.
-- **Built so far:** the 17 tables, `schema.sql`, `rls_policies.sql` and the first migration. Run against a real Postgres 16 on 2026-11-27: the schema, the policies and the migration apply cleanly, the app creates its own tables and runs the whole workflow on Postgres, and a non-superuser role was isolated by the policies (cross-tenant read, update, delete and insert all blocked). The per-transaction `SET LOCAL app.tenant_id` is built (`set_tenant` in `backend/app/core/database.py`, registered on every Postgres engine, with the tenant held in a context variable). On 2026-12-04 the app's own engine was run against a throwaway Postgres 16 as a non-superuser with `schema.sql` and `rls_policies.sql` applied: it saw only its tenant's rows and a cross-tenant insert was blocked. The Docker stack does **not** yet enforce the policies: its backend connects as the Postgres superuser (which bypasses them) and creates its own tables with text keys, while the policies expect `uuid` columns. Enforcing them there means running `schema.sql`, `rls_policies.sql` and a non-superuser application role. Until then the repository filter, and its isolation test, are the boundary.
+- **Built so far:** the 20 tables (the original 17, plus `knowledge_documents`, `document_chunks` and `ingestion_jobs` from migration 0002), `schema.sql`, `rls_policies.sql` and both migrations. Run against a real Postgres 16 on 2026-11-27: the schema, the policies and the migration apply cleanly, the app creates its own tables and runs the whole workflow on Postgres, and a non-superuser role was isolated by the policies (cross-tenant read, update, delete and insert all blocked). The per-transaction `SET LOCAL app.tenant_id` is built (`set_tenant` in `backend/app/core/database.py`, registered on every Postgres engine, with the tenant held in a context variable). On 2026-12-04 the app's own engine was run against a throwaway Postgres 16 as a non-superuser with `schema.sql` and `rls_policies.sql` applied: it saw only its tenant's rows and a cross-tenant insert was blocked. The Docker stack does **not** yet enforce the policies: its backend connects as the Postgres superuser (which bypasses them) and creates its own tables with text keys, while the policies expect `uuid` columns. Enforcing them there means running `schema.sql`, `rls_policies.sql` and a non-superuser application role. Until then the repository filter, and its isolation test, are the boundary.
 - **Not in v1:** tenant create, read, update and delete (CRUD) or an admin screen, per-tenant routing, origins, autonomy mode or token
   budgets, and tenant switching in the console. The column and the policies are the whole of D1.
 - Migrations: add `database/migrations/000N_<name>.sql` and update the model + `schema.sql`. Never
@@ -294,7 +294,7 @@ Severity: rules can **raise** the model's severity, never lower it.
 Budgets that end a run (upstream FR-22, low-level design (LLD) §7.3): at most **12 graph steps**, **2** investigation
 cycles and **2** clarifying questions, and escalate below **0.6** confidence. A run that exhausts a
 budget escalates instead of looping, because an unbounded loop is the cost risk the PRD names. Calls
-that decide something run at temperature ≤ 0.2. Today only the 0.6 floor exists (`ESCALATE_CONFIDENCE`, a module constant in `agents/specialists/escalation.py`); the step, cycle and question budgets arrive with the graph (P10-5).
+that decide something run at temperature ≤ 0.2. The 0.6 floor (`ESCALATE_CONFIDENCE`) and the 12-step budget (`MAX_GRAPH_STEPS`) are module constants in `agents/state.py`, enforced in the `risk_check` node. The separate investigation-cycle and clarifying-question counters are not built: the graph has no loop, so those two budgets cannot be exceeded.
 
 ### 7.3 LangGraph (`agents/graph.py`)
 
@@ -363,14 +363,20 @@ Rules:
   earlier tool result, never from ticket text. An argument that fails the check is rejected and the plan
   is revised — it is not executed.
 
+### 7.4.1 The MCP server (optional, read-only)
+
+`integrations/mcp/` is a separate process (`make mcp`, stdio) that lets an outside MCP client such as Claude Desktop call five read tools: `get_customer`, `get_subscription`, `get_ticket_history`, `search_docs`, `check_service_status`. The app, the graph and the worker never import it and run without it (a test checks this). The four write tools are never exposed, even for an admin token (D3 stays deferred). Full guide: [`docs/13_MCP_INTEGRATION.md`](docs/13_MCP_INTEGRATION.md).
+
+Each call, in order: re-check the access token (`MCP_ACCESS_TOKEN`, made with `scripts/mcp_token.py`, validated by the same `decode_token` as the API), check the role for the tool (`TOOL_MIN_ROLE`; an unlisted tool is refused), apply the rate limit, bind the server's tenant, run through `ToolRegistry.execute`, write an `audit_logs` row (tool, outcome, duration and argument names, never values), then return the data or a short generic error. The tenant comes from `MCP_TENANT_ID` on the server (default: the demo tenant) and never from the client; no tool takes a tenant argument. Inputs are bounded by explicit schemas (id pattern and length, `limit` at most 25, `top_k` at most 20, `mode` limited to three values). Verified offline, including a second tenant in both directions and a real stdio client. Not verified: Claude Desktop itself, a deployed server, Postgres row-level security (the knowledge base is not tenant-scoped either). `GET /mcp/tools` is separate: it lists all nine registered tools for the console and says which need approval.
+
 ### 7.5 Memory (`memory/`)
 
 | Tier | Store | Holds | Time to live (TTL) |
 |---|---|---|---|
-| Short-term | Redis / fakeredis | conversation per ticket, workflow state, retrieval cache (`rag:{mode}:{category}:{top_k}:{query}`) | 24 h (cache 300 s) |
+| Short-term | Redis / fakeredis | conversation per ticket, workflow state, retrieval cache (`rag:{tenant}:{mode}:{category}:{top_k}:{query}`) | 24 h (cache 300 s) |
 | Long-term | `customer_memory` | `preference`, `past_issue`, `troubleshooting`, `note` | permanent, de-duplicated |
 
-- Built: `memory/short_term.py`, `long_term.py` and `memory_service.py`, with the adapter `backend/app/services/customer_memory_service.py`. Nothing calls them from the app yet, and the retriever still uses its own Redis cache adapter (`backend/app/services/retrieval_cache.py`).
+- Built: `memory/short_term.py`, `long_term.py` and `memory_service.py`, with the adapter `backend/app/services/customer_memory_service.py`. The long-term notes are used: the `customer_context` and `memory_update` nodes read and write them through that adapter. The short-term Redis facade (`short_term.py`) is built and tested but nothing in the app calls it, and the retriever uses its own Redis cache adapter (`backend/app/services/retrieval_cache.py`).
 - Read: `customer_context` node → `recall_customer()` (up to 10 notes). `CustomerAgent` reads the notes.
 - Write: `memory_update` node → `record_resolution()` writes past_issue, first 3 troubleshooting steps,
   resolution note. Every note goes through `scrub()`; exact-duplicate notes are skipped.
@@ -396,7 +402,8 @@ tags, summary) → `chunk_article` → embeddings → vector store + BM25 → `H
   embedding model requires `POST /knowledge/reindex` (admin) – it recreates the collection.
 - Evidence shape: `{ id, title, source: "kb://slug#section", snippet, passage, score, url: "/knowledge/<id>", article_id, strength }`. `snippet` is a short excerpt that ends at a sentence or word boundary with an ellipsis if cut (`snippet_of`); `passage` is the whole text.
 - **Relevance cut-off (quality assurance (QA) fix, 2026-11-27).** `score` is rank-based (an unanswerable question still scores 0.93-0.96), so it cannot be thresholded. `HybridRetriever._relevant` instead measures how many of the query's content words the whole article contains and drops hits below `MIN_TERM_COVERAGE` (0.3), with at least `MIN_MATCHED_TERMS` (2) matched words and at least half the best hit's coverage. The constants come from measurement over the 16 evaluation cases (`tests/rag/test_relevance_cutoff.py`). Each kept hit is `strong` or `partial`; the result is returned with fewer than `top_k` hits, or none, when evidence is thin, and `sufficient` is false when no hit is strong. Known limit: a query that shares two real words with an article still returns one partial hit.
-- Knowledge articles are the only source for customer-facing policy claims. Cite them.
+- **Uploaded documents (built, validated locally 2026-12-05).** `POST /knowledge/documents` takes PDF, DOCX, TXT or Markdown up to `MAX_UPLOAD_MB`, checks the type by content, rejects duplicates by content hash, stores the original behind `DocumentStorage` (a local Docker volume at `DOCUMENT_STORAGE_PATH`; an S3 adapter is later) and queues a job. The worker extracts text (`rag/extract.py`), chunks, embeds with the configured provider, writes to the vector store and reads a chunk back before the document becomes `indexed`. Every vector carries a `tenant` payload and every search filters on it; the tenant comes from the signed token (`tenant` claim) or the queued job, never from the browser. Delete removes the file, rows and vectors. Not verified: a very large or scanned (image-only) PDF, and Postgres row-level security at runtime.
+- Knowledge articles and indexed uploads are the only source for customer-facing policy claims. Cite them.
 
 ---
 
@@ -419,6 +426,7 @@ tags, summary) → `chunk_article` → embeddings → vector store + BM25 → `H
   poisoned ticket.
 - **Groundedness (N5):** `validate_customer_output` scores each claim against its cited chunk by word overlap (no judge model; `GROUNDEDNESS_THRESHOLD`, a module constant in `backend/app/core/output_validation.py`). Below **0.8** the
   reply is revised once, then escalated.
+- **MCP (optional, read-only):** token checked on every call, a role per tool, a rate limit, the tenant fixed by the server, bounded inputs, an audit row per call and generic errors; no write tool is reachable (§7.4.1).
 - **Approval timeouts (FR-24):** an approval nobody decides expires and escalates. It never executes
   by default. Built: `APPROVAL_TIMEOUT_MINUTES` (default 1440) sets `expires_at`, a sweep in the application
   lifespan runs every 60 seconds, and an expired approval is rejected by `system`, the ticket escalates and a trace event records it.
@@ -432,7 +440,7 @@ tags, summary) → `chunk_article` → embeddings → vector store + BM25 → `H
 - Startup (`main.py`): `setup_logging()` (JSON logs with `request_id`/`workflow_id`), middleware, lifespan
   (`create_tables()`, `bootstrap_demo_data()` when `DEMO_MODE=true` and DB empty, then indexing the knowledge base when the store is empty: always for `memory`, and for `qdrant` only when the collection has no points).
 - Routers mounted under `/api/v1`. Health routes unprefixed: `/health`, `/health/live` (no I/O, used by
-  probes), `/health/ready` (db, redis, vector store, llm).
+  probes), `/health/ready` (db, redis, vector store, llm: configuration checks only, no connection is opened, so "ready" means "configured", not "reachable").
 - Settings: `get_settings()` is `lru_cache`d – restart the server after `.env` changes.
 - Errors: `{ "detail": string }` with proper status codes. 409 when a ticket is already
   `waiting_on_approval`; 409 when resuming a run that is not paused (both built).
@@ -458,8 +466,11 @@ VECTOR_STORE            memory | qdrant
 QDRANT_URL, QDRANT_API_KEY, QDRANT_COLLECTION (clouddesk_knowledge)
 APPROVAL_REQUIRED_FOR_REFUNDS=true, MAX_REFUND_WITHOUT_APPROVAL=0
 TOOL_TIMEOUT_SECONDS, APPROVAL_TIMEOUT_MINUTES (default 1440), WORKER_MODE (inprocess | queue), RATE_LIMIT_PER_MINUTE, SAMPLE_DATA_DIR
+DOCUMENT_STORAGE_PATH (./data/documents), MAX_UPLOAD_MB (10)   uploaded knowledge documents: where originals are kept, and the size limit
 LANGCHAIN_TRACING_V2, LANGCHAIN_API_KEY, LANGCHAIN_PROJECT (clouddesk-support)
 ```
+
+The optional MCP server reads three more variables from its own process environment, not from `Settings`, so they are not in the list above: `MCP_ACCESS_TOKEN` (a secret made with `scripts/mcp_token.py`), `MCP_TENANT_ID` (a UUID, default the demo tenant) and `MCP_RATE_LIMIT_PER_MINUTE` (default 60). `.env.example` shows them commented out, and `tests/unit/test_env_settings.py` allows exactly those names. They are described in [`docs/13_MCP_INTEGRATION.md`](docs/13_MCP_INTEGRATION.md).
 
 ### 10.2 Settings later phases add
 
@@ -476,7 +487,7 @@ AUTONOMY_MODE                      copilot | supervised | autonomous (FR-41)
 COST_BUDGET_USD_PER_TICKET=0.08    tracked and alerted on, never an input to a decision
 ```
 
-`ESCALATE_CONFIDENCE` (0.6) and `GROUNDEDNESS_THRESHOLD` (0.8) exist today as module constants, in `agents/specialists/escalation.py` and `backend/app/core/output_validation.py`. They are not `Settings` fields or environment variables yet, which is why §10.1 does not list them.
+`ESCALATE_CONFIDENCE` (0.6) and `GROUNDEDNESS_THRESHOLD` (0.8) exist today as module constants, in `agents/state.py` and `backend/app/core/output_validation.py`. They are not `Settings` fields or environment variables yet, which is why §10.1 does not list them.
 
 ---
 
@@ -487,7 +498,7 @@ COST_BUDGET_USD_PER_TICKET=0.08    tracked and alerted on, never an input to a d
 - Backend is reached **only** through `frontend/lib/api.ts` (typed client, bearer token in `localStorage`,
   401 → `/login?reason=expired`, `NetworkError` banner with auto-retry). `types.ts` mirrors `06_API_CONTRACT.md`.
 - Polling via `usePolling` (2 s on the ticket screen) for workflow progress.
-- Pages: `/login`, `/dashboard`, `/analytics`, `/policies`, `/tickets`, `/tickets/[id]`, `/customers`, `/customers/[id]`, `/knowledge`,
+- Pages: `/login`, `/dashboard`, `/analytics`, `/policies`, `/tickets`, `/tickets/[id]`, `/customers`, `/customers/[id]`, `/knowledge` (Knowledge Hub tabs: overview, `/knowledge/documents`, `/knowledge/documents/[id]`, `/knowledge/jobs`, `/knowledge/playground`, `/knowledge/config`),
   `/escalations`, `/agents`, `/audit`, `/settings`, `/api/health`. Nav declared once in `components/layout/nav.ts`.
 - Ticket screen is a three-column grid: messages + composer (left), customer panel (centre),
   workflow panel with 12 steps, chips, evidence, diagnosis, actions, editable reply (right).
@@ -501,7 +512,7 @@ COST_BUDGET_USD_PER_TICKET=0.08    tracked and alerted on, never an input to a d
 
 `docs/design/06_API_CONTRACT.md` is the source of truth for every route and type. Summary of groups:
 `/auth` · `/dashboard/summary` · `/tickets` (+ `/run`, `/workflow`, `/events`, `/reply`, `/request-info`,
-`/escalate`) · `/approvals` (+ approve/reject) · `/customers` · `/knowledge` (+ search, reindex) ·
+`/escalate`) · `/approvals` (+ approve/reject) · `/customers` · `/knowledge` (+ search, reindex, documents, jobs, overview, config) ·
 `/escalations` · `/agents` · `/audit` · `/settings` · `/mcp/tools`.
 
 **Built today:** `/auth`, `/dashboard/summary`, `/tickets` (list, create, read, `/reply`, `/request-info`,
@@ -521,8 +532,8 @@ temp SQLite, `CHECKPOINT_DB_PATH=:memory:`). Auth fixtures: `agent_headers`, `ad
 
 | Folder | Proves |
 |---|---|
-| `tests/unit/` | guardrails, tool policy and registry, rules, LLM provider, memory, repositories, SQL text checks, and the document and tracker checks |
-| `tests/api/` | health, request id, auth, RBAC 403s, ticket CRUD and actions, audit, rate limit, customers, knowledge, dashboard, settings, MCP tools, startup seed, 404s. Planned with the workflow: run→poll→complete, refund pause→approve, rejection→escalation, security auto-escalation, injection containment |
+| `tests/unit/` | guardrails, tool policy and registry, rules, LLM provider, memory, repositories, SQL text checks, the MCP server (security, tenant isolation, real stdio process), and the document and tracker checks |
+| `tests/api/` | health, request id, auth, RBAC 403s, ticket CRUD and actions, audit, rate limit, customers, knowledge, dashboard, settings, MCP tools, startup seed, 404s. The workflow routes (run, poll, refund pause and approve, rejection, security escalation, injection containment) are covered in `tests/workflow/` and `tests/api/` |
 | `tests/rag/` | ingest count, expected article for key queries, modes, cache, reciprocal rank fusion (RRF), rerank, filters |
 | `tests/agents/` | one test per specialist behaviour |
 | `tests/integrations/` | mock integrations record calls and never reach a real system |
@@ -562,9 +573,10 @@ make ingest           # chunk + index knowledge base
 make backend          # FastAPI on :8000
 make demo             # CD-1002 refund end-to-end in terminal (pauses for approval)
 make demo TICKET=CD-1005
-make mcp              # MCP server (read-only tools)
+make mcp              # optional MCP server (five read tools, stdio); needs MCP_ACCESS_TOKEN and JWT_SECRET
+PYTHONPATH=backend uv run python scripts/mcp_token.py --days 30    # create an MCP access token (a secret)
 make worker           # workflow worker for WORKER_MODE=queue (needs Redis)
-make test             # backend pytest, about three minutes (1,406 tests, 2026-11-27), offline
+make test             # backend pytest, about three minutes (1,571 tests, 2026-12-05), offline
 make lint             # ruff
 make format           # ruff format
 git commit            # the pre-commit hook stamps each staged document with the time it changed
@@ -593,7 +605,7 @@ is for reading a file outside a clone. Commit with `--no-verify` to skip it once
 
 Git and GitHub flow is in [`docs/07_GIT_WORKFLOW.md`](docs/07_GIT_WORKFLOW.md). Feature branches open against `development`,
 then `development` promotes to `testing`, then `main`. Remote:
-`https://github.com/emkays-codelabs/clouddesk.git`.
+`https://github.com/emkays-codelabs/CogniDesk-AI.git` (the renamed repository, emptied on 2026-12-05; this clone's `origin` still names the old address until it is switched).
 
 ---
 
@@ -631,7 +643,7 @@ used; nothing applied to a real account; the workflow files are written and none
 embeddings and chat), the headed Playwright suite passed (7 tests), a full container restart kept every
 Postgres row, and the real Euron model ran the whole workflow. Not run: a real cloud, any CI run, row-level
 security enforced at runtime, and the model's quality at scale (the evaluation thresholds run on the
-offline fake pipeline).
+offline fake pipeline). On 2026-12-05 the running Docker stack answered every read endpoint and a live write flow (RBAC 403s, refund pause, approve, reject, escalations, reply, request-info) on the real model, 47 of 48 checks (the one miss was a wrong status name in the check itself). The hardened MCP server was run as a separate stdio process and tested offline; Claude Desktop itself was not run. Later on 2026-12-05 the Knowledge Hub document upload ran live on the stack (upload indexed by the worker with real `euri-embedding` vectors in Qdrant, duplicate refused, search found it, delete removed vectors and the file), a full ticket run used the real model (CD-1003, five model calls, about 9,900 tokens), and all 18 console pages and every route they call answered; the headed browser test was not re-run after the Knowledge Hub pages were added.
 
 ---
 
@@ -641,7 +653,7 @@ offline fake pipeline).
 - `WorkflowTracer` writes `workflow_events` (never raises – telemetry must not break a run):
   `node_started`, `node_completed`, `tool_called`, `llm_called`, `approval_requested`,
   `approval_resolved`, `error`, `workflow_completed`.
-- Token usage and cost per run with `cost_basis`: `actual` (provider-reported), `estimated` (a verified price: the built-in `openai/gpt-oss-120b-Turbo` entry or the owner's `LLM_PRICING`; the fake provider is a known 0.0), `unavailable` (tokens used, no verified price, so the cost is not shown as zero) or `none`. The plan-hosted `euri-*` models publish no per-token price and stay unavailable. Cost is shown in USD and INR together; action amounts such as refunds are INR.
+- Token usage and cost per run with `cost_basis`: `actual` (provider-reported), `estimated` (a verified price: the built-in `openai/gpt-oss-120b-Turbo` entry or the owner's `LLM_PRICING`; the fake provider is a known 0.0), `unavailable` (tokens used, no verified price, so the cost is not shown as zero) or `none`. The plan-hosted `euri-*` models publish no per-token price and stay unavailable; the project is configured to use only the `euri-*` models (fast `euri-chat-fast`, smart `euri-chat-smart`, reasoning `euri-reasoning`, embeddings `euri-embedding`), so cost shows unavailable until `LLM_PRICING` is set. Cost is shown in USD and INR together; action amounts such as refunds are INR.
 - LangSmith optional via `LANGCHAIN_TRACING_V2` + `LANGCHAIN_API_KEY`.
 - **Exposed:** decisions, tool calls and results, evidence with scores, node timings, token counts, errors.
   **Never exposed:** raw prompts, hidden chain-of-thought, other customers' data, secrets.
@@ -733,12 +745,13 @@ optional and is not a core exit criterion. All 14 phases are done and have their
   through make. Check each remaining target when the task that creates it lands (see `TASKS.md`), and fix this
   file if one differs.
 - Resolved in Phase 14: the per-environment var-files are `deployment/environments/<env>.tfvars`, not `terraform.tfvars`, so they can be committed while `terraform.tfvars` stays ignored. They hold non-secret sizing only.
+- Final deployment target: AWS (ECR, ECS Fargate, ALB, Secrets Manager, CloudWatch). The Azure and GCP roots are kept validated, not deployed.
 - Not built from the PRD (do not claim): take-over and assign controls beyond `PATCH /tickets/{id}`, and write-capable MCP (D3, deferred by the owner on 2026-12-05).
 - The upstream PRD, HLD and LLD are now in `docs/` (§1.1). The remaining course documents, and the
   `../deployment-agent/` and `../shared-infrastructure/` paths they reference, are still outside this
   repo. Decide whether they are copied in or referenced.
 - Document counts differed between course files (tables: 16 in the database doc, 15 data tables in RLS).
-  Closed by P2-2: `database/schema.sql` is the authority, with 17 tables (16 data tables plus `tenants`).
+  Closed by P2-2: `database/schema.sql` is the authority, with 17 tables (16 data tables plus `tenants`); migration 0002 later added three upload tables, making 20.
 - Stage 17 (Agentic DevOps) depends on Stages 13–16; treat it as optional for the core Project 1 completion.
 
 **D1 is settled (2026-11-02).** Every data table carries `tenant_id` from P2-1 and the RLS policies are keyed on
@@ -746,7 +759,7 @@ it from P2-2, with one seeded tenant and no tenant-management features (§6). Th
 already promised RLS on all data tables while the table list had no column to key a policy on, so the
 specification contradicted itself; and the column is nearly free now and ruinous to retrofit across 16 tables.
 
-**D2 and D6 were approved on 2026-11-27 and built on 2026-12-04. D3 (write-capable MCP) and D5 (Kubernetes and Helm) were approved the same day and are deferred by the owner, so neither is built and neither may be built without a `TASKS.md` row first.** They are scheduled after the release-readiness review and the first deployment, which is **AWS** (owner decision, 2026-11-27), not before. Each is a record in `docs/adr/` (0008, 0009, 0011, 0012). **D4 was resolved in a limited form on
+**D2 and D6 were approved on 2026-11-27 and built on 2026-12-04. D3 (write-capable MCP) and D5 (Kubernetes and Helm) were approved the same day and are deferred by the owner, so neither is built and neither may be built without a `TASKS.md` row first.** They are scheduled after the release-readiness review and the first deployment, which is **AWS** (owner decision, 2026-11-27; confirmed as the final deployment decision on 2026-12-05, so Azure and GCP stay validated-only and are not deployed), not before. Each is a record in `docs/adr/` (0008, 0009, 0011, 0012). **D4 was resolved in a limited form on
 2026-11-27** (owner-approved in chat, recorded in `MEMORY.md`): an in-process LLM router in `backend/app/core` with tiers
 fast = `euri-chat-fast`, smart = `euri-chat-smart` and reasoning = `euri-reasoning`, a fallback chain and a circuit breaker, and
 no separate gateway service. It is built (P9-9, P9-10) with an Euron embeddings provider (`euri-embedding`), and both were used against the real Euron API during the Docker bring-up; architecture decision record (ADR) 0010 is accepted in this limited form.

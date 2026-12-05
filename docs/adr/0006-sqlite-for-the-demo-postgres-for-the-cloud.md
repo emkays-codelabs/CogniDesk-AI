@@ -6,7 +6,7 @@ Accepted. Differs from upstream ADR-04, which uses Postgres for the checkpointer
 
 ## Context
 
-Upstream wants one durable system of record. CloudDesk must run offline on one machine and in tests with no
+Upstream wants one durable system of record. CogniDesk AI must run offline on one machine and in tests with no
 database server, and it must also deploy against Supabase Postgres.
 
 ## Decision

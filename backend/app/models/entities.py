@@ -323,3 +323,52 @@ class AuditLog(TenantMixin, TimestampMixin, Base):
     resource_id: Mapped[str] = mapped_column(String(64), default="")
     details: Mapped[dict[str, Any]] = mapped_column(sa.JSON, default=dict)
     request_id: Mapped[str] = mapped_column(String(64), default="")
+
+
+class KnowledgeDocument(TenantMixin, TimestampMixin, Base):
+    """An uploaded knowledge document. The original file lives in document storage, not here."""
+
+    __tablename__ = "knowledge_documents"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "content_hash"),
+        Index("ix_knowledge_documents_tenant_status", "tenant_id", "status"),
+    )
+    id: Mapped[str] = _pk()
+    title: Mapped[str] = mapped_column(String(300))
+    filename: Mapped[str] = mapped_column(String(300))
+    file_type: Mapped[str] = mapped_column(String(16))
+    size_bytes: Mapped[int] = mapped_column(default=0)
+    content_hash: Mapped[str] = mapped_column(String(64))
+    storage_key: Mapped[str] = mapped_column(String(500))
+    category: Mapped[str] = mapped_column(String(32), default="other")
+    status: Mapped[str] = mapped_column(String(32), default="queued")
+    version: Mapped[int] = mapped_column(default=1)
+    chunk_count: Mapped[int] = mapped_column(default=0)
+    error: Mapped[str] = mapped_column(Text, default="")
+    extracted_text: Mapped[str] = mapped_column(Text, default="")
+    uploaded_by: Mapped[str] = mapped_column(String(200), default="")
+
+
+class DocumentChunk(TenantMixin, TimestampMixin, Base):
+    """One indexed chunk of a document, kept so it can be inspected and searched by keyword."""
+
+    __tablename__ = "document_chunks"
+    __table_args__ = (Index("ix_document_chunks_tenant_document", "tenant_id", "document_id"),)
+    id: Mapped[str] = _pk()
+    document_id: Mapped[str] = _fk("knowledge_documents")
+    ordinal: Mapped[int] = mapped_column(default=0)
+    heading: Mapped[str] = mapped_column(String(300), default="")
+    text: Mapped[str] = mapped_column(Text)
+
+
+class IngestionJob(TenantMixin, TimestampMixin, Base):
+    __tablename__ = "ingestion_jobs"
+    __table_args__ = (Index("ix_ingestion_jobs_tenant_status", "tenant_id", "status"),)
+    id: Mapped[str] = _pk()
+    document_id: Mapped[str] = _fk("knowledge_documents")
+    status: Mapped[str] = mapped_column(String(32), default="queued")
+    stage: Mapped[str] = mapped_column(String(32), default="queued")
+    attempts: Mapped[int] = mapped_column(default=0)
+    error: Mapped[str] = mapped_column(Text, default="")
+    started_at: Mapped[datetime | None] = mapped_column(_dt(), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(_dt(), nullable=True)

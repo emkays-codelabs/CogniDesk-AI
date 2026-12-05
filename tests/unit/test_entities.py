@@ -10,7 +10,7 @@ from app.schemas.common import Category, Channel, Severity, TicketStatus
 DATA_TABLES = sorted(set(Base.metadata.tables) - {"tenants"})
 
 
-def test_the_model_has_the_sixteen_data_tables_plus_tenants():
+def test_the_model_has_the_nineteen_data_tables_plus_tenants():
     assert set(Base.metadata.tables) == {
         "tenants",
         "profiles",
@@ -29,6 +29,9 @@ def test_the_model_has_the_sixteen_data_tables_plus_tenants():
         "escalations",
         "customer_memory",
         "audit_logs",
+        "knowledge_documents",
+        "document_chunks",
+        "ingestion_jobs",
     }
 
 

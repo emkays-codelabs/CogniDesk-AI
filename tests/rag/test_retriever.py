@@ -38,7 +38,7 @@ CASES = [
 def index():
     emb = FakeEmbeddings()
     chunks = [c for a in load_article_files(KB) for c in chunk_article(a)]
-    docs = documents_from_chunks(chunks, emb)
+    docs = documents_from_chunks(chunks, emb, "t1")
     store = InMemoryVectorStore()
     return emb, store, docs
 
@@ -47,7 +47,7 @@ def index():
 async def retriever(index):
     emb, store, docs = index
     await store.add_documents(docs)
-    return HybridRetriever(store, emb, docs)
+    return HybridRetriever(store, emb, docs, tenant="t1")
 
 
 def _ids(result):
@@ -92,10 +92,10 @@ async def test_each_mode_finds_the_article(retriever, mode):
 async def test_modes_use_different_rankings(index):
     emb, store, docs = index
     await store.add_documents(docs)
-    r = HybridRetriever(store, emb, docs)
-    kw = await r._rank(["quota exceeded"], "keyword", None)
-    sem = await r._rank(["quota exceeded"], "semantic", None)
-    both = await r._rank(["quota exceeded"], "hybrid", None)
+    r = HybridRetriever(store, emb, docs, tenant="t1")
+    kw = await r._rank(["quota exceeded"], "keyword", {"tenant": "t1"})
+    sem = await r._rank(["quota exceeded"], "semantic", {"tenant": "t1"})
+    both = await r._rank(["quota exceeded"], "hybrid", {"tenant": "t1"})
     assert len(kw) == 1 and len(sem) == 1 and len(both) == 2
 
 
@@ -134,7 +134,7 @@ def test_rrf_math():
 async def test_title_overlap_rerank_lifts_matching_title(index):
     emb, store, docs = index
     await store.add_documents(docs)
-    r = HybridRetriever(store, emb, docs)
+    r = HybridRetriever(store, emb, docs, tenant="t1")
     result = await r.retrieve("payment disputes", top_k=3)
     assert result.evidence[0]["article_id"] == "payment-disputes"
     # Title overlap adds to the score, so a perfect title match exceeds the fused base of 1.0.
@@ -156,7 +156,7 @@ async def test_rewriter_hook_adds_a_subquery(index):
         seen.append(q)
         return ["authenticator app recovery"]
 
-    r = HybridRetriever(store, emb, docs, rewriter=rewriter)
+    r = HybridRetriever(store, emb, docs, tenant="t1", rewriter=rewriter)
     await r.retrieve("locked out", top_k=3)
     assert seen == ["locked out"]
 
@@ -165,7 +165,11 @@ async def test_chunk_filter_drops_chunks(index):
     emb, store, docs = index
     await store.add_documents(docs)
     r = HybridRetriever(
-        store, emb, docs, chunk_filter=lambda d: d.metadata["article_id"] != "storage-quota"
+        store,
+        emb,
+        docs,
+        tenant="t1",
+        chunk_filter=lambda d: d.metadata["article_id"] != "storage-quota",
     )
     result = await r.retrieve("storage quota exceeded uploads fail", top_k=10)
     assert "storage-quota" not in _ids(result)
@@ -178,8 +182,8 @@ async def test_llm_rerank_hook_reorders(index):
     async def reverse(query, hits):
         return list(reversed(hits))
 
-    plain = HybridRetriever(store, emb, docs)
-    hooked = HybridRetriever(store, emb, docs, llm_rerank=reverse)
+    plain = HybridRetriever(store, emb, docs, tenant="t1")
+    hooked = HybridRetriever(store, emb, docs, tenant="t1", llm_rerank=reverse)
     # A query with several genuinely related articles: the relevance cut-off no longer pads a
     # narrow query such as "MFA lockout recovery" up to three hits, so the reorder test needs one.
     query = "billing invoice charge plan refund seats"
@@ -193,7 +197,7 @@ async def test_cache_hit_skips_recompute_and_key_shape(index):
     emb, store, docs = index
     await store.add_documents(docs)
     redis = fakeredis.FakeAsyncRedis(server=fakeredis.FakeServer(), decode_responses=True)
-    r = HybridRetriever(store, emb, docs, cache=RedisRetrievalCache(redis))
+    r = HybridRetriever(store, emb, docs, tenant="t1", cache=RedisRetrievalCache(redis))
     first = await r.retrieve("MFA lockout", category="login_issue", top_k=3)
     assert r.search_calls >= 1
     calls = r.search_calls
@@ -201,7 +205,7 @@ async def test_cache_hit_skips_recompute_and_key_shape(index):
     assert r.search_calls == calls
     assert second.cached and not first.cached
     assert second.evidence == first.evidence
-    key = "rag:hybrid:login_issue:3:MFA lockout"
+    key = "rag:t1:hybrid:login_issue:3:MFA lockout"
     assert await redis.exists(key) == 1
     assert 0 < await redis.ttl(key) <= 300
 
@@ -217,3 +221,15 @@ async def test_sufficient_evidence_does_not_retry(retriever):
     result = await retriever.retrieve("payment disputes", top_k=3)
     assert result.sufficient and result.passes == 1
     assert retriever.search_calls == 1
+
+
+async def test_retrieval_is_tenant_scoped_and_the_cache_does_not_cross_tenants(index):
+    emb, store, docs = index
+    await store.add_documents(docs)
+    other = HybridRetriever(store, emb, docs, tenant="t2")
+    assert (await other.retrieve("MFA lockout", top_k=3)).evidence == []
+    with pytest.raises(ValueError):
+        HybridRetriever(store, emb, docs, tenant="")
+    from rag.retriever import cache_key
+
+    assert cache_key("t1", "hybrid", None, 3, "q") != cache_key("t2", "hybrid", None, 3, "q")

@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Delegate here to review a diff or a pull request for correctness and for breaches of the CloudDesk rules before it is committed or merged. Read-only.
+description: Delegate here to review a diff or a pull request for correctness and for breaches of the CogniDesk AI rules before it is committed or merged. Read-only.
 model: sonnet
 effort: high
 tools: Read, Grep, Glob, Bash, Agent

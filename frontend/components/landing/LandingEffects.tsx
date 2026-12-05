@@ -4,6 +4,16 @@ import { useEffect, useState } from "react";
 
 /** Reveal-on-scroll for the landing page. Without this script every section is simply visible. */
 export function LandingEffects() {
+  // A refresh starts at the hero: without this the browser reopens the old scroll position or the
+  // #section left in the address bar by an earlier click, which looks like the page jumped.
+  useEffect(() => {
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (nav?.type !== "reload") return;
+    window.history.scrollRestoration = "manual";
+    if (window.location.hash) window.history.replaceState(null, "", window.location.pathname);
+    window.scrollTo(0, 0);
+  }, []);
+
   useEffect(() => {
     const root = document.querySelector(".landing");
     if (!root || typeof IntersectionObserver === "undefined") return;

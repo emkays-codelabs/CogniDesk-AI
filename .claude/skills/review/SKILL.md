@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review the current working diff, a branch or a path for correctness and breaches of the CloudDesk rules. Read-only; returns a ranked findings list.
+description: Review the current working diff, a branch or a path for correctness and breaches of the CogniDesk AI rules. Read-only; returns a ranked findings list.
 context: fork
 agent: code-reviewer
 background: false

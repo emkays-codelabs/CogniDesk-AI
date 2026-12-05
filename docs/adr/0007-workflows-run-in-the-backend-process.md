@@ -6,7 +6,7 @@ Accepted. Differs from upstream ADR-08, which queues runs on Redis for separate 
 
 ## Context
 
-A separate worker needs a queue, a second deployable and its own failure modes. CloudDesk v1 is one machine,
+A separate worker needs a queue, a second deployable and its own failure modes. CogniDesk AI v1 is one machine,
 and `POST /tickets/{id}/run` only has to return quickly and let the screen poll.
 
 ## Decision

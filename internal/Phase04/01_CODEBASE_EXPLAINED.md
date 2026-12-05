@@ -1,6 +1,6 @@
 # Phase 4 explained: the support API
 
-> **What this document is.** A plain-language explanation of the code written in Phase 4 of CloudDesk, for explaining it to recruiters, hiring managers and interview boards. It describes only what exists in the repository today.
+> **What this document is.** A plain-language explanation of the code written in Phase 4 of CogniDesk AI, for explaining it to recruiters, hiring managers and interview boards. It describes only what exists in the repository today.
 >
 > **Status of this phase:** implemented and checked locally. All five tasks (P4-1 to P4-5) are merged (pull requests #36 to #40). In a run made for this document (2026-11-22) the whole suite passed (807 tests) and `ruff check .` reported no problems. Nothing is deployed. Phase 4 has **no artificial intelligence (AI) workflow, no approvals, no knowledge search, no frontend, no Docker and no real Redis, Postgres or Supabase run**. The routes `POST /tickets/{id}/run`, `/workflow` and `/events` are in the contract but are not built yet.
 >
@@ -12,7 +12,7 @@
 
 **The 30-second version, ready to say out loud:**
 
-"After Phase 3 CloudDesk knew who was calling but had nothing to show them. Phase 4 builds the working counter. A support agent can now create a ticket, list and search tickets, open one and see the whole story: the customer, their plan, their earlier tickets and every message. They can reply, ask the customer a question, escalate to a senior team or change a ticket's status. There is a dashboard with the counts, a read-only audit trail and a settings page that never shows a secret. Viewers can look but not touch. The AI that investigates tickets is not here yet; this phase builds the records that the AI will later read and write."
+"After Phase 3 CogniDesk AI knew who was calling but had nothing to show them. Phase 4 builds the working counter. A support agent can now create a ticket, list and search tickets, open one and see the whole story: the customer, their plan, their earlier tickets and every message. They can reply, ask the customer a question, escalate to a senior team or change a ticket's status. There is a dashboard with the counts, a read-only audit trail and a settings page that never shows a secret. Viewers can look but not touch. The AI that investigates tickets is not here yet; this phase builds the records that the AI will later read and write."
 
 **What the phase accomplished.**
 

@@ -7,10 +7,10 @@ overlap), optionally rerank through an injected `llm_rerank` hook, keep one hit 
 run a deterministic sufficiency check that may retrieve ONE more time against the terms it found
 missing, then stops. Modes `hybrid` (default), `semantic`, `keyword`; a category filter; `top_k`.
 Results are cached for 300 s through an injected cache object (`get(key)`, `set(key, value, ttl)`)
-under `rag:{mode}:{category}:{top_k}:{query}`. `chunk_filter` is the hook point where retrieved
-chunks are screened before they are ranked (P7-2). Must NOT: know about tickets, customers or
-workflows, import `app.*` or `agents/` (the Redis cache is passed in), call an LLM itself (hooks
-are injected), or know which vector store is live.
+under `rag:{tenant}:{mode}:{category}:{top_k}:{query}`. `chunk_filter` is the hook point where
+retrieved chunks are screened before they are ranked (P7-2). Must NOT: know about tickets,
+customers or workflows, import `app.*` or `agents/` (the Redis cache is passed in), call an LLM
+itself (hooks are injected), or know which vector store is live.
 """
 
 import inspect
@@ -122,8 +122,13 @@ def _slug(heading: str) -> str:
     return "-".join(_TOKEN.findall(heading.lower())) or "overview"
 
 
-def documents_from_chunks(chunks: list[Chunk], embeddings: Embeddings) -> list[Document]:
-    """Turn chunks into vector-store documents carrying the metadata the retriever reads."""
+def documents_from_chunks(
+    chunks: list[Chunk], embeddings: Embeddings, tenant: str
+) -> list[Document]:
+    """Turn chunks into vector-store documents carrying the metadata the retriever reads.
+
+    Every document is stamped with `tenant`; retrieval only ever sees documents of its own tenant.
+    """
     vectors = embeddings.embed_documents([c.text for c in chunks])
     return [
         Document(
@@ -137,6 +142,7 @@ def documents_from_chunks(chunks: list[Chunk], embeddings: Embeddings) -> list[D
                 "heading": c.heading,
                 "source": f"kb://{c.article_slug}#{_slug(c.heading)}",
                 "tags": list(c.tags),
+                "tenant": tenant,
             },
         )
         for c, v in zip(chunks, vectors, strict=True)
@@ -147,8 +153,8 @@ async def _maybe_await(value: Any) -> Any:
     return await value if inspect.isawaitable(value) else value
 
 
-def cache_key(mode: str, category: str | None, top_k: int, query: str) -> str:
-    return f"rag:{mode}:{category or ''}:{top_k}:{query}"
+def cache_key(tenant: str, mode: str, category: str | None, top_k: int, query: str) -> str:
+    return f"rag:{tenant}:{mode}:{category or ''}:{top_k}:{query}"
 
 
 _SENTENCE_END = re.compile(r"""[.!?]["')\]]?(?=\s|$)""")
@@ -185,7 +191,7 @@ def _evidence(doc: Document, score: float) -> dict[str, Any]:
         "snippet": snippet_of(body),
         "passage": body,
         "score": round(score, 4),
-        "url": f"/knowledge/{article}",
+        "url": doc.metadata.get("url") or f"/knowledge/{article}",
         "article_id": article,
     }
 
@@ -197,6 +203,7 @@ class HybridRetriever:
         embeddings: Embeddings,
         documents: list[Document],
         *,
+        tenant: str,
         cache: RetrievalCache | None = None,
         chunk_filter: ChunkFilter | None = None,
         rewriter: Rewriter | None = None,
@@ -204,6 +211,10 @@ class HybridRetriever:
     ) -> None:
         self._store = store
         self._embeddings = embeddings
+        if not tenant:
+            raise ValueError("retrieval needs a tenant")
+        self._tenant = tenant
+        documents = [d for d in documents if d.metadata.get("tenant") == tenant]
         self._docs = {d.id: d for d in documents}
         self._order = [d.id for d in documents]
         # Every word of every chunk of an article, for the relevance cut-off.
@@ -231,7 +242,7 @@ class HybridRetriever:
         strict_category: bool = True,
     ) -> RetrievalResult:
         """Evidence for `query`. `strict_category=False` makes the category a ranking hint only."""
-        key = cache_key(mode, category, top_k, query)
+        key = cache_key(self._tenant, mode, category, top_k, query)
         if self._cache is not None:
             raw = await self._cache.get(key)
             if raw:
@@ -245,7 +256,9 @@ class HybridRetriever:
                 )
 
         subqueries = await self._subqueries(query)
-        flt = {"category": category} if category and strict_category else None
+        flt: dict[str, Any] = {"tenant": self._tenant}
+        if category and strict_category:
+            flt["category"] = category
         rankings = await self._rank(subqueries, mode, flt)
         hits = await self._finish(query, rankings, category, top_k)
         sufficient, gaps = self._check(query, hits)

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   Activity,
@@ -45,9 +46,15 @@ import { ScrollToTop } from "@/components/ui/ScrollToTop";
 import "./landing.css";
 
 export const metadata = {
-  title: "CloudDesk — Resolve Beyond the Ticket",
+  title: "CogniDesk AI — Think Smarter. Resolve Faster.",
   description:
-    "CloudDesk — autonomous customer support and resolution platform, engineered by Saffronyx.",
+    "CogniDesk AI: AI-powered customer support and resolution intelligence. A product by Saffronyx.in.",
+  openGraph: {
+    title: "CogniDesk AI — Think Smarter. Resolve Faster.",
+    description: "Autonomous customer support and resolution intelligence. A product by Saffronyx.in.",
+    siteName: "CogniDesk AI",
+    images: [{ url: "/brand/logo.png", width: 2172, height: 724, alt: "CogniDesk AI logo" }],
+  },
 };
 
 const WORKFLOW: ReadonlyArray<readonly [string, string, string, LucideIcon]> = [
@@ -81,6 +88,19 @@ const TRUST: ReadonlyArray<readonly [LucideIcon, string, string]> = [
 ];
 
 type Cap = readonly [LucideIcon, string, string, "bars" | "lines" | "tiers" | "stack" | "lock" | "cloud"];
+const BENEFITS = [
+  [Search, "Evidence, not guesses", "Every proposed answer cites the knowledge-base passages behind it, and says so when the evidence is thin."],
+  [ShieldCheck, "Humans approve what matters", "Refunds, resets and anything that touches an account wait for a person. Nothing consequential runs on its own."],
+  [Radar, "Every step is traceable", "See each agent step, tool call and decision for a ticket, with timings, so a result can always be explained."],
+  [Brain, "Remembers each customer", "Past issues and preferences are recalled for the next ticket, and can be erased on request."],
+] as const;
+
+const MCP_POINTS = [
+  [Search, "Five read tools", "Customer, subscription, ticket history, knowledge search and service status. Nothing can be changed through MCP; refunds, escalations and resets stay inside the approved workflow."],
+  [KeyRound, "Token on every call", "An access token is checked again on each call, with a role per tool, a rate limit and bounded inputs."],
+  [Lock, "Tenant fixed by the server", "The operator sets the tenant; a client cannot ask for another one. Every call is written to the audit log with argument names, never values."],
+] as const;
+
 const CAPABILITIES: ReadonlyArray<Cap> = [
   [FileSearch, "Knowledge intelligence", "Heading-aware content ingestion, hybrid retrieval, reranking and source-grounded evidence.", "lines"],
   [KeyRound, "Permissioned actions", "Registry-controlled tools, risk policies, idempotency and verification for write operations.", "lock"],
@@ -99,16 +119,6 @@ const LAYERS: ReadonlyArray<readonly [LucideIcon, string, string, readonly strin
   [Database, "Data and memory", "What the platform knows and remembers", ["Tickets and customers", "Knowledge base", "Customer memory"], "#7c3aed"],
   [Layers, "Operations", "Running it reliably", ["Containerised delivery", "Structured logs", "Traceability"], "#64748b"],
 ];
-
-function Logo() {
-  return (
-    <span className="logo">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M5 17.5 12 4l7 13.5M8 13h8M7 17.5h10" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </span>
-  );
-}
 
 function CapArt({ kind }: { kind: Cap[3] }) {
   switch (kind) {
@@ -134,9 +144,8 @@ export default function LandingPage() {
       <ScrollToTop />
       <nav className="nav" aria-label="Site">
         <div className="wrap navin">
-          <a className="brand" href="#top">
-            <Logo />
-            CloudDesk
+          <a className="brand" href="#top" aria-label="CogniDesk AI, back to top">
+            <Image className="brand-img" src="/brand/logo-header.png" alt="CogniDesk AI" width={2040} height={496} sizes="300px" priority />
           </a>
           <div className="navlinks" id="landing-links">
             <a href="#top">Home</a>
@@ -147,7 +156,7 @@ export default function LandingPage() {
             <a href="#architecture">Architecture</a>
             <Link className="signin" href="/login">Sign in</Link>
             <a className="navcta" href="#contact">
-              Explore CloudDesk <ArrowUpRight size={14} style={{ verticalAlign: "-2px" }} aria-hidden="true" />
+              Explore CogniDesk <ArrowUpRight size={14} style={{ verticalAlign: "-2px" }} aria-hidden="true" />
             </a>
           </div>
           <MobileMenuButton />
@@ -165,10 +174,11 @@ export default function LandingPage() {
               <br />
               <span className="grad-text">the ticket.</span>
             </h1>
+            <p className="tagline">Think Smarter. Resolve Faster.</p>
             <p className="lead">
-              Meet the support platform that thinks through every issue. CloudDesk investigates,
-              retrieves evidence, diagnoses, recommends, and resolves, with humans in control of
-              consequential actions.
+              Meet CogniDesk AI, the support platform that thinks through every issue. CogniDesk AI
+              investigates, retrieves evidence, diagnoses, recommends and resolves, with humans in
+              control of consequential actions.
             </p>
             <div className="actions">
               <Link className="btn btn-primary" href="/login">
@@ -197,7 +207,7 @@ export default function LandingPage() {
             <div className="dash">
               <div className="dash-top">
                 <div className="dots" aria-hidden="true"><i /><i /><i /></div>
-                <div className="dash-title">CloudDesk · Resolution Intelligence</div>
+                <div className="dash-title">CogniDesk AI · Resolution Intelligence</div>
                 <span className="live">Workflow active</span>
               </div>
               <div className="dash-body">
@@ -261,6 +271,26 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <section className="section" id="benefits">
+          <div className="wrap">
+            <div className="section-head reveal">
+              <div className="kicker">Why teams choose CogniDesk AI</div>
+              <h2 className="title">
+                Faster answers, <span className="grad-text">firmer control.</span>
+              </h2>
+            </div>
+            <div className="benefits reveal">
+              {BENEFITS.map(([Icon, title, text]) => (
+                <article className="benefit" key={title}>
+                  <span className="cap-ico"><Icon size={20} aria-hidden="true" /></span>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section className="section alt" id="workflow">
           <div className="wrap">
             <div className="section-head reveal">
@@ -271,7 +301,7 @@ export default function LandingPage() {
                 <span className="grad-text">Every step accounted for.</span>
               </h2>
               <p>
-                CloudDesk coordinates a complete investigation and resolution lifecycle, rather than
+                CogniDesk AI coordinates a complete investigation and resolution lifecycle, rather than
                 treating support as a simple prompt-and-response interaction.
               </p>
             </div>
@@ -335,7 +365,7 @@ export default function LandingPage() {
                 Autonomy with <span className="grad-text">guardrails.</span>
               </h2>
               <p style={{ color: "var(--muted)", lineHeight: 1.75, fontSize: 17, margin: 0 }}>
-                CloudDesk makes useful progress while keeping sensitive decisions accountable.
+                CogniDesk AI makes useful progress while keeping sensitive decisions accountable.
                 Policy rules, not model confidence, define where automation stops.
               </p>
               <div className="trust-list">
@@ -410,6 +440,33 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <section className="section" id="integrations">
+          <div className="wrap">
+            <div className="section-head reveal">
+              <div className="kicker">Integrations</div>
+              <h2 className="title">
+                An optional, <span className="grad-text">read-only</span> MCP server.
+              </h2>
+              <p>
+                CogniDesk AI can expose five lookup tools to an outside assistant such as Claude Desktop
+                through the Model Context Protocol (MCP). It is a separate process, the platform runs
+                without it, and it is tested offline and over a local process, not yet deployed.
+              </p>
+            </div>
+            <div className="caps reveal">
+              {MCP_POINTS.map(([Icon, title, text]) => (
+                <article className="cap" key={title}>
+                  <div className="cap-top">
+                    <span className="cap-ico"><Icon size={20} aria-hidden="true" /></span>
+                    <h3>{title}</h3>
+                  </div>
+                  <p>{text}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section className="section alt" id="architecture">
           <div className="wrap">
             <div className="section-head reveal">
@@ -438,7 +495,7 @@ export default function LandingPage() {
                 </div>
               ))}
               <div className="arch-note">
-                A high-level view of how CloudDesk is organised, from the console to the data it relies on
+                A high-level view of how CogniDesk AI is organised, from the console to the data it relies on
               </div>
             </div>
           </div>
@@ -454,11 +511,11 @@ export default function LandingPage() {
                 resolution intelligence.
               </h2>
               <p>
-                See how CloudDesk combines specialist AI agents, grounded knowledge and human
+                See how CogniDesk AI combines specialist AI agents, grounded knowledge and human
                 approval into a complete resolution workflow.
               </p>
-              <a className="btn" href="mailto:hello@saffronyx.in?subject=CloudDesk%20Platform%20Enquiry">
-                Connect with Saffronyx <ArrowUpRight size={18} aria-hidden="true" />
+              <a className="btn" href="mailto:hello@saffronyx.in?subject=CogniDesk%20AI%20Platform%20Enquiry">
+                Connect with Saffronyx.in <ArrowUpRight size={18} aria-hidden="true" />
               </a>
             </div>
           </div>
@@ -469,17 +526,16 @@ export default function LandingPage() {
         <div className="wrap">
           <div className="footgrid">
             <div className="footbrand">
-              <a className="brand" href="#top">
-                <Logo />
-                CloudDesk
+              <a className="brand" href="#top" aria-label="CogniDesk AI, back to top">
+                <Image className="brand-img" src="/brand/logo-header.png" alt="CogniDesk AI. A product by Saffronyx.in." width={2040} height={496} sizes="300px" />
               </a>
               <p>
                 Autonomous customer support and resolution intelligence. Understand the issue.
                 Investigate the evidence. Resolve with confidence.
               </p>
               <div className="socials">
-                <a href="https://saffronyx.in" target="_blank" rel="noopener noreferrer" aria-label="Saffronyx website"><Globe size={17} /></a>
-                <a href="mailto:hello@saffronyx.in" aria-label="Email Saffronyx"><Mail size={17} /></a>
+                <a href="https://saffronyx.in" target="_blank" rel="noopener noreferrer" aria-label="Saffronyx.in website"><Globe size={17} /></a>
+                <a href="mailto:hello@saffronyx.in" aria-label="Email Saffronyx.in"><Mail size={17} /></a>
                 <a href="#platform" aria-label="Platform overview"><MessageSquareText size={17} /></a>
               </div>
             </div>
@@ -506,7 +562,7 @@ export default function LandingPage() {
             </div>
           </div>
           <div className="copyright">
-            <span>© 2026 CloudDesk. All rights reserved.</span>
+            <span>© 2026 Saffronyx.in. All rights reserved. CogniDesk AI is a product by Saffronyx.in.</span>
             <span className="credit">
               Designed &amp; engineered by <strong>Saffronyx AI Engineering Studio</strong> ·
               Designing Intelligent Systems That Last.

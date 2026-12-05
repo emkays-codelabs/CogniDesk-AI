@@ -209,7 +209,7 @@ def _fake_values(name: str, text: str) -> dict[str, Any]:
         return {
             "summary": f"Resolve: {sentence}",
             "customer_response": (
-                "Thanks for contacting CloudDesk. We have reviewed your request and are working "
+                "Thanks for contacting CogniDesk AI. We have reviewed your request and are working "
                 "through the documented steps. We will confirm once it is resolved."
             ),
             "internal_notes": f"Fake provider plan for a {category} ticket.",
