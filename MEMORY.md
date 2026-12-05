@@ -1,6 +1,6 @@
 # MEMORY.md — CogniDesk AI
 
-_Last updated: 2026-12-05 23:08 +0530_
+_Last updated: 2026-12-05 23:12 +0530_
 
 Durable facts for this repository: what is really done, what has been decided, and what is still open. `CLAUDE.md` wins if this file drifts. Update it in place when a decision or the status changes. Do not store secrets, customer payloads, or raw ticket bodies here.
 
@@ -12,7 +12,7 @@ Durable facts for this repository: what is really done, what has been decided, a
 - Planning files: `CLAUDE.md` (specification, wins any disagreement), `PLAN.md` (requirements and phase exit criteria), `TASKS.md` (tasks and order), and this file (status and decisions).
 - One phase numbering: the 14 phases in `TASKS.md`. `PLAN_PHASE.md` was merged into `PLAN.md` and removed on 2026-10-31.
 - The project runs as a service with uvicorn (`[tool.uv] package = false`); there is no installable package and no command-line interface (CLI) entry point.
-- Git flow: `feature/<name>` → `development` → `testing` → `main`, by pull request, with no direct pushes (`docs/07_GIT_WORKFLOW.md`).
+- Git flow (changed 2026-12-05 by the owner): one branch, `main`. Commit and push straight to it; no `development`, `testing` or promotion. The earlier feature-branch flow in `docs/07_GIT_WORKFLOW.md` is superseded.
 - Nothing is pushed to GitHub, and no pull request is opened or closed, until the owner says so (2026-10-31).
 - Updating `TASKS.md` is part of finishing every task (owner's rule, 2026-10-31): the task's pull request sets its row to Completed ✅ and updates the Progress summary, and adds a line to the Honest status below.
 

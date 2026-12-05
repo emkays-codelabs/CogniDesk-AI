@@ -10,7 +10,7 @@ description: >-
 
 # CogniDesk AI support platform
 
-_Last updated: 2026-12-05 23:08 +0530_
+_Last updated: 2026-12-05 23:12 +0530_
 
 ## The files, and which one to trust
 
@@ -168,4 +168,4 @@ with `;`, and set `PYTHONIOENCODING=utf-8`.
   and P2-1 onward **does** build it.)
 - Reading, printing or committing `.env`, or putting a real key or MCP token in any committed file.
 - Pushing to GitHub, or opening, closing, or merging a pull request, without the owner saying so.
-  Commit locally by default. Never push directly to `development`, `testing`, or `main`.
+  Commit locally by default. The owner has set a single branch, `main`: when the owner asks to push, push to `main`.

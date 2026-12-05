@@ -1,6 +1,6 @@
 # CLAUDE.md – CogniDesk AI, Project 1: Autonomous Customer Support & Resolution Platform
 
-_Last updated: 2026-12-05 23:08 +0530_
+_Last updated: 2026-12-05 23:12 +0530_
 
 This file is the single source of truth for building "Autonomous Customer Support & Resolution Platform". Read it before writing any code. When this file and a phase plan disagree, this file wins; update it first, then the code. The upstream product and architecture documents it is derived from are in `docs/` (§1.1).
 
@@ -603,8 +603,7 @@ belongs to the commit that caused it. The upstream author's documents are never 
 their own version date. Git remains the real record (`git log -1 --format=%cI -- <file>`); the line
 is for reading a file outside a clone. Commit with `--no-verify` to skip it once.
 
-Git and GitHub flow is in [`docs/07_GIT_WORKFLOW.md`](docs/07_GIT_WORKFLOW.md). Feature branches open against `development`,
-then `development` promotes to `testing`, then `main`. Remote:
+Git and GitHub flow is in [`docs/07_GIT_WORKFLOW.md`](docs/07_GIT_WORKFLOW.md). There is one branch, `main` (owner decision, 2026-12-05): commit and push to it; no `development` or `testing`. Remote:
 `https://github.com/emkays-codelabs/CogniDesk-AI.git` (the renamed repository, emptied on 2026-12-05; this clone's `origin` still names the old address until it is switched).
 
 ---

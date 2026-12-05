@@ -1,6 +1,6 @@
 # CogniDesk AI
 
-_Last updated: 2026-12-05 23:08 +0530_
+_Last updated: 2026-12-05 23:12 +0530_
 
 > **Intelligent Resolution. Human-Controlled Decisions.**
 >
@@ -325,9 +325,8 @@ settings in `.claude/settings.local.json`. Git ignores both.
 ### 6.3 Branches and pull requests
 
 One task is one branch and one pull request. Name the branch as in `TASKS.md`: `feature/<name>` for product work,
-`docs/<name>` for documents and `chore/<name>` for tooling. Branch from `development` and open the pull request
-against `development`. `testing` and `main` are promotion branches, and nothing has been promoted yet. Each pull
-request also updates `TASKS.md`. The full flow is in [`docs/07_GIT_WORKFLOW.md`](docs/07_GIT_WORKFLOW.md).
+`docs/<name>` for documents and `chore/<name>` for tooling. The repository has a single branch, `main` (owner decision, 2026-12-05): commit and push to it, with no `development` or `testing` branch. Each change
+also updates `TASKS.md`. The full flow is in [`docs/07_GIT_WORKFLOW.md`](docs/07_GIT_WORKFLOW.md).
 
 [↑ Back to top](#cognidesk-ai)
 

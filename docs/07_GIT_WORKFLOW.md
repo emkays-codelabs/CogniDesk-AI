@@ -1,6 +1,6 @@
 # CogniDesk AI: Git & GitHub Workflow Guide
 
-_Last updated: 2026-12-05 23:08 +0530_
+_Last updated: 2026-12-05 23:12 +0530_
 
 CogniDesk AI — AI-Powered Customer Support & Ticket Investigation Platform
 
@@ -8,13 +8,15 @@ CogniDesk AI — AI-Powered Customer Support & Ticket Investigation Platform
 
 |  |  |
 |---|---|
+> **Branch policy (owner decision, 2026-12-05): one branch, `main`.** The repository has only `main`. Commit and push to `main`; there is no `development` or `testing` branch and no promotion step. Where the rest of this guide describes `development`, `testing` or feature branches, read it as superseded by this note (the pull-request and tracker rules still apply if you choose to use short-lived branches).
+
 | Audience | Contributors: backend, frontend, retrieval-augmented generation (RAG), infrastructure, and quality assurance (QA) |
 | Repository | https://github.com/emkays-codelabs/CogniDesk-AI.git |
 | GitHub account | emkays-codelabs |
-| Default integration branch | development |
-| Long-lived branches | development, testing, main |
+| Default integration branch | main |
+| Long-lived branches | main (the only branch) |
 | Task tracker | TASKS.md — one branch per sub-task: feature/\<name\>, docs/\<name\> or chore/\<name\> |
-| Remote status | `main`, `development`, and `testing` exist on GitHub. Pushes wait for the owner's go-ahead (see MEMORY.md). |
+| Remote status | Only `main` exists on GitHub. Pushes wait for the owner's go-ahead (see MEMORY.md). |
 
 This guide is how code moves for CogniDesk AI. Feature work branches from development and merges back through a pull request. testing and main are promotion branches for staging and production. Follow it so main stays releasable and every sub-task in TASKS.md has one reviewable branch.
 

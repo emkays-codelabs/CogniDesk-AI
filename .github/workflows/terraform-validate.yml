@@ -4,7 +4,7 @@ on:
   pull_request:
     paths: [deployment/**]
   push:
-    branches: [development, testing, main]
+    branches: [main]
     paths: [deployment/**]
 
 jobs:
