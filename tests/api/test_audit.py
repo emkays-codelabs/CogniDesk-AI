@@ -35,7 +35,7 @@ def test_non_get_request_writes_a_row_with_actor_and_request_id(client, agent_he
     rows = [r for r in _rows() if r.request_id == "req-123"]
     assert len(rows) == 1
     row = rows[0]
-    assert row.actor == "sam.agent@clouddesk.demo"
+    assert row.actor == "sam.agent@cognidesk.demo"
     assert row.actor_type == "user"
     assert row.action == "POST /api/v1/tickets/abc/reply"
     assert (row.resource_type, row.resource_id) == ("tickets", "abc")

@@ -47,7 +47,7 @@ class TestSettings:
         assert settings.vector_store == "memory"
         assert settings.approval_required_for_refunds is True
         assert settings.max_refund_without_approval == 0
-        assert settings.qdrant_collection == "clouddesk_knowledge"
+        assert settings.qdrant_collection == "cognidesk_knowledge"
         assert settings.rate_limit_per_minute == 120
 
     def test_get_settings_is_cached_until_cleared(self, monkeypatch: pytest.MonkeyPatch):
@@ -90,7 +90,7 @@ class TestRedaction:
         monkeypatch.setenv("LLM_API_KEY", "sk-super-secret")
         monkeypatch.setenv("JWT_SECRET", "jwt-super-secret")
         monkeypatch.setenv(
-            "DATABASE_URL", "postgresql+asyncpg://app:hunter2@db.example.com/clouddesk"
+            "DATABASE_URL", "postgresql+asyncpg://app:hunter2@db.example.com/cognidesk"
         )
 
         dumped = json.dumps(get_settings().model_dump())
@@ -105,7 +105,7 @@ class TestRedaction:
     ):
         monkeypatch.setenv("LLM_API_KEY", "sk-super-secret")
         monkeypatch.setenv(
-            "DATABASE_URL", "postgresql+asyncpg://app:hunter2@db.example.com/clouddesk"
+            "DATABASE_URL", "postgresql+asyncpg://app:hunter2@db.example.com/cognidesk"
         )
 
         settings = get_settings()
@@ -322,11 +322,11 @@ class TestSetupLogging:
         setup_logging()
 
         with log_context(request_id="req-7", workflow_id="wf-3"):
-            logging.getLogger("clouddesk.test").info("hello from a request")
+            logging.getLogger("cognidesk.test").info("hello from a request")
 
         line = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
         assert line["message"] == "hello from a request"
-        assert line["logger"] == "clouddesk.test"
+        assert line["logger"] == "cognidesk.test"
         assert line["request_id"] == "req-7"
         assert line["workflow_id"] == "wf-3"
 
@@ -348,8 +348,8 @@ class TestSetupLogging:
     def test_applies_the_requested_level(self, capsys: pytest.CaptureFixture[str]):
         setup_logging("WARNING")
 
-        logging.getLogger("clouddesk.test").info("quiet")
-        logging.getLogger("clouddesk.test").warning("loud")
+        logging.getLogger("cognidesk.test").info("quiet")
+        logging.getLogger("cognidesk.test").warning("loud")
 
         out = capsys.readouterr().out
         assert "loud" in out

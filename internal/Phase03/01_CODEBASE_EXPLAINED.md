@@ -86,7 +86,7 @@ Technical terms. **JWT** (JSON Web Token): a small text that carries claims (who
 
 Example: Sam, an agent, signs in and then asks who they are.
 
-1. `POST /api/v1/auth/demo-login` with `{"email": "sam.agent@clouddesk.demo"}`.
+1. `POST /api/v1/auth/demo-login` with `{"email": "sam.agent@cognidesk.demo"}`.
 2. RequestId gives it a tracking number. RateLimit increments this client's counter for the current minute; it is under 120, so the request continues.
 3. The route checks `DEMO_MODE`, asks `auth_service`, which finds Sam's profile and signs a token (subject = profile id, role, email, expiry in 8 hours).
 4. The response holds `access_token`, `token_type` and `user`, never the secret.

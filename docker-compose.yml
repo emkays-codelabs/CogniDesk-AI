@@ -8,7 +8,7 @@
 # They are compose-only variables: Settings does not read them. The frontend image inlines the API
 # port at build time, so rebuild it after changing BACKEND_PORT.
 # Secrets come from the environment or an optional .env (git-ignored); nothing secret is written here.
-name: clouddesk
+name: cognidesk
 
 # The backend and the worker run the same code with the same settings.
 x-backend-environment: &backend-environment
@@ -16,7 +16,7 @@ x-backend-environment: &backend-environment
   ENVIRONMENT: development
   CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-3000}
   JWT_SECRET: ${JWT_SECRET:-change-me-demo-only}
-  DATABASE_URL: postgresql+asyncpg://clouddesk:${POSTGRES_PASSWORD:-clouddesk-local}@postgres:5432/clouddesk
+  DATABASE_URL: postgresql+asyncpg://cognidesk:${POSTGRES_PASSWORD:-cognidesk-local}@postgres:5432/cognidesk
   CHECKPOINT_DB_PATH: /app/data/checkpoints.db
   DOCUMENT_STORAGE_PATH: /app/data/documents # uploaded originals, on the shared backend-data volume
   REDIS_URL: redis://redis:6379/0
@@ -48,14 +48,14 @@ services:
   postgres:
     image: postgres:16-alpine # pin by digest before production
     environment:
-      POSTGRES_DB: clouddesk
-      POSTGRES_USER: clouddesk
+      POSTGRES_DB: cognidesk
+      POSTGRES_USER: cognidesk
       # A local-only default; set POSTGRES_PASSWORD in .env for anything shared.
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clouddesk-local}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cognidesk-local}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U clouddesk -d clouddesk"]
+      test: ["CMD-SHELL", "pg_isready -U cognidesk -d cognidesk"]
       interval: 10s
       timeout: 3s
       retries: 5
@@ -137,6 +137,10 @@ services:
       redis:
         condition: service_healthy
       qdrant:
+        condition: service_healthy
+      backend:
+        # The backend creates the tables and seeds first; two processes doing it
+        # at once on an empty database collide and skip the seed.
         condition: service_healthy
     healthcheck:
       # The worker has no port. It is healthy while its process is alive and Redis answers.

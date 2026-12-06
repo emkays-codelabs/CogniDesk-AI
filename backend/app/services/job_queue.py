@@ -19,7 +19,7 @@ from app.core.redis import get_redis
 
 logger = logging.getLogger(__name__)
 
-QUEUE_KEY = "clouddesk:jobs"
+QUEUE_KEY = "cognidesk:jobs"
 
 
 def queue_mode() -> bool:

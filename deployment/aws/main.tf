@@ -13,8 +13,8 @@ provider "aws" {
 }
 
 locals {
-  name = "clouddesk-${var.environment}"
-  tags = { project = "clouddesk", environment = var.environment }
+  name = "cognidesk-${var.environment}"
+  tags = { project = "cognidesk", environment = var.environment }
 }
 
 data "aws_availability_zones" "available" {}
@@ -107,7 +107,7 @@ resource "aws_secretsmanager_secret_version" "jwt_secret" {
 
 # ---- monitoring ----
 resource "aws_cloudwatch_log_group" "app" {
-  name              = "/clouddesk/${var.environment}"
+  name              = "/cognidesk/${var.environment}"
   retention_in_days = var.environment == "prod" ? 90 : 14
   tags              = local.tags
 }

@@ -97,7 +97,7 @@ Example: Sam, an agent, creates a ticket and then escalates it.
 3. The router checks the token (401 if missing or bad) and the role (403 for a viewer), and validates the body against `TicketCreate` (422 if wrong, for example an unknown field or an empty subject).
 4. `ticket_service.create_ticket` looks the customer up (404 `Customer not found` if unknown), asks the repository for the next ticket number (one past the highest `CD-` number, 1001 for an empty database), inserts the ticket with status `new`, inserts the customer's first message, and commits once. It never starts a workflow.
 5. The response is **201** with the `Ticket`. Audit then writes a row: action `POST /api/v1/tickets`, resource `tickets`.
-6. `POST /api/v1/tickets/{id}/escalate` with `{"reason": "...", "priority": "urgent"}`. The service writes an `escalations` row (created by `human`, team `Tier 2 support`), sets the ticket to `escalated` with `escalation_required` true, adds an internal system message "Status changed from new to escalated by sam.agent@clouddesk.demo.", commits, and returns **201** with the `Escalation`.
+6. `POST /api/v1/tickets/{id}/escalate` with `{"reason": "...", "priority": "urgent"}`. The service writes an `escalations` row (created by `human`, team `Tier 2 support`), sets the ticket to `escalated` with `escalation_required` true, adds an internal system message "Status changed from new to escalated by sam.agent@cognidesk.demo.", commits, and returns **201** with the `Escalation`.
 7. `GET /api/v1/tickets/{id}` now shows the escalation, the new message and the status.
 
 ```mermaid

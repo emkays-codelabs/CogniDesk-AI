@@ -32,7 +32,7 @@ def test_reply_is_stored_as_an_agent_message(client, agent_headers):
     assert r.status_code == 201
     msg = r.json()
     assert msg["role"] == "agent" and msg["body"] == "Fixed." and msg["internal"] is False
-    assert msg["author_name"] == "sam.agent@clouddesk.demo"
+    assert msg["author_name"] == "sam.agent@cognidesk.demo"
     assert _detail(client, agent_headers, t["id"])["messages"][-1]["id"] == msg["id"]
 
 
@@ -122,7 +122,7 @@ def test_patch_status_records_transition_and_resolved_at(client, agent_headers):
     r = client.patch(url, headers=agent_headers, json={"status": "resolved"})
     assert r.json()["status"] == "resolved" and r.json()["resolved_at"] is not None
     last = _detail(client, agent_headers, t["id"])["messages"][-1]
-    assert last["role"] == "system" and "to resolved by sam.agent@clouddesk.demo" in last["body"]
+    assert last["role"] == "system" and "to resolved by sam.agent@cognidesk.demo" in last["body"]
     reopened = client.patch(url, headers=agent_headers, json={"status": "in_progress"})
     assert reopened.json()["resolved_at"] is None
 

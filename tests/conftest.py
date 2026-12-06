@@ -17,7 +17,7 @@ import pytest
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
 
-_DATA_DIR = Path(tempfile.mkdtemp(prefix="clouddesk-tests-"))
+_DATA_DIR = Path(tempfile.mkdtemp(prefix="cognidesk-tests-"))
 
 OFFLINE_ENV = {
     "DEMO_MODE": "true",
@@ -136,14 +136,14 @@ def _headers_for(role: str, email: str) -> dict[str, str]:
 
 @pytest.fixture
 def agent_headers() -> dict[str, str]:
-    return _headers_for("agent", "sam.agent@clouddesk.demo")
+    return _headers_for("agent", "sam.agent@cognidesk.demo")
 
 
 @pytest.fixture
 def admin_headers() -> dict[str, str]:
-    return _headers_for("admin", "admin@clouddesk.demo")
+    return _headers_for("admin", "admin@cognidesk.demo")
 
 
 @pytest.fixture
 def viewer_headers() -> dict[str, str]:
-    return _headers_for("viewer", "vic.viewer@clouddesk.demo")
+    return _headers_for("viewer", "vic.viewer@cognidesk.demo")

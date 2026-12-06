@@ -15,8 +15,8 @@ COMPOSE = yaml.safe_load(TEXT)
 SERVICES = COMPOSE["services"]
 
 
-def test_the_project_is_named_clouddesk():
-    assert COMPOSE["name"] == "clouddesk"
+def test_the_project_is_named_cognidesk():
+    assert COMPOSE["name"] == "cognidesk"
 
 
 def test_the_six_services_exist():
@@ -34,7 +34,7 @@ def test_every_service_restarts_and_has_a_healthcheck(name):
     [
         ("frontend", {"backend"}),
         ("backend", {"postgres", "redis", "qdrant"}),
-        ("worker", {"postgres", "redis", "qdrant"}),
+        ("worker", {"postgres", "redis", "qdrant", "backend"}),
     ],
 )
 def test_dependencies_wait_for_healthy(service, needs):
@@ -97,18 +97,18 @@ def test_the_backend_runs_on_the_real_services_in_docker():
     assert env["USE_FAKE_REDIS"] == "false"
     assert env["REDIS_URL"] == "redis://redis:6379/0"
     assert env["CORS_ORIGINS"] == "http://localhost:${FRONTEND_PORT:-3000}"
-    assert env["DATABASE_URL"].startswith("postgresql+asyncpg://clouddesk:")
-    assert env["DATABASE_URL"].endswith("@postgres:5432/clouddesk")
+    assert env["DATABASE_URL"].startswith("postgresql+asyncpg://cognidesk:")
+    assert env["DATABASE_URL"].endswith("@postgres:5432/cognidesk")
     assert env["CHECKPOINT_DB_PATH"].startswith("/app/data/")
 
 
 def test_the_database_password_is_substituted_with_a_local_only_default():
     env = SERVICES["postgres"]["environment"]
 
-    assert env["POSTGRES_PASSWORD"] == "${POSTGRES_PASSWORD:-clouddesk-local}"
-    assert env["POSTGRES_DB"] == "clouddesk"
+    assert env["POSTGRES_PASSWORD"] == "${POSTGRES_PASSWORD:-cognidesk-local}"
+    assert env["POSTGRES_DB"] == "cognidesk"
     assert (
-        "${POSTGRES_PASSWORD:-clouddesk-local}"
+        "${POSTGRES_PASSWORD:-cognidesk-local}"
         in SERVICES["backend"]["environment"]["DATABASE_URL"]
     )
 

@@ -92,7 +92,7 @@ class TestStampedList:
     def test_the_project_documents_are_listed(self):
         assert "CLAUDE.md" in STAMPED
         assert "TASKS.md" in STAMPED
-        assert ".claude/skills/clouddesk-support/SKILL.md" in STAMPED
+        assert ".claude/skills/cognidesk-support/SKILL.md" in STAMPED
 
     def test_the_upstream_authors_documents_are_never_stamped(self):
         # They carry their own version date; overwriting it would misreport the author.

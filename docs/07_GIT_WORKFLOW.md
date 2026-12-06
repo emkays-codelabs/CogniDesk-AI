@@ -1,6 +1,6 @@
 # CogniDesk AI: Git & GitHub Workflow Guide
 
-_Last updated: 2026-12-05 23:12 +0530_
+_Last updated: 2026-12-06 18:24 +0530_
 
 CogniDesk AI — AI-Powered Customer Support & Ticket Investigation Platform
 
@@ -95,7 +95,7 @@ Read these before the first feature branch. CLAUDE.md wins if another file disag
 | PLAN.md | Requirement catalog F1–F14 and N1–N8, and each phase's exit criteria and demo checkpoint. |
 | MEMORY.md | Honest status, locked decisions, and open questions. Update it when the status changes. |
 | docs/design/05_ARCHITECTURE.md | Component and infrastructure diagrams. |
-| .claude/skills/clouddesk-support/SKILL.md | How to implement a change in this repo. |
+| .claude/skills/cognidesk-support/SKILL.md | How to implement a change in this repo. |
 | docs/design/06\_API\_CONTRACT.md | Route and payload shapes. Keep it aligned with schemas and frontend/lib/types.ts when a route changes. |
 
 # 3. First-time setup
@@ -122,7 +122,7 @@ git config --global user.email "you@example.com"
 From the project directory, in PowerShell. Skip git init if the folder is already a repository.
 
 ```
-cd <path to your clouddesk folder>
+cd <path to your cognidesk folder>
 git init
 git checkout -b main
 git add CLAUDE.md PLAN.md TASKS.md MEMORY.md docs .claude
@@ -155,7 +155,7 @@ git remote add origin git@github.com:emkays-codelabs/CogniDesk-AI.git
 
 ```
 git clone https://github.com/emkays-codelabs/CogniDesk-AI.git
-cd clouddesk
+cd cognidesk
 git fetch origin
 git checkout development
 git pull origin development

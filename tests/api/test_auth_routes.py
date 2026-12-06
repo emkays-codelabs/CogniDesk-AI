@@ -8,9 +8,9 @@ from app.core.config import get_settings
 LOGIN = "/api/v1/auth/demo-login"
 ME = "/api/v1/auth/me"
 USERS = [
-    ("admin@clouddesk.demo", "admin"),
-    ("sam.agent@clouddesk.demo", "agent"),
-    ("vic.viewer@clouddesk.demo", "viewer"),
+    ("admin@cognidesk.demo", "admin"),
+    ("sam.agent@cognidesk.demo", "agent"),
+    ("vic.viewer@cognidesk.demo", "viewer"),
 ]
 
 pytestmark = pytest.mark.filterwarnings("ignore:The HMAC key:UserWarning")
@@ -40,13 +40,13 @@ def test_demo_login_by_role_alone_picks_that_roles_user(client, email, role):
 
 
 def test_me_returns_the_user_behind_the_token(client):
-    token = client.post(LOGIN, json={"email": "sam.agent@clouddesk.demo"}).json()["access_token"]
+    token = client.post(LOGIN, json={"email": "sam.agent@cognidesk.demo"}).json()["access_token"]
 
     response = client.get(ME, headers={"Authorization": f"Bearer {token}"})
 
     assert response.status_code == 200
     body = response.json()
-    assert body["email"] == "sam.agent@clouddesk.demo" and body["role"] == "agent"
+    assert body["email"] == "sam.agent@cognidesk.demo" and body["role"] == "agent"
     assert body["full_name"]
 
 
@@ -63,7 +63,7 @@ def test_unknown_email_is_401(client):
 
 
 def test_email_and_role_that_disagree_are_401(client):
-    response = client.post(LOGIN, json={"email": "vic.viewer@clouddesk.demo", "role": "admin"})
+    response = client.post(LOGIN, json={"email": "vic.viewer@cognidesk.demo", "role": "admin"})
     assert response.status_code == 401
 
 
@@ -79,7 +79,7 @@ def test_demo_login_is_404_when_demo_mode_is_off(client, monkeypatch):
     monkeypatch.setenv("DEMO_MODE", "false")
     get_settings.cache_clear()
 
-    response = client.post(LOGIN, json={"email": "admin@clouddesk.demo"})
+    response = client.post(LOGIN, json={"email": "admin@cognidesk.demo"})
 
     assert response.status_code == 404
 

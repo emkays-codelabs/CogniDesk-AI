@@ -1,19 +1,19 @@
 [
   {
     "key": "admin",
-    "email": "admin@clouddesk.demo",
+    "email": "admin@cognidesk.demo",
     "full_name": "Ada Admin",
     "role": "admin"
   },
   {
     "key": "sam-agent",
-    "email": "sam.agent@clouddesk.demo",
+    "email": "sam.agent@cognidesk.demo",
     "full_name": "Sam Agent",
     "role": "agent"
   },
   {
     "key": "vic-viewer",
-    "email": "vic.viewer@clouddesk.demo",
+    "email": "vic.viewer@cognidesk.demo",
     "full_name": "Vic Viewer",
     "role": "viewer"
   }

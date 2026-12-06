@@ -21,9 +21,9 @@ def _fresh(fresh_db):
 
 
 def _demo():
-    spec = importlib.util.spec_from_file_location("clouddesk_demo", SCRIPT)
+    spec = importlib.util.spec_from_file_location("cognidesk_demo", SCRIPT)
     module = importlib.util.module_from_spec(spec)
-    sys.modules["clouddesk_demo"] = module
+    sys.modules["cognidesk_demo"] = module
     spec.loader.exec_module(module)
     return module
 

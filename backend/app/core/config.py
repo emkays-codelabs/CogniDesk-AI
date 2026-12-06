@@ -62,7 +62,7 @@ class Settings(BaseSettings):
     vector_store: Literal["memory", "qdrant"] = "memory"
     qdrant_url: str = ""
     qdrant_api_key: SecretStr = SecretStr("")
-    qdrant_collection: str = "clouddesk_knowledge"
+    qdrant_collection: str = "cognidesk_knowledge"
 
     # Policy and limits
     approval_required_for_refunds: bool = True
@@ -81,7 +81,7 @@ class Settings(BaseSettings):
     # Observability
     langchain_tracing_v2: bool = False
     langchain_api_key: SecretStr = SecretStr("")
-    langchain_project: str = "clouddesk-support"
+    langchain_project: str = "cognidesk-support"
 
     @property
     def effective_jwt_secret(self) -> str:

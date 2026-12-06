@@ -191,7 +191,7 @@ class TestRequestId:
 
         @app.get("/log-me")
         async def log_me() -> dict[str, str]:
-            logging.getLogger("clouddesk.test").info("inside the request")
+            logging.getLogger("cognidesk.test").info("inside the request")
             return {"ok": "yes"}
 
         with TestClient(app) as client:

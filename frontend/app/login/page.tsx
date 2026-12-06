@@ -8,9 +8,9 @@ import { Card } from "@/components/ui/Card";
 import { useAuth } from "@/lib/auth";
 
 const DEMO_USERS = [
-  { email: "sam.agent@clouddesk.demo", label: "Sam (agent)", note: "runs, approves, replies" },
-  { email: "admin@clouddesk.demo", label: "Admin", note: "everything, plus reindex" },
-  { email: "vic.viewer@clouddesk.demo", label: "Vic (viewer)", note: "read only" },
+  { email: "sam.agent@cognidesk.demo", label: "Sam (agent)", note: "runs, approves, replies" },
+  { email: "admin@cognidesk.demo", label: "Admin", note: "everything, plus reindex" },
+  { email: "vic.viewer@cognidesk.demo", label: "Vic (viewer)", note: "read only" },
 ];
 
 function LoginForm() {

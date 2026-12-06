@@ -44,7 +44,7 @@ def test_viewer_can_read_and_rows_match_the_contract(
     assert set(body) == {"items", "total"}
     assert body["total"] == 3
     assert set(body["items"][0]) == ROW_KEYS
-    assert body["items"][0]["actor"] == "admin@clouddesk.demo"  # newest first
+    assert body["items"][0]["actor"] == "admin@cognidesk.demo"  # newest first
     assert body["items"][0]["details"]["status_code"] == 404
 
 
@@ -52,7 +52,7 @@ def test_filters_by_actor_and_action_and_pages(
     client, viewer_headers, agent_headers, admin_headers
 ):
     _make_rows(client, agent_headers, admin_headers)
-    sam = "sam.agent@clouddesk.demo"
+    sam = "sam.agent@cognidesk.demo"
 
     by_actor = client.get(AUDIT, headers=viewer_headers, params={"actor": sam})
     assert by_actor.json()["total"] == 2
@@ -63,7 +63,7 @@ def test_filters_by_actor_and_action_and_pages(
     both = client.get(
         AUDIT,
         headers=viewer_headers,
-        params={"actor": "admin@clouddesk.demo", "action": ESCALATE},
+        params={"actor": "admin@cognidesk.demo", "action": ESCALATE},
     )
     assert both.json() == {"items": [], "total": 0}
 

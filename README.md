@@ -1,6 +1,6 @@
 # CogniDesk AI
 
-_Last updated: 2026-12-05 23:12 +0530_
+_Last updated: 2026-12-06 18:24 +0530_
 
 > **Intelligent Resolution. Human-Controlled Decisions.**
 >
@@ -18,8 +18,7 @@ Designing Intelligent Systems That Last.
 
 **Status**: All 14 phases and all 84 tasks are done and validated locally: the backend, the six-agent LangGraph workflow with human approval, the console and landing page, the evaluation thresholds, Docker and Compose, and validated (never applied) Terraform for Amazon Web Services (AWS), Azure and Google Cloud Platform (GCP). Not done: any real cloud deployment, any GitHub Actions run, Postgres and row-level security (RLS) against a live database, the approval timeout and the product requirements document (PRD) items listed in `CLAUDE.md` section 20. **Version**: 0.1.0
 
-**Name note**: the product is called CogniDesk AI. The repository, the Python package and the code are still
-named `clouddesk`.
+**Name note**: the product, the repository, the Python package, the containers and the demo users are all CogniDesk AI (`cognidesk`).
 
 **Jump to:** [Table of contents](#table-of-contents) · [Getting started](#5-getting-started) · [How the numbering works](#71-how-the-project-numbering-works) · [Glossary](#8-glossary)
 
@@ -258,7 +257,7 @@ This starts the backend, the worker, the frontend and the three data services (P
 4. **Start the data services first** (optional, shows they are healthy before the app starts): `docker compose up -d postgres redis qdrant`, then `docker compose ps`.
 5. **Build and start the backend and the worker:** `docker compose up -d --build backend worker`. The backend creates its tables, seeds the demo data and indexes the built-in articles. Wait until `docker compose ps` shows `backend` as `healthy`, or check `curl http://localhost:8000/health/ready` (it should report `ready`). The API documentation is at http://localhost:8000/docs.
 6. **Build and start the frontend:** `docker compose up -d --build frontend`, then open http://localhost:3000.
-7. **Sign in** with one of the demo users on the login page: `admin@clouddesk.demo` (everything), `sam.agent@clouddesk.demo` (runs, approves, replies, uploads) or `vic.viewer@clouddesk.demo` (read only). The demo email addresses keep the old `clouddesk` spelling on purpose, so existing data and sign-ins keep working.
+7. **Sign in** with one of the demo users on the login page: `admin@cognidesk.demo` (everything), `sam.agent@cognidesk.demo` (runs, approves, replies, uploads) or `vic.viewer@cognidesk.demo` (read only). The demo email addresses keep the old `cognidesk` spelling on purpose, so existing data and sign-ins keep working.
 8. **Try it:** open Tickets, pick CD-1002 and run the AI workflow; open Knowledge, Documents and upload a PDF, DOCX, TXT or Markdown file, and wait for the status `indexed`.
 
 Or start everything at once: `docker compose up -d --build`.

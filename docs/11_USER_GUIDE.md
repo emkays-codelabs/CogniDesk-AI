@@ -86,7 +86,7 @@ Tickets handed to a specialist team. Columns: **Ticket**, **Reason** (why it was
 
 ### 4.8 Audit
 
-A record of who changed what and when. Each row shows the **Action** (the request, for example a reply or an approval) and who did it. Type a name in **Filter by actor** to see one person's actions, for example `sam.agent@clouddesk.demo`. Every change you make is recorded here, including approvals, replies, escalations and memory erasures.
+A record of who changed what and when. Each row shows the **Action** (the request, for example a reply or an approval) and who did it. Type a name in **Filter by actor** to see one person's actions, for example `sam.agent@cognidesk.demo`. Every change you make is recorded here, including approvals, replies, escalations and memory erasures.
 
 ### 4.9 Analytics
 

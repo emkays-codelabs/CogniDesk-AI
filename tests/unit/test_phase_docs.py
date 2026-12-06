@@ -133,7 +133,7 @@ class TestMidPhaseTrigger:
         assert "internal/" in rule
 
     def test_the_done_when_checklist_in_the_skill_requires_it(self):
-        skill = (SKILLS_DIR / "clouddesk-support" / "SKILL.md").read_text(encoding="utf-8")
+        skill = (SKILLS_DIR / "cognidesk-support" / "SKILL.md").read_text(encoding="utf-8")
 
         assert self.PHRASE in skill
         assert "internal/" in skill
@@ -148,8 +148,8 @@ class TestClaudeMd:
         assert _documented_commands() - skills == set()
 
     def test_every_project_skill_is_listed(self):
-        # clouddesk-support is loaded by Claude itself, not typed as a command.
-        skills = {d.name for d in SKILLS_DIR.iterdir() if d.is_dir()} - {"clouddesk-support"}
+        # cognidesk-support is loaded by Claude itself, not typed as a command.
+        skills = {d.name for d in SKILLS_DIR.iterdir() if d.is_dir()} - {"cognidesk-support"}
 
         assert skills - _documented_commands() == set()
 

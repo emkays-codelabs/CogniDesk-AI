@@ -1,5 +1,5 @@
 ---
-name: clouddesk-support
+name: cognidesk-support
 description: >-
   Implements the CogniDesk AI autonomous customer-support platform in this
   repository. Use when adding or changing tickets, agents, the LangGraph
@@ -10,7 +10,7 @@ description: >-
 
 # CogniDesk AI support platform
 
-_Last updated: 2026-12-05 23:12 +0530_
+_Last updated: 2026-12-06 18:24 +0530_
 
 ## The files, and which one to trust
 

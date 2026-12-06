@@ -112,13 +112,13 @@ class TestTokens:
 
 class TestRequireRole:
     def test_agent_token_is_accepted_on_mutating_route(self, secured_client):
-        token = create_access_token("sam", "agent", email="sam.agent@clouddesk.demo")
+        token = create_access_token("sam", "agent", email="sam.agent@cognidesk.demo")
         response = secured_client.post("/mutate", headers=_bearer(token))
         assert response.status_code == 200
         assert response.json() == {"sub": "sam"}
 
     def test_viewer_is_403_on_mutating_route(self, secured_client):
-        token = create_access_token("vic", "viewer", email="vic.viewer@clouddesk.demo")
+        token = create_access_token("vic", "viewer", email="vic.viewer@cognidesk.demo")
         assert secured_client.post("/mutate", headers=_bearer(token)).status_code == 403
 
     def test_viewer_can_read(self, secured_client):

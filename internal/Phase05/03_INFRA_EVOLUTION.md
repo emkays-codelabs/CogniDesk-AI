@@ -155,7 +155,7 @@ Phase 5 read these existing settings (all listed in `.env.example` (removed, the
 | Variable | Purpose | Default |
 |---|---|---|
 | `VECTOR_STORE` | `memory` or `qdrant` | `memory` |
-| `QDRANT_URL`, `QDRANT_API_KEY`, `QDRANT_COLLECTION` | Qdrant connection and collection name | empty, empty, `clouddesk_knowledge` |
+| `QDRANT_URL`, `QDRANT_API_KEY`, `QDRANT_COLLECTION` | Qdrant connection and collection name | empty, empty, `cognidesk_knowledge` |
 | `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS` | Embeddings; only `FakeEmbeddings` is wired, and only the dimension count (384) is read | `fake`, empty, 384 |
 | `SAMPLE_DATA_DIR` | Where `sample_data/knowledge_base` is read from | repository default |
 | `REDIS_URL`, `USE_FAKE_REDIS` | Real or fake Redis | empty, `true` |

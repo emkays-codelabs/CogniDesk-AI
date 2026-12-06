@@ -1,6 +1,6 @@
 # Project 1 – Backend API Contract (v1)
 
-_Last updated: 2026-12-05 23:08 +0530_
+_Last updated: 2026-12-06 18:24 +0530_
 
 Base uniform resource locator (URL): `http://localhost:8000` (environment `NEXT_PUBLIC_API_URL`). All routes below are prefixed with `/api/v1`
 except the health routes. All non-auth routes require `Authorization: Bearer <jwt>`.
@@ -33,7 +33,7 @@ yet** (marked below): `/tickets/{id}/run`, `/workflow` and `/events` (Phase 10),
 
 `User = { id, email, full_name, role, avatar_url? }`
 
-`demo-login` needs `email` or `role` (**422** otherwise). It looks the user up among the seeded profiles (`admin@`, `sam.agent@`, `vic.viewer@clouddesk.demo`); an unknown email, or an email and role that name different users, is **401**. The token lasts 8 hours, `sub` is the profile id, and no server secret is ever returned. `/auth/me` is **401** for a missing, bad or expired token.
+`demo-login` needs `email` or `role` (**422** otherwise). It looks the user up among the seeded profiles (`admin@`, `sam.agent@`, `vic.viewer@cognidesk.demo`); an unknown email, or an email and role that name different users, is **401**. The token lasts 8 hours, `sub` is the profile id, and no server secret is ever returned. `/auth/me` is **401** for a missing, bad or expired token.
 
 ## Analytics
 `GET /analytics/summary` (any role) → `{ tickets: { total, by_status, by_channel }, workflow: { runs, by_status, avg_duration_seconds, cost: { total_tokens, usd, runs_with_verified_price, runs_without_verified_price } }, approvals: { by_status, refund_requests }, escalations: { by_team } }`. Counted from the platform's own tables over the most recent 500 runs; a run whose model has no verified price is counted in `runs_without_verified_price` and left out of `usd`.

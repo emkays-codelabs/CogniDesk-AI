@@ -1,6 +1,6 @@
 # CogniDesk AI architecture
 
-_Last updated: 2026-12-05 23:08 +0530_
+_Last updated: 2026-12-06 18:24 +0530_
 
 Target architecture for the autonomous support-resolution platform. `CLAUDE.md` wins if this document disagrees with it.
 
@@ -50,7 +50,7 @@ Three roles share one console. The browser talks only to Next.js. Next.js calls 
 | Agent | Console | Run a workflow, reply, request information, approve or reject, escalate |
 | Admin | Console | Reindex knowledge. Settings are read-only in v1 |
 
-Role rank is `viewer 1 < agent 2 < admin 3`, enforced by `require_role`. Demo users are `admin@clouddesk.demo`, `sam.agent@clouddesk.demo`, and `vic.viewer@clouddesk.demo`.
+Role rank is `viewer 1 < agent 2 < admin 3`, enforced by `require_role`. Demo users are `admin@cognidesk.demo`, `sam.agent@cognidesk.demo`, and `vic.viewer@cognidesk.demo`.
 
 ```eraser
 direction down
@@ -594,7 +594,7 @@ The Docker stack runs on real services and needs only your Euron key in `.env`. 
 | `LLM_PROVIDER` | `euron` (from `.env`) | `fake` |
 | `EMBEDDING_PROVIDER` | `euron`, `euri-embedding`, 1024 dimensions | `fake`, 384 dimensions |
 | `VECTOR_STORE` | `qdrant` (local container, no key) | `memory` |
-| `DATABASE_URL` | `postgresql+asyncpg://…@postgres:5432/clouddesk` | temporary SQLite file |
+| `DATABASE_URL` | `postgresql+asyncpg://…@postgres:5432/cognidesk` | temporary SQLite file |
 | Redis | real (`USE_FAKE_REDIS=false`) | fakeredis |
 | `CHECKPOINT_DB_PATH` | `/app/data/checkpoints.db` (volume) | `:memory:` |
 | Frontend | `:3000` | n/a |
@@ -915,7 +915,7 @@ JSON logs include `request_id` and `workflow_id` on every line.
 
 Operators can see decisions, tool calls and results, evidence with scores, node timings, token counts, and errors. They cannot see raw prompts, hidden chain-of-thought, other customers' data, or secrets.
 
-Token cost is an estimate. The fake provider records `0.0`. LangSmith is off unless `LANGCHAIN_TRACING_V2` and `LANGCHAIN_API_KEY` are set. The project name is `clouddesk-support`.
+Token cost is an estimate. The fake provider records `0.0`. LangSmith is off unless `LANGCHAIN_TRACING_V2` and `LANGCHAIN_API_KEY` are set. The project name is `cognidesk-support`.
 
 Business metrics are tracked and are not hard-coded: share of tickets resolved without a human edit, median time to first response, escalation precision, and refund approvals per week. Refunds are never zero-touch.
 

@@ -20,7 +20,7 @@ for extra in (ROOT / "backend", ROOT):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
 
-AGENT_EMAIL = "sam.agent@clouddesk.demo"
+AGENT_EMAIL = "sam.agent@cognidesk.demo"
 
 
 def _ask_decision() -> str:

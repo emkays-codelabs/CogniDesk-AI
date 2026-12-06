@@ -60,9 +60,9 @@ class TestIdentity:
         assert TAGLINE in top
         assert CATEGORY in top
 
-    def test_it_says_the_repository_and_package_are_still_named_clouddesk(self):
-        # The product name changed; the code did not. A reader should not be left to wonder.
-        assert "`clouddesk`" in README
+    def test_it_says_which_names_still_use_the_old_spelling(self):
+        # A reader should not be left to wonder where `cognidesk` survives.
+        assert "`cognidesk`" in README and "cognidesk.demo" in README
 
 
 class TestNumbering:

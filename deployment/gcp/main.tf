@@ -14,8 +14,8 @@ provider "google" {
 }
 
 locals {
-  name   = "clouddesk-${var.environment}"
-  labels = { project = "clouddesk", environment = var.environment }
+  name   = "cognidesk-${var.environment}"
+  labels = { project = "cognidesk", environment = var.environment }
 }
 
 # ---- networking ----

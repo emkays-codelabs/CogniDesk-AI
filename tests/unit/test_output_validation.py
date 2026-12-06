@@ -54,7 +54,7 @@ def test_internal_urls_are_blocked(url):
 
 
 def test_public_url_is_allowed():
-    r = validate_customer_output(f"{GROUNDED} See https://clouddesk.example/help.", CHUNKS, CONTEXT)
+    r = validate_customer_output(f"{GROUNDED} See https://cognidesk.example/help.", CHUNKS, CONTEXT)
     assert "internal_url" not in r.reasons
 
 

@@ -1,6 +1,6 @@
 # CLAUDE.md – CogniDesk AI, Project 1: Autonomous Customer Support & Resolution Platform
 
-_Last updated: 2026-12-05 23:12 +0530_
+_Last updated: 2026-12-06 18:24 +0530_
 
 This file is the single source of truth for building "Autonomous Customer Support & Resolution Platform". Read it before writing any code. When this file and a phase plan disagree, this file wins; update it first, then the code. The upstream product and architecture documents it is derived from are in `docs/` (§1.1).
 
@@ -73,7 +73,7 @@ own: change §5 or §10.1 here first, then the model, the schema and the tests i
 | `admin` | everything + reindex knowledge (`GET /settings` is read-only for every role in v1) |
 
 Enforced by `require_role` in `backend/app/core/security.py` (`viewer 1 < agent 2 < admin 3`).
-Demo users: `admin@clouddesk.demo`, `sam.agent@clouddesk.demo`, `vic.viewer@clouddesk.demo`.
+Demo users: `admin@cognidesk.demo`, `sam.agent@cognidesk.demo`, `vic.viewer@cognidesk.demo`.
 
 ---
 
@@ -463,11 +463,11 @@ LLM_PRICING             empty = no verified price, so cost shows unavailable; or
 EMBEDDING_PROVIDER, EMBEDDING_MODEL, EMBEDDING_DIMENSIONS      fake (default, tests) | euron
 EMBEDDING_BASE_URL      empty falls back to the LLM base URL
 VECTOR_STORE            memory | qdrant
-QDRANT_URL, QDRANT_API_KEY, QDRANT_COLLECTION (clouddesk_knowledge)
+QDRANT_URL, QDRANT_API_KEY, QDRANT_COLLECTION (cognidesk_knowledge)
 APPROVAL_REQUIRED_FOR_REFUNDS=true, MAX_REFUND_WITHOUT_APPROVAL=0
 TOOL_TIMEOUT_SECONDS, APPROVAL_TIMEOUT_MINUTES (default 1440), WORKER_MODE (inprocess | queue), RATE_LIMIT_PER_MINUTE, SAMPLE_DATA_DIR
 DOCUMENT_STORAGE_PATH (./data/documents), MAX_UPLOAD_MB (10)   uploaded knowledge documents: where originals are kept, and the size limit
-LANGCHAIN_TRACING_V2, LANGCHAIN_API_KEY, LANGCHAIN_PROJECT (clouddesk-support)
+LANGCHAIN_TRACING_V2, LANGCHAIN_API_KEY, LANGCHAIN_PROJECT (cognidesk-support)
 ```
 
 The optional MCP server reads three more variables from its own process environment, not from `Settings`, so they are not in the list above: `MCP_ACCESS_TOKEN` (a secret made with `scripts/mcp_token.py`), `MCP_TENANT_ID` (a UUID, default the demo tenant) and `MCP_RATE_LIMIT_PER_MINUTE` (default 60). `.env.example` shows them commented out, and `tests/unit/test_env_settings.py` allows exactly those names. They are described in [`docs/13_MCP_INTEGRATION.md`](docs/13_MCP_INTEGRATION.md).
@@ -711,7 +711,7 @@ the same principles: policy outside the model, approval gates, audit trail.
 The 14-phase build is in [`TASKS.md`](TASKS.md): one row per sub-task with its branch, dependencies,
 and merge order. [`PLAN.md`](PLAN.md) is the requirement catalog and holds each phase's exit criteria.
 [`MEMORY.md`](MEMORY.md) holds the honest status, locked decisions, and open questions. The agent procedure is
-[`.claude/skills/clouddesk-support/SKILL.md`](.claude/skills/clouddesk-support/SKILL.md).
+[`.claude/skills/cognidesk-support/SKILL.md`](.claude/skills/cognidesk-support/SKILL.md).
 
 The upstream PRD, HLD and LLD are in `docs/` (§1.1); course documents 00 and 04–17 are not. Phase
 boundaries follow the dependency order in this file, not the upstream release plan. Stage 17 is

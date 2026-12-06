@@ -1,6 +1,6 @@
 # CogniDesk AI — Task tracker
 
-_Last updated: 2026-12-05 23:08 +0530_
+_Last updated: 2026-12-06 18:24 +0530_
 
 > Concise checklist for GitHub-visible progress.
 > Full plan and phase exit criteria: `PLAN.md` · Status and decisions: `MEMORY.md` · Spec: `CLAUDE.md`
@@ -202,12 +202,12 @@ The longest dependency chain is 16 tasks long.
 **P1-10 · Mid-phase documentation trigger**
 - **Needs:** `P1-8`
 - **Build:** The documentation specification asks for documents to be updated as a phase goes (section 7, Step 4), not only
-  when it ends. `CLAUDE.md` rule 16 and the `clouddesk-support` skill's Done-when checklist now say that a task which
+  when it ends. `CLAUDE.md` rule 16 and the `cognidesk-support` skill's Done-when checklist now say that a task which
   adds a significant component, or changes an architectural boundary, networking or an important flow, updates its
   phase's design-evolution or infrastructure document under `internal/` in the same pull request. The completion
   check now requires the four documents only for a finished phase (implemented or validated locally), so documents
   can grow during a phase without failing the suite on the day the phase starts.
-- **Files:** `CLAUDE.md`, `.claude/skills/clouddesk-support/SKILL.md`, `PLAN.md`, `MEMORY.md`,
+- **Files:** `CLAUDE.md`, `.claude/skills/cognidesk-support/SKILL.md`, `PLAN.md`, `MEMORY.md`,
   `scripts/check_phase_docs.py`, `tests/unit/test_phase_docs.py`, `tests/unit/test_phase_doc_checks.py`
 - **Done when:** Tests assert both places carry the sentence; `finished_phases` returns only implemented and
   validated phases, so a phase in progress or not started is not required to have all four documents.
@@ -249,7 +249,7 @@ The longest dependency chain is 16 tasks long.
 - **Build:** The README takes the product identity the owner chose: title CogniDesk AI, category AI-Powered Customer Support
   & Ticket Investigation Platform, tagline "Intelligent Resolution. Human-Controlled Decisions." It gains a numbered table of
   contents, numbered sections and subsections in sequence, a back-to-top link ending every section, and plainer wording. The
-  repository, package and code keep the name `clouddesk`, and the README says so.
+  repository, package and code keep the name `cognidesk`, and the README says so.
 - **Files:** `README.md`, `tests/unit/test_readme.py`, `TASKS.md`, `MEMORY.md`
 - **Done when:** A test fails on any gap in the numbering, a contents entry that is missing or points nowhere, a section
   without a back-to-top link, a roadmap that differs from `PLAN.md`, a `make` command that is not a Makefile target, a broken
@@ -363,7 +363,7 @@ The longest dependency chain is 16 tasks long.
 
 **P3-2 · Demo auth routes and tokens**
 - **Needs:** `P3-1`
-- **Build:** Demo authentication: `POST /auth/demo-login` (only when `DEMO_MODE=true`) and `GET /auth/me`; 8-hour tokens for `admin@`, `sam.agent@`, and `vic.viewer@clouddesk.demo`.
+- **Build:** Demo authentication: `POST /auth/demo-login` (only when `DEMO_MODE=true`) and `GET /auth/me`; 8-hour tokens for `admin@`, `sam.agent@`, and `vic.viewer@cognidesk.demo`.
 - **Files:** `backend/app/api/auth.py`, `backend/app/schemas/auth.py`, `backend/app/services/auth_service.py`, `backend/app/repositories/profiles.py` (`get_first_by_role`), `sample_data/profiles.json` (the three demo profiles, loaded by the seed service), `tests/api/test_auth_routes.py`
 - **Done when:** Demo login issues a token for each of the three users; no service-role secret is ever returned to the client.
 

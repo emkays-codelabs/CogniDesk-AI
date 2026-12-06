@@ -64,20 +64,20 @@ It prints one long line: the token. `--days` is 1 to 90 and `--role` defaults to
 
 ### 4.2 Edit the Claude Desktop configuration
 
-Open the Claude Desktop configuration file (on Windows `%APPDATA%\Claude\claude_desktop_config.json`; in Claude Desktop, Settings, Developer, Edit Config) and add a server. Replace every `C:/path/to/CloudDesk` with your project folder, written with forward slashes, and paste your own values where the angle brackets are:
+Open the Claude Desktop configuration file (on Windows `%APPDATA%\Claude\claude_desktop_config.json`; in Claude Desktop, Settings, Developer, Edit Config) and add a server. Replace every `C:/path/to/CogniDesk` with your project folder, written with forward slashes, and paste your own values where the angle brackets are:
 
 ```json
 {
   "mcpServers": {
-    "clouddesk": {
-      "command": "C:/path/to/CloudDesk/.venv/Scripts/python.exe",
+    "cognidesk": {
+      "command": "C:/path/to/CogniDesk/.venv/Scripts/python.exe",
       "args": ["-m", "integrations.mcp.server"],
       "env": {
-        "PYTHONPATH": "C:/path/to/CloudDesk/backend;C:/path/to/CloudDesk",
+        "PYTHONPATH": "C:/path/to/CogniDesk/backend;C:/path/to/CogniDesk",
         "MCP_ACCESS_TOKEN": "<the token from step 4.1>",
         "JWT_SECRET": "<the same JWT_SECRET your .env uses>",
-        "DATABASE_URL": "sqlite+aiosqlite:///C:/path/to/CloudDesk/data/support.db",
-        "SAMPLE_DATA_DIR": "C:/path/to/CloudDesk/sample_data",
+        "DATABASE_URL": "sqlite+aiosqlite:///C:/path/to/CogniDesk/data/support.db",
+        "SAMPLE_DATA_DIR": "C:/path/to/CogniDesk/sample_data",
         "VECTOR_STORE": "memory",
         "EMBEDDING_PROVIDER": "fake",
         "LLM_PROVIDER": "fake",

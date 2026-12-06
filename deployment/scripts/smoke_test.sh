@@ -16,7 +16,7 @@ curl -fsS "$base/openapi.json" | grep -q '"/api/v1/tickets"' || fail "openapi la
 echo "ok  /openapi.json lists the ticket routes"
 
 if curl -fsS -X POST "$base/api/v1/auth/demo-login" -H 'content-type: application/json' \
-  -d '{"email":"sam.agent@clouddesk.demo"}' | grep -q access_token; then
+  -d '{"email":"sam.agent@cognidesk.demo"}' | grep -q access_token; then
   echo "ok  demo login"
 else
   echo "skip demo login (DEMO_MODE is off or the route is disabled)"

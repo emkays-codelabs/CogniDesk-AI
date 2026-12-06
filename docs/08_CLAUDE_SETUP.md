@@ -48,7 +48,7 @@ Apply these between sessions: `CLAUDE.md` is read once at session start, so an e
 
 ## 3. `SKILLS.md`
 
-None exists. Claude Code loads `.claude/skills/<name>/SKILL.md`. The existing `clouddesk-support` skill is
+None exists. Claude Code loads `.claude/skills/<name>/SKILL.md`. The existing `cognidesk-support` skill is
 kept unchanged; the new skills sit beside it.
 
 ## 4. Per-run budgets (guidelines, not limits)

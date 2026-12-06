@@ -13,8 +13,8 @@ provider "azurerm" {
 }
 
 locals {
-  name = "clouddesk-${var.environment}"
-  tags = { project = "clouddesk", environment = var.environment }
+  name = "cognidesk-${var.environment}"
+  tags = { project = "cognidesk", environment = var.environment }
 }
 
 data "azurerm_client_config" "current" {}
@@ -36,7 +36,7 @@ resource "azurerm_virtual_network" "main" {
 
 # ---- container registry ----
 resource "azurerm_container_registry" "main" {
-  name                = "clouddesk${var.environment}acr"
+  name                = "cognidesk${var.environment}acr"
   resource_group_name = azurerm_resource_group.main.name
   location            = azurerm_resource_group.main.location
   sku                 = "Standard"
@@ -46,7 +46,7 @@ resource "azurerm_container_registry" "main" {
 
 # ---- secrets ----
 resource "azurerm_key_vault" "main" {
-  name                       = "clouddesk-${var.environment}-kv"
+  name                       = "cognidesk-${var.environment}-kv"
   location                   = azurerm_resource_group.main.location
   resource_group_name        = azurerm_resource_group.main.name
   tenant_id                  = data.azurerm_client_config.current.tenant_id

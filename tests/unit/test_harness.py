@@ -45,7 +45,7 @@ class TestOfflineEnvironment:
         path = Path(url.removeprefix("sqlite+aiosqlite:///"))
 
         assert url.startswith("sqlite+aiosqlite:///")
-        assert "clouddesk-tests-" in str(path)
+        assert "cognidesk-tests-" in str(path)
         assert Path.cwd() not in path.parents  # never the project's own data/ folder
 
     @pytest.mark.parametrize(

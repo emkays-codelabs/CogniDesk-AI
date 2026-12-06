@@ -25,7 +25,7 @@ def main() -> None:
         create_access_token(
             "mcp-client",
             args.role,
-            email="mcp-client@clouddesk.local",
+            email="mcp-client@cognidesk.local",
             expires_in_seconds=days * 86400,
         )
     )

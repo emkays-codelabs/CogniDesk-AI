@@ -81,10 +81,12 @@ def test_the_template_names_every_settings_field():
 
 
 def test_the_template_names_nothing_the_application_does_not_read():
-    # POSTGRES_PASSWORD is read by docker-compose.yml, and the MCP_ names by the separate MCP
-    # process (integrations/mcp/security.py); neither is a Settings field.
+    # POSTGRES_PASSWORD, BACKEND_PORT and FRONTEND_PORT are read by docker-compose.yml, and the
+    # MCP_ names by the separate MCP process (integrations/mcp/security.py); none is a field.
     outside_settings = {
         "POSTGRES_PASSWORD",
+        "BACKEND_PORT",
+        "FRONTEND_PORT",
         "MCP_ACCESS_TOKEN",
         "MCP_TENANT_ID",
         "MCP_RATE_LIMIT_PER_MINUTE",
