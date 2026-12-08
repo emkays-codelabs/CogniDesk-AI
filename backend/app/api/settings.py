@@ -1,4 +1,4 @@
-"""Settings route (docs/design/06_API_CONTRACT.md, Settings). Read-only and redacted."""
+"""Settings route (docs/06_API_CONTRACT.md, Settings). Read-only and redacted."""
 
 from fastapi import APIRouter, Depends
 

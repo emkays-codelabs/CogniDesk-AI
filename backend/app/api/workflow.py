@@ -1,4 +1,4 @@
-"""Workflow routes (docs/design/06_API_CONTRACT.md, Tickets): run, poll and inspect.
+"""Workflow routes (docs/06_API_CONTRACT.md, Tickets): run, poll and inspect.
 
 HTTP only. `POST /tickets/{id}/run` writes the run and returns 202 at once; the graph runs in the
 background (CLAUDE.md 4.1) and the console polls `GET /tickets/{id}/workflow` every two seconds.

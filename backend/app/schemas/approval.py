@@ -1,4 +1,4 @@
-"""Approval, event and agent-overview types (docs/design/06_API_CONTRACT.md).
+"""Approval, event and agent-overview types (docs/06_API_CONTRACT.md).
 
 Does: carry the shapes of `GET /approvals`, the approve and reject bodies and replies,
 `GET /tickets/{id}/events` and `GET /agents`.

@@ -2,9 +2,10 @@
 
 import operator
 
+import psycopg
 import pytest
 
-from agents.checkpointer import checkpointer_kind, open_checkpointer
+from agents.checkpointer import connection_string, open_checkpointer
 from agents.graph import (
     APPROVAL,
     ESCALATION,
@@ -19,6 +20,7 @@ from agents.specialists.resolution import VALIDATION_FAILED_MARKER
 from agents.state import ESCALATE_CONFIDENCE, MAX_GRAPH_STEPS, SupportState, merge_usage
 from app.schemas.common import Severity
 from app.schemas.workflow import PlannedAction, ResolutionPlan
+from tests.pg import new_database, sync_url
 
 
 def test_the_budgets_match_the_spec():
@@ -55,19 +57,18 @@ def test_the_state_carries_no_tenant_field():
     assert "tenant_id" not in SupportState.__annotations__
 
 
-def test_the_checkpointer_follows_the_path():
-    assert checkpointer_kind(":memory:") == "memory"
-    assert checkpointer_kind("") == "memory"
-    assert checkpointer_kind("./data/checkpoints.db") == "sqlite"
+def test_the_checkpointer_uses_the_application_database():
+    assert connection_string("postgresql+asyncpg://u:p@db/app") == "postgresql://u:p@db/app"
 
 
-async def test_a_file_checkpointer_opens_and_closes(tmp_path):
-    path = tmp_path / "nested" / "cp.db"
+async def test_checkpoints_are_written_to_postgres_and_can_be_read_back():
+    url = new_database()
 
-    async with open_checkpointer(str(path)) as saver:
-        assert saver is not None
+    async with open_checkpointer(url) as saver:
+        assert await saver.aget_tuple({"configurable": {"thread_id": "t1"}}) is None
 
-    assert path.exists()
+    with psycopg.connect(sync_url(url)) as conn:
+        assert conn.execute("select to_regclass('checkpoints')").fetchone()[0] == "checkpoints"
 
 
 def _plan(*, approval: bool, failed_validation: bool = False) -> ResolutionPlan:

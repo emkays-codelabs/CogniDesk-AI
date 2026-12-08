@@ -12,6 +12,7 @@ from app.repositories.tickets import TicketRepository
 from app.schemas.common import Severity, TicketStatus
 from memory.long_term import LongTermMemory
 from memory.memory_service import MemoryService
+from tests.pg import new_database
 
 CARD = "4111 1111 1111 1111"
 KEY = "sk-abcdefghijklmnopqrstuvwx1234"
@@ -21,7 +22,7 @@ BODY = "Hi, my SSO login fails since Monday and nobody in the team can get in at
 
 @pytest.fixture
 async def session(tmp_path):
-    engine = get_engine(f"sqlite+aiosqlite:///{tmp_path / 'ms.db'}")
+    engine = get_engine(new_database())
     await create_tables(engine)
     async with get_sessionmaker(engine)() as s:
         s.add(Tenant(id=DEMO_TENANT_ID, name="Demo"))

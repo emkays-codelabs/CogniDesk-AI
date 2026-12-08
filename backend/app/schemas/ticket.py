@@ -1,4 +1,4 @@
-"""Ticket request and response bodies (docs/design/06_API_CONTRACT.md, Tickets)."""
+"""Ticket request and response bodies (docs/06_API_CONTRACT.md, Tickets)."""
 
 from datetime import datetime
 from typing import Literal

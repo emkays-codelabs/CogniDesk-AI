@@ -1,4 +1,4 @@
-"""N2: fixed-window rate limit per client, backed by (fake) Redis."""
+"""N2: fixed-window rate limit per client, backed by Redis."""
 
 import pytest
 from fastapi import FastAPI
@@ -17,7 +17,7 @@ class Clock:
         return self.now
 
 
-def build(limit: int, clock: Clock) -> TestClient:
+def _client(limit: int, clock: Clock) -> TestClient:
     app = FastAPI()
 
     @app.get("/ping")
@@ -33,7 +33,21 @@ def build(limit: int, clock: Clock) -> TestClient:
     return TestClient(app)
 
 
-def test_request_after_the_limit_is_429_with_retry_after_and_request_id():
+@pytest.fixture
+def build():
+    """Clients held open, so each keeps one event loop for its Redis connection."""
+    opened: list[TestClient] = []
+
+    def make(limit: int, clock: Clock) -> TestClient:
+        opened.append(_client(limit, clock).__enter__())
+        return opened[-1]
+
+    yield make
+    for client in opened:
+        client.__exit__(None, None, None)
+
+
+def test_request_after_the_limit_is_429_with_retry_after_and_request_id(build):
     c = build(2, Clock())
     assert c.get("/ping").status_code == 200
     assert c.get("/ping").status_code == 200
@@ -44,7 +58,7 @@ def test_request_after_the_limit_is_429_with_retry_after_and_request_id():
     assert blocked.headers[HEADER] == "abc-123"
 
 
-def test_limit_resets_in_the_next_window():
+def test_limit_resets_in_the_next_window(build):
     clock = Clock(1_000_020.0)
     c = build(1, clock)
     assert c.get("/ping").status_code == 200
@@ -53,21 +67,21 @@ def test_limit_resets_in_the_next_window():
     assert c.get("/ping").status_code == 200
 
 
-def test_clients_are_counted_separately():
+def test_clients_are_counted_separately(build):
     c = build(1, Clock())
     assert c.get("/ping", headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 200
     # The limiter keys on the socket peer, not a spoofable header, so this is the same client.
     assert c.get("/ping", headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 429
 
 
-def test_health_probes_are_exempt():
+def test_health_probes_are_exempt(build):
     c = build(1, Clock())
     for _ in range(5):
         assert c.get("/health/live").status_code == 200
     assert c.get("/ping").status_code == 200
 
 
-def test_redis_outage_fails_open(monkeypatch: pytest.MonkeyPatch):
+def test_redis_outage_fails_open(build, monkeypatch: pytest.MonkeyPatch):
     class Broken:
         async def incr(self, *_a):
             raise ConnectionError("down")
@@ -94,7 +108,7 @@ def test_app_enforces_the_configured_limit(monkeypatch: pytest.MonkeyPatch):
         assert c.get("/health/live").status_code == 200
 
 
-def test_fake_redis_is_used_when_url_empty_and_is_cached():
+def test_the_redis_client_is_cached():
     first = get_redis()
     assert get_redis() is first
-    assert type(first).__module__.startswith("fakeredis")
+    assert type(first).__module__.startswith("redis")

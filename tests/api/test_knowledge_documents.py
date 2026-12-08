@@ -2,13 +2,14 @@
 delete, reprocess, failure and tenant isolation. Offline: fake embeddings, in-memory store."""
 
 import io
-import sqlite3
 import uuid
 
+import psycopg
 import pytest
 
 from app.core.security import create_access_token
 from rag.ingest import get_vector_store
+from tests.pg import sync_url
 
 P = "/api/v1/knowledge"
 OTHER_TENANT = "00000000-0000-4000-8000-0000000000aa"
@@ -264,9 +265,11 @@ def test_a_pdf_with_no_text_fails_visibly_and_a_provider_error_can_be_retried(
 
 
 def _tenant_headers(db_url: str, tenant: str, role="agent"):
-    path = db_url.split("///", 1)[1]
-    with sqlite3.connect(path) as con:
-        con.execute("INSERT OR IGNORE INTO tenants (id, name) VALUES (?, ?)", (tenant, "Other"))
+    with psycopg.connect(sync_url(db_url), autocommit=True) as con:
+        con.execute(
+            "INSERT INTO tenants (id, name) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+            (tenant, "Other"),
+        )
     token = create_access_token(role, role, email=f"{role}@other.io", tenant=tenant)
     return {"Authorization": f"Bearer {token}"}
 

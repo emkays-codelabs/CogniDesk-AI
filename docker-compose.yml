@@ -1,7 +1,7 @@
-# CogniDesk AI local stack: frontend -> backend -> postgres, redis, qdrant. All real services.
+# CogniDesk AI local stack: frontend -> backend -> postgres (with pgvector), redis. All real services.
 #   docker compose up --build
 # Image tags are pinned by tag only: pin by digest before production.
-# The database is Postgres, the vector store is Qdrant and embeddings come from .env (euron); SQLite and
+# PostgreSQL holds the data and the vectors; embeddings come from .env (euron).
 # the in-memory store remain only for the offline test suite.
 # Host ports: BACKEND_PORT (default 8000) and FRONTEND_PORT (default 3000) pick the host side of each
 # mapping when a port is busy, e.g. BACKEND_PORT=18000 FRONTEND_PORT=13000 docker compose up --build.
@@ -16,11 +16,10 @@ x-backend-environment: &backend-environment
   ENVIRONMENT: development
   CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-3000}
   JWT_SECRET: ${JWT_SECRET:-change-me-demo-only}
-  DATABASE_URL: postgresql+asyncpg://cognidesk:${POSTGRES_PASSWORD:-cognidesk-local}@postgres:5432/cognidesk
-  CHECKPOINT_DB_PATH: /app/data/checkpoints.db
+  # Set DATABASE_URL in .env to use another Postgres (for example Supabase); else the local container.
+  DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://cognidesk:${POSTGRES_PASSWORD:-cognidesk-local}@postgres:5432/cognidesk}
   DOCUMENT_STORAGE_PATH: /app/data/documents # uploaded originals, on the shared backend-data volume
   REDIS_URL: redis://redis:6379/0
-  USE_FAKE_REDIS: "false"
   # Model settings come from the host environment or the project's .env (compose substitutes both),
   # defaulting to the offline profile so a machine without a key still comes up. To run on Euron put
   # LLM_PROVIDER=euron, EMBEDDING_PROVIDER=euron and LLM_API_KEY in .env; the key is only ever
@@ -37,16 +36,14 @@ x-backend-environment: &backend-environment
   EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
   EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
   EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-384}
-  # Vectors live in Qdrant. Embeddings come from the project's .env (EMBEDDING_PROVIDER=euron);
-  # changing the embedding model needs POST /knowledge/reindex because it recreates the collection.
-  VECTOR_STORE: ${VECTOR_STORE:-qdrant}
-  QDRANT_URL: http://qdrant:6333
+  # Vectors live in PostgreSQL (pgvector). Changing the embedding model needs POST /knowledge/reindex.
+  VECTOR_STORE: pgvector
   # queue: the API queues workflow runs in Redis and the worker executes them; inprocess runs them in the API.
   WORKER_MODE: ${WORKER_MODE:-queue}
 
 services:
   postgres:
-    image: postgres:16-alpine # pin by digest before production
+    image: pgvector/pgvector:pg16 # pin by digest before production
     environment:
       POSTGRES_DB: cognidesk
       POSTGRES_USER: cognidesk
@@ -75,19 +72,6 @@ services:
       start_period: 5s
     restart: unless-stopped
 
-  qdrant:
-    image: qdrant/qdrant:v1.12.4 # pin by digest before production
-    volumes:
-      - qdrant-storage:/qdrant/storage
-    # The image has no curl or wget, so probe the port with bash's /dev/tcp.
-    healthcheck:
-      test: ["CMD", "bash", "-c", ":> /dev/tcp/127.0.0.1/6333"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 10s
-    restart: unless-stopped
-
   backend:
     build:
       context: . # the repo root, so rag/, agents/, memory/, integrations/, sample_data/ and database/ are in the context
@@ -105,8 +89,6 @@ services:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      qdrant:
         condition: service_healthy
     healthcheck:
       test:
@@ -130,13 +112,11 @@ services:
         required: false
     environment: *backend-environment
     volumes:
-      - backend-data:/app/data # the workflow checkpoints are shared with the backend
+      - backend-data:/app/data # the uploaded documents are shared with the backend
     depends_on:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      qdrant:
         condition: service_healthy
       backend:
         # The backend creates the tables and seeds first; two processes doing it
@@ -176,4 +156,3 @@ volumes:
   backend-data:
   postgres-data:
   redis-data:
-  qdrant-storage:

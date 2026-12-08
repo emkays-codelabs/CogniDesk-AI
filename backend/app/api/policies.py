@@ -1,4 +1,4 @@
-"""Policy view route (docs/design/06_API_CONTRACT.md, Policies). HTTP only; read only."""
+"""Policy view route (docs/06_API_CONTRACT.md, Policies). HTTP only; read only."""
 
 from fastapi import APIRouter, Depends
 

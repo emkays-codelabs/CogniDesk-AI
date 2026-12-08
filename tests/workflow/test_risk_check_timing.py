@@ -16,11 +16,8 @@ DELAY_S = 0.06  # long enough to measure, short enough to keep the suite fast
 
 @pytest.fixture(autouse=True)
 def _fresh_checkpoints(fresh_db):
-    from app.services import workflow_service
 
-    workflow_service.reset_checkpointer()
     yield
-    workflow_service.reset_checkpointer()
 
 
 def _slow_on_escalation_judgement(monkeypatch, *, then_fail: Exception | None = None):

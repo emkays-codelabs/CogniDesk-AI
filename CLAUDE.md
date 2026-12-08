@@ -1,6 +1,6 @@
 # CLAUDE.md – CogniDesk AI, Project 1: Autonomous Customer Support & Resolution Platform
 
-_Last updated: 2026-12-06 18:24 +0530_
+_Last updated: 2026-12-08 19:04 +0530_
 
 This file is the single source of truth for building "Autonomous Customer Support & Resolution Platform". Read it before writing any code. When this file and a phase plan disagree, this file wins; update it first, then the code. The upstream product and architecture documents it is derived from are in `docs/` (§1.1).
 
@@ -114,14 +114,14 @@ Three-tier: **Next.js 15 frontend → FastAPI backend → data stores**. The bus
 **LangGraph workflow** that orchestrates six specialist agents, a retrieval-augmented generation (RAG) pipeline, permissioned tools and
 memory. Agents are one component inside a normal web app; auth, DB, cache, observability and deploy
 are the same as any SaaS product. Component and infrastructure diagrams are in
-[`docs/design/05_ARCHITECTURE.md`](docs/design/05_ARCHITECTURE.md).
+[`docs/05_ARCHITECTURE.md`](docs/05_ARCHITECTURE.md).
 
 ```text
 Browser ─HTTPS─▶ Next.js (:3000) ─REST /api/v1 (Bearer JWT, X-Request-ID)─▶ FastAPI (:8000)
                                                                            │ LangGraph (agents/graph.py)
                          ┌─────────────────────────┬──────────────────────┼──────────────────┐
                          ▼                         ▼                      ▼                  ▼
-                 PostgreSQL / SQLite        Redis / fakeredis      Qdrant / in-memory    LLM provider (get_llm)
+                 PostgreSQL                 Redis                  pgvector (Postgres)   LLM provider (get_llm)
                  tickets, customers,        short-term memory,     knowledge chunks      + LangSmith (optional)
                  workflow_events, ...       rate limit, cache
 ```
@@ -169,17 +169,17 @@ sample_data/   tickets.json · customers.json · subscriptions.json · workspace
                previous_resolutions.json · products.json · knowledge_base/*.md (15 articles)
 tests/         unit/ · api/ · rag/ · agents/ · workflow/ · evaluation/ · deployment/
 deployment/    aws/ · azure/ · gcp/ · docker/ · scripts/   (a kubernetes/ folder only if D5 is accepted)
-data/          (git-ignored) support.db · checkpoints.db
+data/          (git-ignored) uploaded documents when run outside Docker
 docs/          07_GIT_WORKFLOW.md · 08_CLAUDE_SETUP.md · 09_PHASE_DOCUMENTATION.md · 11_USER_GUIDE.md (step-by-step guide for a new agent, sign-in to resolution) · 12_GLOSSARY.md (every abbreviation written out) · 13_MCP_INTEGRATION.md (the optional MCP server, Claude Desktop setup, security)
-               design/ 05_ARCHITECTURE.md · 06_API_CONTRACT.md (the API contract – source of truth for routes and types)
+               05_ARCHITECTURE.md · 06_API_CONTRACT.md (the API contract – source of truth for routes and types)
                01_BRD · 02_PRD · 03_HLD · 04_LLD (upstream design, §1.1)
-               docs/adr/ (architecture decision records, one per file) · docs/plans/ (working plans, git-ignored)
+               adr/ (architecture decision records, one per file; the only subfolder of docs/)
 datasets/      eval_cases.json
 scripts/       demo.py · stamp_docs.py · check_phase_docs.py · mcp_token.py · claude_usage/ (placeholder)
 .githooks/     pre-commit (committed, installed by `make setup`)
 .github/       workflows/ (test · security · docker-build · terraform-validate · _deploy)
-.claude/       settings.json · agents/ · skills/ · rules/ · hooks/pre-commit.sh (a commands/ folder is tracked too if one is added)
-internal/      one folder per phase, `Phase01/`, `Phase02/` and so on, with four documents written by `/phase-docs N` (§18, rule 19); the interview Q&A file is git-ignored
+.claude/       settings.json · agents/ · skills/ · rules/ · plans/ (working plans, git-ignored) · hooks/pre-commit.sh (a commands/ folder is tracked too if one is added)
+internal/      one folder per phase, `Phase01/`, `Phase02/` and so on, with four documents written by `/phase-docs N` (§18, rule 19); the whole folder is git-ignored (local only)
 (root)         CLAUDE.md · CLAUDE.local.md (optional personal overrides, git-ignored) · PLAN.md · TASKS.md · MEMORY.md · README.md · Makefile · docker-compose.yml
                pyproject.toml · uv.lock · .python-version · .gitignore · .gitattributes · .dockerignore
 ```
@@ -223,7 +223,7 @@ Any new category must be added there first.
 
 Two forms on purpose:
 - **SQLAlchemy 2 models** (`backend/app/models/entities.py`) – portable: JavaScript Object Notation (JSON) not JSON binary (JSONB), `String(36)` universally unique identifiers (UUIDs),
-  so the same code runs on SQLite (demo) and Postgres/Supabase (cloud).
+  for PostgreSQL, local or hosted (SQLite was removed on 2026-12-08).
 - **Postgres DDL** (`database/schema.sql`, `rls_policies.sql`, `seed.sql`) – for the Supabase SQL editor.
 
 Tables: `profiles, customers, subscriptions, workspaces, products, tickets, ticket_messages,
@@ -243,15 +243,15 @@ Key rules:
   `SET LOCAL app.tenant_id` per transaction. The backend uses the **service-role key server-side
   only**; the browser only gets the anon key.
 - **Repositories are the only place the tenant filter lives.** No router, service, agent or tool
-  writes `tenant_id` into a query, so it cannot be forgotten in one of them. SQLite has no RLS, so on
-  the demo database the repository filter *is* the boundary — which is why one test proves a second
+  writes `tenant_id` into a query, so it cannot be forgotten in one of them. The Docker stack does not enforce RLS yet, so
+  there the repository filter *is* the boundary — which is why one test proves a second
   tenant's rows stay invisible.
 - **Built so far:** the 20 tables (the original 17, plus `knowledge_documents`, `document_chunks` and `ingestion_jobs` from migration 0002), `schema.sql`, `rls_policies.sql` and both migrations. Run against a real Postgres 16 on 2026-11-27: the schema, the policies and the migration apply cleanly, the app creates its own tables and runs the whole workflow on Postgres, and a non-superuser role was isolated by the policies (cross-tenant read, update, delete and insert all blocked). The per-transaction `SET LOCAL app.tenant_id` is built (`set_tenant` in `backend/app/core/database.py`, registered on every Postgres engine, with the tenant held in a context variable). On 2026-12-04 the app's own engine was run against a throwaway Postgres 16 as a non-superuser with `schema.sql` and `rls_policies.sql` applied: it saw only its tenant's rows and a cross-tenant insert was blocked. The Docker stack does **not** yet enforce the policies: its backend connects as the Postgres superuser (which bypasses them) and creates its own tables with text keys, while the policies expect `uuid` columns. Enforcing them there means running `schema.sql`, `rls_policies.sql` and a non-superuser application role. Until then the repository filter, and its isolation test, are the boundary.
 - **Not in v1:** tenant create, read, update and delete (CRUD) or an admin screen, per-tenant routing, origins, autonomy mode or token
   budgets, and tenant switching in the console. The column and the policies are the whole of D1.
 - Migrations: add `database/migrations/000N_<name>.sql` and update the model + `schema.sql`. Never
   edit an applied migration.
-- SQLite demo: `create_tables()` runs at startup; `seed_service.bootstrap_demo_data()` loads
+- `create_tables()` runs at startup; `seed_service.bootstrap_demo_data()` loads
   `sample_data/*.json` when the DB is empty and `DEMO_MODE=true`.
 
 ---
@@ -334,7 +334,7 @@ Risk: `assess_risk()` returns `high` when the plan has approval-required actions
 fired, severity is critical, injection was detected, or output validation failed.
 
 Interrupts: code **before** `interrupt()` re-runs on resume – keep it tiny and idempotent.
-Checkpointer: `InMemorySaver` when `CHECKPOINT_DB_PATH=:memory:` (tests), `AsyncSqliteSaver` on a file.
+Checkpointer: PostgreSQL (`ThreadedPostgresSaver` in `agents/checkpointer.py`), in the application database.
 
 ### 7.4 Tools and policy (`backend/app/tools/`)
 
@@ -373,7 +373,7 @@ Each call, in order: re-check the access token (`MCP_ACCESS_TOKEN`, made with `s
 
 | Tier | Store | Holds | Time to live (TTL) |
 |---|---|---|---|
-| Short-term | Redis / fakeredis | conversation per ticket, workflow state, retrieval cache (`rag:{tenant}:{mode}:{category}:{top_k}:{query}`) | 24 h (cache 300 s) |
+| Short-term | Redis | conversation per ticket, workflow state, retrieval cache (`rag:{tenant}:{mode}:{category}:{top_k}:{query}`) | 24 h (cache 300 s) |
 | Long-term | `customer_memory` | `preference`, `past_issue`, `troubleshooting`, `note` | permanent, de-duplicated |
 
 - Built: `memory/short_term.py`, `long_term.py` and `memory_service.py`, with the adapter `backend/app/services/customer_memory_service.py`. The long-term notes are used: the `customer_context` and `memory_update` nodes read and write them through that adapter. The short-term Redis facade (`short_term.py`) is built and tested but nothing in the app calls it, and the retriever uses its own Redis cache adapter (`backend/app/services/retrieval_cache.py`).
@@ -394,7 +394,7 @@ tags, summary) → `chunk_article` → embeddings → vector store + BM25 → `H
 - **Chunking:** split on headings, then 900-char windows with 150-char overlap. Every chunk is
   prefixed with `"{title} - {heading}"` so short chunks stay retrievable.
 - **Vector store:** protocol `VectorStoreService` (`add_documents, search, delete, count, health`).
-  `InMemoryVectorStore` or `QdrantVectorStore` chosen by `VECTOR_STORE`. Nothing else knows which.
+  `InMemoryVectorStore` (tests) or `PgVectorStore` (PostgreSQL with pgvector, exact cosine search, table `knowledge_vectors`) chosen by `VECTOR_STORE`. Nothing else knows which.
 - **Retrieval:** semantic ∪ keyword (`rank_bm25`) → reciprocal rank fusion (k=60) → heuristic rerank
   (category match + title overlap) → optional LLM rerank → one hit per article.
 - **Modes:** `hybrid` (default), `semantic`, `keyword`.
@@ -438,7 +438,7 @@ tags, summary) → `chunk_article` → embeddings → vector store + BM25 → `H
 
 - Stack: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2 (async), LangChain/LangGraph, PyJWT, pytest.
 - Startup (`main.py`): `setup_logging()` (JSON logs with `request_id`/`workflow_id`), middleware, lifespan
-  (`create_tables()`, `bootstrap_demo_data()` when `DEMO_MODE=true` and DB empty, then indexing the knowledge base when the store is empty: always for `memory`, and for `qdrant` only when the collection has no points).
+  (`create_tables()`, `bootstrap_demo_data()` when `DEMO_MODE=true` and DB empty, then indexing the knowledge base when the store is empty: always for `memory`, and for `pgvector` only when the table is empty).
 - Routers mounted under `/api/v1`. Health routes unprefixed: `/health`, `/health/live` (no I/O, used by
   probes), `/health/ready` (db, redis, vector store, llm: configuration checks only, no connection is opened, so "ready" means "configured", not "reachable").
 - Settings: `get_settings()` is `lru_cache`d – restart the server after `.env` changes.
@@ -448,29 +448,26 @@ tags, summary) → `chunk_article` → embeddings → vector store + BM25 → `H
 
 ### 10.1 Environment variables (the list behind `.env.example` and your git-ignored `.env`)
 
-Copy `.env.example` (placeholders only) to `.env` and add your own key. `tests/unit/test_env_settings.py` keeps this list, `.env.example` and `Settings` in step: each names every `Settings` field and nothing the app does not read, and the template holds no secret value.
+Copy `.env.example` (placeholders only) to `.env` and add your own key. `.env.example` lists only what a person may need to change; this list is the complete one. `tests/unit/test_env_settings.py` keeps this list and `Settings` in step, and checks that the template names nothing the app does not read and holds no secret value.
 
 ```text
 DEMO_MODE, ENVIRONMENT, CORS_ORIGINS, JWT_SECRET, SUPABASE_JWT_SECRET
-DATABASE_URL            sqlite+aiosqlite:///./data/support.db  |  postgresql+asyncpg://…
-CHECKPOINT_DB_PATH      ./data/checkpoints.db  |  :memory: (tests)
-REDIS_URL               empty → fakeredis  |  redis://redis:6379/0
-USE_FAKE_REDIS          true in tests (docker-compose.yml sets false and a real Redis)
+DATABASE_URL            postgresql+asyncpg://…  (data, vectors and workflow checkpoints)
+REDIS_URL               redis://redis:6379/0
 LLM_PROVIDER            fake (default) | openai | euron (OpenAI-compatible) | anthropic (not implemented)
 LLM_API_KEY, LLM_MODEL, LLM_BASE_URL
 LLM_MODEL_FAST, LLM_MODEL_SMART, LLM_MODEL_REASONING   Euron router tiers; each falls back to LLM_MODEL
 LLM_PRICING             empty = no verified price, so cost shows unavailable; or a map {"model": [usd_per_million_in, usd_per_million_out]}
 EMBEDDING_PROVIDER, EMBEDDING_MODEL, EMBEDDING_DIMENSIONS      fake (default, tests) | euron
 EMBEDDING_BASE_URL      empty falls back to the LLM base URL
-VECTOR_STORE            memory | qdrant
-QDRANT_URL, QDRANT_API_KEY, QDRANT_COLLECTION (cognidesk_knowledge)
+VECTOR_STORE            memory (tests) | pgvector
 APPROVAL_REQUIRED_FOR_REFUNDS=true, MAX_REFUND_WITHOUT_APPROVAL=0
 TOOL_TIMEOUT_SECONDS, APPROVAL_TIMEOUT_MINUTES (default 1440), WORKER_MODE (inprocess | queue), RATE_LIMIT_PER_MINUTE, SAMPLE_DATA_DIR
 DOCUMENT_STORAGE_PATH (./data/documents), MAX_UPLOAD_MB (10)   uploaded knowledge documents: where originals are kept, and the size limit
 LANGCHAIN_TRACING_V2, LANGCHAIN_API_KEY, LANGCHAIN_PROJECT (cognidesk-support)
 ```
 
-The optional MCP server reads three more variables from its own process environment, not from `Settings`, so they are not in the list above: `MCP_ACCESS_TOKEN` (a secret made with `scripts/mcp_token.py`), `MCP_TENANT_ID` (a UUID, default the demo tenant) and `MCP_RATE_LIMIT_PER_MINUTE` (default 60). `.env.example` shows them commented out, and `tests/unit/test_env_settings.py` allows exactly those names. They are described in [`docs/13_MCP_INTEGRATION.md`](docs/13_MCP_INTEGRATION.md).
+The optional MCP server reads three more variables from its own process environment, not from `Settings`, so they are not in the list above: `MCP_ACCESS_TOKEN` (a secret made with `scripts/mcp_token.py`), `MCP_TENANT_ID` (a UUID, default the demo tenant) and `MCP_RATE_LIMIT_PER_MINUTE` (default 60). `.env.example` leaves them out. They are described in [`docs/13_MCP_INTEGRATION.md`](docs/13_MCP_INTEGRATION.md).
 
 ### 10.2 Settings later phases add
 
@@ -510,7 +507,7 @@ COST_BUDGET_USD_PER_TICKET=0.08    tracked and alerted on, never an input to a d
 
 ## 12. API contract
 
-`docs/design/06_API_CONTRACT.md` is the source of truth for every route and type. Summary of groups:
+`docs/06_API_CONTRACT.md` is the source of truth for every route and type. Summary of groups:
 `/auth` · `/dashboard/summary` · `/tickets` (+ `/run`, `/workflow`, `/events`, `/reply`, `/request-info`,
 `/escalate`) · `/approvals` (+ approve/reject) · `/customers` · `/knowledge` (+ search, reindex, documents, jobs, overview, config) ·
 `/escalations` · `/agents` · `/audit` · `/settings` · `/mcp/tools`.
@@ -526,9 +523,9 @@ in the same change.
 
 ## 13. Testing and evaluation
 
-Tests run **fully offline** (no API key, no Docker). `tests/conftest.py` sets environment variables before importing
-the app (`DEMO_MODE=true`, `LLM_PROVIDER=fake`, `VECTOR_STORE=memory`, `USE_FAKE_REDIS=true`,
-temp SQLite, `CHECKPOINT_DB_PATH=:memory:`). Auth fixtures: `agent_headers`, `admin_headers`, `viewer_headers`.
+Tests need **no API key and no outside network**, but they do need the throwaway PostgreSQL and Redis of
+`docker-compose.test.yml` (`make test-services`, ports 55432 and 56379). `tests/conftest.py` sets environment variables before
+importing the app (`DEMO_MODE=true`, `LLM_PROVIDER=fake`, `VECTOR_STORE=memory`, a new database per session). Auth fixtures: `agent_headers`, `admin_headers`, `viewer_headers`.
 
 | Folder | Proves |
 |---|---|
@@ -576,7 +573,7 @@ make demo TICKET=CD-1005
 make mcp              # optional MCP server (five read tools, stdio); needs MCP_ACCESS_TOKEN and JWT_SECRET
 PYTHONPATH=backend uv run python scripts/mcp_token.py --days 30    # create an MCP access token (a secret)
 make worker           # workflow worker for WORKER_MODE=queue (needs Redis)
-make test             # backend pytest, about three minutes (1,571 tests, 2026-12-05), offline
+make test             # starts the test services, then pytest (about 15 minutes); no API key
 make lint             # ruff
 make format           # ruff format
 git commit            # the pre-commit hook stamps each staged document with the time it changed
@@ -614,15 +611,15 @@ Git and GitHub flow is in [`docs/07_GIT_WORKFLOW.md`](docs/07_GIT_WORKFLOW.md). 
 - **Docker:** `backend/Dockerfile` (multi-stage, `python:3.12-slim`, non-root `app`, `HEALTHCHECK` on
   `/health/live`) built with context = repository root. `frontend/Dockerfile` (`node:22-alpine`,
   `output: "standalone"`, non-root, `HEALTHCHECK` on `/api/health`). Pin base images before production.
-- **Compose:** `frontend → backend → postgres, redis, qdrant` (all real services; SQLite and the in-memory store are for the offline tests), `depends_on: service_healthy`, named volumes,
+- **Compose:** `frontend → backend → postgres (with pgvector), redis`, plus the worker, `depends_on: service_healthy`, named volumes,
   `restart: unless-stopped`.
 - **Terraform:** roots `deployment/{aws,azure,gcp}` compose shared modules
   (networking, container-registry, secrets, compute, load-balancer, monitoring, redis). Environments are
   var-files (`environments/{dev,staging,prod}/terraform.tfvars`), never copies of code. Remote state via
   `backend.hcl` (git-ignored). Secrets only through `TF_VAR_*` environment variables, never in committed files.
 - **Mapping:** AWS = ECR/ECS Fargate/ALB/Secrets Manager/CloudWatch · Azure = ACR/Container Apps/Key Vault/
-  Log Analytics · GCP = Artifact Registry/Cloud Run/Secret Manager/Cloud Logging. Supabase, Qdrant Cloud
-  and the LLM API are external on every cloud.
+  Log Analytics · GCP = Artifact Registry/Cloud Run/Secret Manager/Cloud Logging. The LLM API is external; vectors live
+  in the application database.
 - **Scripts:** `deployment/scripts/{deploy,build_and_push,smoke_test,rollback,destroy}.sh <cloud> <env>`.
   `--auto-approve` is refused for staging and prod by the script itself.
 - **CI (GitHub Actions):** `test.yml` (ruff, pytest, npm lint/test/build per matrix), `security.yml`
@@ -643,6 +640,9 @@ embeddings and chat), the headed Playwright suite passed (7 tests), a full conta
 Postgres row, and the real Euron model ran the whole workflow. Not run: a real cloud, any CI run, row-level
 security enforced at runtime, and the model's quality at scale (the evaluation thresholds run on the
 offline fake pipeline). On 2026-12-05 the running Docker stack answered every read endpoint and a live write flow (RBAC 403s, refund pause, approve, reject, escalations, reply, request-info) on the real model, 47 of 48 checks (the one miss was a wrong status name in the check itself). The hardened MCP server was run as a separate stdio process and tested offline; Claude Desktop itself was not run. Later on 2026-12-05 the Knowledge Hub document upload ran live on the stack (upload indexed by the worker with real `euri-embedding` vectors in Qdrant, duplicate refused, search found it, delete removed vectors and the file), a full ticket run used the real model (CD-1003, five model calls, about 9,900 tokens), and all 18 console pages and every route they call answered; the headed browser test was not re-run after the Knowledge Hub pages were added.
+
+
+**2026-12-08 change:** SQLite, fakeredis and Qdrant were removed. Data, vectors (pgvector) and workflow checkpoints are in PostgreSQL; cache and queue in Redis. On 2026-12-08 the stack ran on this code: all five services healthy, demo login, knowledge search over pgvector and the CD-1002 refund (pause, approve, complete) worked. Document upload and the headed browser test were not re-run, and the full test suite has not completed since the last fixes.
 
 ---
 

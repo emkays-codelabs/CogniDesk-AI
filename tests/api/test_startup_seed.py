@@ -15,11 +15,12 @@ from app.repositories.customers import (
     WorkspaceRepository,
 )
 from app.repositories.tickets import TicketMessageRepository, TicketRepository
+from tests.pg import new_database
 
 
 @pytest.fixture
 def db_url(tmp_path, monkeypatch):
-    url = f"sqlite+aiosqlite:///{(tmp_path / 'startup.db').as_posix()}"
+    url = new_database()
     monkeypatch.setenv("DATABASE_URL", url)
     return url
 

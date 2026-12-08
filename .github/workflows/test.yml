@@ -13,6 +13,7 @@ jobs:
       - uses: astral-sh/setup-uv@v3
       - run: uv sync --frozen
       - run: uv run python -m ruff check .
+      - run: docker compose -f docker-compose.test.yml up -d --wait
       - run: uv run python -m pytest -q
   frontend:
     runs-on: ubuntu-latest

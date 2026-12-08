@@ -198,8 +198,8 @@ class TestItPointsAtTheRealFolders:
         section = README.split("## 7. Where to find things")[1].split("## 8.")[0]
         named = set(re.findall(r"`(docs/[a-z0-9_]+/|internal/)`", section))
 
-        assert {"docs/design/", "docs/adr/", "internal/"} <= named
-        assert [n for n in named if not (ROOT / n.rstrip("/")).exists()] == []
+        assert {"docs/adr/", "internal/"} <= named
+        assert [n for n in named if n != "internal/" and not (ROOT / n.rstrip("/")).exists()] == []
 
     def test_it_explains_the_branch_names_and_the_personal_overrides_file(self):
         assert "### 6.3 Branches and pull requests" in README

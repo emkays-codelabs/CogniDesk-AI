@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 from app.core.config import Settings
 from app.schemas.health import CheckResult
 
-_DATABASE_SCHEMES = {"sqlite+aiosqlite", "postgresql+asyncpg"}
+_DATABASE_SCHEMES = {"postgresql+asyncpg"}
 _REDIS_SCHEMES = {"redis", "rediss", "unix"}
 
 
@@ -23,18 +23,18 @@ def _check_database(settings: Settings) -> CheckResult:
 
 
 def _check_redis(settings: Settings) -> CheckResult:
-    # No URL (or USE_FAKE_REDIS) means fakeredis, which needs no configuration.
-    if settings.use_fake_redis or not settings.redis_url:
-        return _ok()
     if urlsplit(settings.redis_url).scheme in _REDIS_SCHEMES:
         return _ok()
     return _error("REDIS_URL must start with redis://, rediss:// or unix://")
 
 
 def _check_vector_store(settings: Settings) -> CheckResult:
-    if settings.vector_store == "memory" or settings.qdrant_url:
+    # pgvector lives in the application database, so it needs a PostgreSQL URL.
+    if settings.vector_store == "memory":
         return _ok()
-    return _error("QDRANT_URL is not set but VECTOR_STORE is qdrant")
+    if urlsplit(settings.database_url).scheme in _DATABASE_SCHEMES:
+        return _ok()
+    return _error("VECTOR_STORE is pgvector but DATABASE_URL is not PostgreSQL")
 
 
 def _check_llm(settings: Settings) -> CheckResult:

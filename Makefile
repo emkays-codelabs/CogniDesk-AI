@@ -1,4 +1,4 @@
-.PHONY: setup backend worker test lint format seed ingest mcp demo terraform-validate smoke
+.PHONY: setup backend worker test-services test lint format seed ingest mcp demo terraform-validate smoke
 
 # `uv run` uses .venv and the pytest `pythonpath` setting, so no PYTHONPATH juggling is needed.
 # `demo` runs scripts/demo.py on the offline fake model; `make demo TICKET=CD-1005` picks another ticket.
@@ -17,7 +17,10 @@ worker: export PYTHONPATH = backend
 worker:
 	uv run python -m app.worker
 
-test:
+test-services:
+	uv run python scripts/test_services.py
+
+test: test-services
 	uv run pytest
 
 lint:

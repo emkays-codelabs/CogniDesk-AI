@@ -1,7 +1,4 @@
-"""D1: every Postgres transaction carries `SET LOCAL app.tenant_id`, so row-level security can bind.
-
-SQLite has no row-level security and no such setting, so it must be left alone.
-"""
+"""D1: every transaction carries `SET LOCAL app.tenant_id`, so row-level security can bind."""
 
 import uuid
 
@@ -54,9 +51,7 @@ def test_a_value_that_is_not_a_uuid_is_refused_rather_than_interpolated():
     assert conn.statements == []
 
 
-def test_the_hook_is_registered_on_postgres_engines_only():
+def test_the_hook_is_registered_on_the_engine():
     pg = database._make_engine("postgresql+asyncpg://u:p@localhost:5432/cognidesk")
-    lite = database._make_engine("sqlite+aiosqlite:///:memory:")
 
     assert event.contains(pg.sync_engine, "begin", database.set_tenant)
-    assert not event.contains(lite.sync_engine, "begin", database.set_tenant)

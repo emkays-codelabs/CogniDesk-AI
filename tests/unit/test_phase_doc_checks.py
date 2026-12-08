@@ -30,6 +30,10 @@ MIN_BYTES = 200
 OWED: set[int] = set()
 
 
+NEEDS_INTERNAL = pytest.mark.skipif(
+    not (ROOT / "internal").exists(), reason="internal/ is local only (git-ignored)"
+)
+
 def _qna_is_git_ignored() -> bool:
     """A git-ignored Q&A file is absent from a clean clone, so it cannot be required there."""
     try:
@@ -244,6 +248,7 @@ class TestRequiredDocuments:
 
 
 class TestCompletion:
+    @NEEDS_INTERNAL
     def test_every_finished_phase_has_its_documents_or_is_owed(self):
         problems = []
         for phase in sorted(_finished_phases() - OWED):
@@ -289,7 +294,7 @@ class TestCompletion:
 
 
 class TestInternalFolderVisibility:
-    """The repository is public: the Q&A file is private; the other three documents are not."""
+    """The repository is public: nothing under internal/ is committed."""
 
     def _ignored(self, path: str) -> bool:
         return (
@@ -311,12 +316,12 @@ class TestInternalFolderVisibility:
             "internal/Phase01/03_INFRA_EVOLUTION.md",
         ],
     )
-    def test_the_other_three_documents_are_not_ignored_so_they_can_be_committed(self, path: str):
-        assert not self._ignored(path)
+    def test_the_other_three_documents_are_ignored_too(self, path: str):
+        assert self._ignored(path)
 
-    def test_no_interview_qna_file_is_already_tracked(self):
+    def test_nothing_under_internal_is_tracked(self):
         tracked = subprocess.run(
             ["git", "ls-files", "internal"], cwd=ROOT, capture_output=True, text=True
         ).stdout.split()
 
-        assert [p for p in tracked if p.endswith("04_INTERVIEW_QNA.md")] == []
+        assert tracked == []

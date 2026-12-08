@@ -3,10 +3,8 @@
 import uuid
 from collections.abc import AsyncIterator
 from contextvars import ContextVar
-from pathlib import Path
 
 from sqlalchemy import event
-from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -36,23 +34,8 @@ def set_tenant(conn) -> None:
 
 
 def _make_engine(url: str) -> AsyncEngine:
-    parsed = make_url(url)
-    is_sqlite = parsed.get_backend_name() == "sqlite"
-    if is_sqlite and parsed.database and parsed.database != ":memory:":
-        # SQLite will not create the directory itself.
-        Path(parsed.database).parent.mkdir(parents=True, exist_ok=True)
     engine = create_async_engine(url)
-    if parsed.get_backend_name() == "postgresql":
-        event.listen(engine.sync_engine, "begin", set_tenant)
-    if is_sqlite:
-
-        @event.listens_for(engine.sync_engine, "connect")
-        def _foreign_keys_on(dbapi_conn, _record) -> None:
-            # SQLite ignores foreign keys unless asked; Postgres would catch the bugs it hides.
-            cursor = dbapi_conn.cursor()
-            cursor.execute("PRAGMA foreign_keys=ON")
-            cursor.close()
-
+    event.listen(engine.sync_engine, "begin", set_tenant)
     return engine
 
 

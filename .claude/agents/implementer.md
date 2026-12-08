@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: "Delegate here to execute an approved plan from docs/plans/ or a single TASKS.md task: write the failing test, make it pass, and run lint. Not for planning or review."
+description: "Delegate here to execute an approved plan from .claude/plans/ or a single TASKS.md task: write the failing test, make it pass, and run lint. Not for planning or review."
 model: sonnet
 effort: high
 tools: Read, Grep, Glob, Edit, Write, Bash, Agent

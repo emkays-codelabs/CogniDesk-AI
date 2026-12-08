@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-import fakeredis
 import pytest
+import redis.asyncio as aioredis
 
 from app.services.retrieval_cache import RedisRetrievalCache
 from rag.chunking import chunk_article, load_article_files
@@ -15,6 +15,7 @@ from rag.retriever import (
     rewrite_query,
 )
 from rag.vector_store import InMemoryVectorStore
+from tests.pg import REDIS_URL
 
 KB = Path(__file__).resolve().parents[2] / "sample_data" / "knowledge_base"
 
@@ -196,7 +197,7 @@ async def test_llm_rerank_hook_reorders(index):
 async def test_cache_hit_skips_recompute_and_key_shape(index):
     emb, store, docs = index
     await store.add_documents(docs)
-    redis = fakeredis.FakeAsyncRedis(server=fakeredis.FakeServer(), decode_responses=True)
+    redis = aioredis.from_url(REDIS_URL, decode_responses=True)
     r = HybridRetriever(store, emb, docs, tenant="t1", cache=RedisRetrievalCache(redis))
     first = await r.retrieve("MFA lockout", category="login_issue", top_k=3)
     assert r.search_calls >= 1

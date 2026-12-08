@@ -19,7 +19,7 @@ data/
 .env
 .env.*
 CLAUDE.local.md
-docs/plans
+.claude/plans
 internal
 tests
 deployment

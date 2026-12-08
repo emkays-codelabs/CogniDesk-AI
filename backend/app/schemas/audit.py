@@ -1,4 +1,4 @@
-"""Audit log response types (docs/design/06_API_CONTRACT.md, Audit)."""
+"""Audit log response types (docs/06_API_CONTRACT.md, Audit)."""
 
 from datetime import datetime
 from typing import Any

@@ -2,9 +2,8 @@
 
 import math
 import re
-import sys
 from pathlib import Path
-from types import ModuleType, SimpleNamespace
+from types import SimpleNamespace
 
 import pytest
 
@@ -12,10 +11,11 @@ from rag.embeddings import FakeEmbeddings
 from rag.vector_store import (
     Document,
     InMemoryVectorStore,
-    QdrantVectorStore,
+    PgVectorStore,
     get_vector_store,
     reset_vector_store,
 )
+from tests.pg import new_database
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -97,39 +97,25 @@ def test_selector_returns_memory_store_and_caches():
     reset_vector_store()
 
 
-def test_selector_qdrant_constructs_lazily_without_network(monkeypatch):
-    calls = {}
-
-    class FakeClient:
-        def __init__(self, **kw):
-            calls.update(kw)
-
-    mod = ModuleType("qdrant_client")
-    mod.QdrantClient = FakeClient
-    monkeypatch.setitem(sys.modules, "qdrant_client", mod)
+def test_selector_picks_pgvector_without_connecting():
     settings = SimpleNamespace(
-        vector_store="qdrant",
-        qdrant_url="http://q:6333",
-        qdrant_api_key=SimpleNamespace(get_secret_value=lambda: "k"),
-        qdrant_collection="c",
-        embedding_dimensions=384,
+        vector_store="pgvector",
+        database_url="postgresql+asyncpg://u:p@nowhere:5432/db",
+        embedding_dimensions=3,
     )
-    store = get_vector_store(settings, fresh=True)
-    assert isinstance(store, QdrantVectorStore)
-    assert store._client is None  # nothing imported or connected yet
-    store._get_client()
-    assert calls["url"] == "http://q:6333"
+
+    assert isinstance(get_vector_store(settings, fresh=True), PgVectorStore)
     reset_vector_store()
 
 
-def test_qdrant_not_imported_at_module_level():
+def test_the_driver_is_not_imported_at_module_level():
     source = (ROOT / "rag" / "vector_store.py").read_text(encoding="utf-8")
     top_level = [ln for ln in source.splitlines() if ln.startswith(("import ", "from "))]
-    assert not any("qdrant_client" in ln for ln in top_level)
+    assert not any("psycopg" in ln for ln in top_level)
 
 
 def test_nothing_outside_rag_imports_concrete_stores():
-    pattern = re.compile(r"InMemoryVectorStore|QdrantVectorStore|rag\.vector_store")
+    pattern = re.compile(r"InMemoryVectorStore|PgVectorStore|rag\.vector_store")
     offenders = []
     for folder in ("backend", "agents", "memory", "integrations"):
         base = ROOT / folder
@@ -170,22 +156,41 @@ async def test_two_tenants_with_the_same_chunk_id_never_see_or_overwrite_each_ot
     ] == ["tenant two MFA lockout"]
 
 
-def test_qdrant_refuses_a_collection_with_another_vector_size(monkeypatch):
-    class Vectors:
-        size = 1024
+def _row(id_: str, vector: list[float], tenant: str = "a", **meta) -> Document:
+    return Document(id_, f"text {id_}", vector, {"tenant": tenant, **meta})
 
-    class FakeClient:
-        def collection_exists(self, name):
-            return True
 
-        def get_collection(self, name):
-            params = SimpleNamespace(vectors=Vectors())
-            return SimpleNamespace(config=SimpleNamespace(params=params))
+async def test_pgvector_ranks_filters_and_keeps_tenants_apart():
+    store = PgVectorStore(new_database(), 3)
+    assert await store.count() == 0
+    assert await store.search([1, 0, 0], filters={"tenant": "a"}) == []
 
-    mod = ModuleType("qdrant_client")
-    mod.models = SimpleNamespace()
-    monkeypatch.setitem(sys.modules, "qdrant_client", mod)
-    store = QdrantVectorStore("http://q:6333", None, "c", 384)
-    store._client = FakeClient()
-    with pytest.raises(ValueError, match="1024-dimension"):
-        store._ensure_collection()
+    await store.add_documents(
+        [
+            _row("near", [1, 0, 0], category="billing"),
+            _row("far", [0, 1, 0], category="other"),
+            _row("near", [1, 0, 0], tenant="b"),
+        ]
+    )
+
+    hits = await store.search([1, 0, 0], filters={"tenant": "a"})
+    assert [h.document.id for h in hits] == ["near", "far"]
+    assert hits[0].score == pytest.approx(1.0)
+    only = await store.search([1, 0, 0], filters={"tenant": "a", "category": "other"})
+    assert [h.document.id for h in only] == ["far"]
+    with pytest.raises(ValueError):
+        await store.search([1, 0, 0])
+
+    await store.delete(["near"], tenant="a")
+    assert await store.count() == 2
+    assert await store.search([1, 0, 0], filters={"tenant": "b"})
+    await store.clear()
+    assert await store.count() == 0
+
+
+async def test_pgvector_refuses_a_table_with_another_vector_size():
+    url = new_database()
+    await PgVectorStore(url, 3).add_documents([_row("one", [1, 0, 0])])
+
+    with pytest.raises(ValueError, match="3-dimension"):
+        await PgVectorStore(url, 4).add_documents([_row("two", [1, 0, 0, 0])])

@@ -1,6 +1,6 @@
 # PLAN.md — CogniDesk AI Project 1
 
-_Last updated: 2026-12-05 23:08 +0530_
+_Last updated: 2026-12-08 19:04 +0530_
 
 Build plan for the autonomous support-resolution platform. `CLAUDE.md` is the spec. `TASKS.md` is the order of work, and the phase exit criteria are at the end of this file. This file is the requirement catalog and the exit bar for the whole project.
 
@@ -111,7 +111,7 @@ as a v1 non-goal in `CLAUDE.md` §1. None is decided, and none may be built with
 | Upstream | Requirement | Where it stands |
 |---|---|---|
 | FR-05 | Ask clarifying questions, at most 2 turns, then hand off | No node and no requirement. The upstream graph has a `clarify` node; CogniDesk AI's does not. |
-| FR-21 | An approver may **edit** the arguments before approving | `docs/design/06_API_CONTRACT.md` offers approve and reject only. |
+| FR-21 | An approver may **edit** the arguments before approving | `docs/06_API_CONTRACT.md` offers approve and reject only. |
 | FR-29, FR-07 | Distil resolutions into reviewed **resolution cards** and index them | The learning loop (upstream journey J5; FR-29 is a Should). F6 retrieves past tickets but nothing distils them. |
 | FR-30 | Capture customer satisfaction score and agent feedback, linked to traces | No `feedback` table, route or requirement. The eval suite has no outcome signal without it. |
 | FR-35 | Analytics: autonomous rate, first response time, mean time to resolution, customer satisfaction score, cost, escalation reasons | `GET /dashboard/summary` returns counts, and `GET /analytics/summary` (built 2026-12-04) adds run counts, durations, approvals, escalations by team and cost with how many runs have a verified price. First response time, mean time to resolution and customer satisfaction score are not measured. These are the PRD's business objectives BO-1 to BO-7. |
@@ -227,7 +227,7 @@ Tasks: `TASKS.md`, Phase 2.
 
 **Files.** `backend/app/models/entities.py`, `backend/app/schemas/common.py`, `backend/app/core/database.py`, `backend/app/services/seed_service.py`, `backend/app/repositories/`, `database/schema.sql`, `database/rls_policies.sql`, `database/seed.sql`, `database/migrations/`, `sample_data/*.json`, `sample_data/knowledge_base/*.md`, seed bootstrap in the lifespan.
 
-**Tests.** Startup on an empty SQLite file with `DEMO_MODE=true` loads 13 tickets and 8 customers. Models and `schema.sql` agree on tables and column types. A second startup does not duplicate rows. Every data table has a not-null `tenant_id` and a row-level security (RLS) policy keyed on it, and a cross-tenant read returns nothing (D1).
+**Tests.** Startup on an empty database with `DEMO_MODE=true` loads 13 tickets and 8 customers. Models and `schema.sql` agree on tables and column types. A second startup does not duplicate rows. Every data table has a not-null `tenant_id` and a row-level security (RLS) policy keyed on it, and a cross-tenant read returns nothing (D1).
 
 **Demo checkpoint.** `make seed` loads sample data. Ticket `CD-1002` and customer records are readable from the database.
 
@@ -257,7 +257,7 @@ Tasks: `TASKS.md`, Phase 4.
 
 **Requirements.** F1, F4 (read side), contract rule in §12.
 
-**Files.** `backend/app/api/` ticket, customer, ticket-action, dashboard, audit, and settings routers, `backend/app/schemas/`, `backend/app/services/`, `docs/design/06_API_CONTRACT.md`, `tests/api/`.
+**Files.** `backend/app/api/` ticket, customer, ticket-action, dashboard, audit, and settings routers, `backend/app/schemas/`, `backend/app/services/`, `docs/06_API_CONTRACT.md`, `tests/api/`.
 
 **Tests.** `POST /api/v1/tickets` accepts email, chat, web, and API channels. List, get, and 404 behave as the contract says. Customer, subscription, workspace, and previous tickets load for a known demo customer. Ticket actions (`reply`, `request-info`, `escalate`, `PATCH`) follow the contract and return 403 for a viewer. `GET /dashboard/summary`, `GET /audit`, and `GET /settings` match the contract, and `/settings` never returns a key. Duplicate run-while-waiting is specified now and enforced in Phase 11.
 

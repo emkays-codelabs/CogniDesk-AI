@@ -10,7 +10,7 @@ description: >-
 
 # CogniDesk AI support platform
 
-_Last updated: 2026-12-06 18:24 +0530_
+_Last updated: 2026-12-08 19:04 +0530_
 
 ## The files, and which one to trust
 
@@ -20,8 +20,8 @@ _Last updated: 2026-12-06 18:24 +0530_
 | `TASKS.md` | Every task: what to build, files, **Needs**, **Done when**, branch, and the order. |
 | `PLAN.md` | Requirement IDs (F1-F14, N1-N8) and each phase's exit criteria and demo checkpoint. |
 | `MEMORY.md` | The honest status, locked decisions, open questions, and working agreements. |
-| `docs/design/05_ARCHITECTURE.md` | Component and infrastructure diagrams. |
-| `docs/design/06_API_CONTRACT.md` | Every route and payload type. |
+| `docs/05_ARCHITECTURE.md` | Component and infrastructure diagrams. |
+| `docs/06_API_CONTRACT.md` | Every route and payload type. |
 | `docs/07_GIT_WORKFLOW.md` | Branches, pull requests, promotion. |
 | `docs/01_BRD.md`, `02_PRD.md`, `03_HLD.md`, `04_LLD.md` | The upstream design of **Autonomous Customer Support and Resolution Platform (ACSRP)**, the full product this repository is a v1 of. Read for intent. |
 
@@ -75,7 +75,7 @@ tool to it; that is D3. See `.claude/rules/mcp.md`.
 3. Read the task's **Build / Files / Done when**, the phase in `PLAN.md`, the matching section of
    `CLAUDE.md`, and `MEMORY.md` for decisions that already apply.
 4. Name the requirement (F1-F14 or N1-N8) and the test that will prove it.
-5. A route or payload change updates `docs/design/06_API_CONTRACT.md`, `backend/app/schemas/`, and
+5. A route or payload change updates `docs/06_API_CONTRACT.md`, `backend/app/schemas/`, and
    `frontend/lib/types.ts` in the same change.
 6. Stay inside one layer (`CLAUDE.md` section 4.2):
    - `backend/app/api/` handles Hypertext Transfer Protocol (HTTP), validation, auth, role-based access control (RBAC), and background tasks. No business rules.

@@ -1,4 +1,4 @@
-"""Dashboard route (docs/design/06_API_CONTRACT.md, Dashboard). HTTP only."""
+"""Dashboard route (docs/06_API_CONTRACT.md, Dashboard). HTTP only."""
 
 from typing import Annotated
 

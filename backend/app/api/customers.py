@@ -1,4 +1,4 @@
-"""Customer routes (docs/design/06_API_CONTRACT.md, Customers). HTTP only; rules in the service."""
+"""Customer routes (docs/06_API_CONTRACT.md, Customers). HTTP only; rules in the service."""
 
 from typing import Annotated
 

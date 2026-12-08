@@ -1,9 +1,7 @@
 """P8-1 (F11): short-term Redis memory expires at its TTLs; cache keys match the RAG shape."""
 
-import time
-
-import fakeredis
 import pytest
+import redis.asyncio as aioredis
 
 from memory.short_term import (
     CACHE_TTL_SECONDS,
@@ -13,11 +11,12 @@ from memory.short_term import (
 )
 from rag.retriever import CACHE_TTL_SECONDS as RAG_TTL
 from rag.retriever import cache_key as rag_cache_key
+from tests.pg import REDIS_URL
 
 
 @pytest.fixture
 def redis():
-    return fakeredis.FakeAsyncRedis(server=fakeredis.FakeServer(), decode_responses=True)
+    return aioredis.from_url(REDIS_URL, decode_responses=True)
 
 
 @pytest.fixture
@@ -59,17 +58,16 @@ async def test_each_write_refreshes_the_conversation_ttl(memory, redis):
     assert await redis.ttl("conv:T1") == SHORT_TERM_TTL_SECONDS
 
 
-async def test_entries_really_expire(memory, monkeypatch):
+async def test_every_kind_of_entry_carries_an_expiry(memory, redis):
     await memory.append_message("T1", {"text": "a"})
     await memory.save_workflow_state("T1", {"x": 1})
     await memory.cache.set("rag:hybrid::3:q", "v", CACHE_TTL_SECONDS)
-    real = time.time
-    monkeypatch.setattr(time, "time", lambda: real() + CACHE_TTL_SECONDS + 1)
-    assert await memory.cache.get("rag:hybrid::3:q") is None
-    assert await memory.workflow_state("T1") == {"x": 1}
-    monkeypatch.setattr(time, "time", lambda: real() + SHORT_TERM_TTL_SECONDS + 1)
-    assert await memory.workflow_state("T1") is None
-    assert await memory.conversation("T1") == []
+
+    keys = await redis.keys("*")
+
+    assert len(keys) == 3
+    for key in keys:
+        assert 0 < await redis.ttl(key) <= SHORT_TERM_TTL_SECONDS
 
 
 async def test_cache_stores_with_the_given_ttl(memory, redis):

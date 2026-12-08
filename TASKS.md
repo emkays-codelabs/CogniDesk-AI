@@ -1,6 +1,6 @@
 # CogniDesk AI — Task tracker
 
-_Last updated: 2026-12-06 18:24 +0530_
+_Last updated: 2026-12-08 19:04 +0530_
 
 > Concise checklist for GitHub-visible progress.
 > Full plan and phase exit criteria: `PLAN.md` · Status and decisions: `MEMORY.md` · Spec: `CLAUDE.md`
@@ -134,7 +134,7 @@ The longest dependency chain is 16 tasks long.
   `settings.json`, and `docs/08_CLAUDE_SETUP.md`. `CLAUDE.md` is protected here: proposed edits go
   in the suggestions file, not into it. Every setting key was checked against the official docs first.
 - **Files:** `.claude/agents/`, `.claude/skills/`, `.claude/rules/`, `.claude/hooks/pre-commit.sh`,
-  `.claude/settings.json`, `.gitignore`, `docs/plans/`, `docs/08_CLAUDE_SETUP.md`,
+  `.claude/settings.json`, `.gitignore`, `.claude/plans/`, `docs/08_CLAUDE_SETUP.md`,
   `scripts/claude_usage/README.md`, `README.md`
 - **Done when:** `settings.json` parses and drops no existing permission; `opus` appears only on `planner`
   and `opus-consultant`; every agent has `name`, `description` containing "Delegate here", `model`, `tools`,
@@ -260,7 +260,7 @@ The longest dependency chain is 16 tasks long.
 **P1-14 · Audit fixes and decision records**
 - **Needs:** `P1-13`
 - **Build:** Fixes the findings of the 2026-11-03 repository audit. The test client imports the app directly instead of skipping; ruff leaves markdown alone; the product name CogniDesk AI reaches `pyproject.toml`, the API title and the document headings; stale facts are corrected in `MEMORY.md`, `PLAN.md`, `docs/05`, `docs/07`, `docs/08` and the Phase 1 documents; the branch convention names `docs/` and `chore/`; plan files get a naming rule and are not committed; the permission lists no longer allow deleting a branch; and `docs/adr/` records the architecture decisions, with D2 to D6 as proposed. A second pass corrects the task dependencies (P9-1 and P11-2), the package lines of five tasks, the upstream requirement ids that `PLAN.md` and `MEMORY.md` cite, the Kubernetes folder that was planned while undecided, and the run-route file.
-- **Files:** `docs/adr/`, `tests/unit/test_tracker.py`, `tests/unit/test_adr.py`, `tests/unit/test_repo_hygiene.py`, `tests/unit/test_docs_folder.py`, `tests/conftest.py`, `pyproject.toml`, `.gitignore`, `.claude/`, `CLAUDE.md`, `PLAN.md`, `TASKS.md`, `MEMORY.md`, `README.md`, `docs/design/05_ARCHITECTURE.md`, `docs/07_GIT_WORKFLOW.md`, `docs/08_CLAUDE_SETUP.md`, `docs/09_PHASE_DOCUMENTATION.md`, `internal/Phase01/`, `backend/app/main.py`
+- **Files:** `docs/adr/`, `tests/unit/test_tracker.py`, `tests/unit/test_adr.py`, `tests/unit/test_repo_hygiene.py`, `tests/unit/test_docs_folder.py`, `tests/conftest.py`, `pyproject.toml`, `.gitignore`, `.claude/`, `CLAUDE.md`, `PLAN.md`, `TASKS.md`, `MEMORY.md`, `README.md`, `docs/05_ARCHITECTURE.md`, `docs/07_GIT_WORKFLOW.md`, `docs/08_CLAUDE_SETUP.md`, `docs/09_PHASE_DOCUMENTATION.md`, `internal/Phase01/`, `backend/app/main.py`
 - **Done when:** The new tests fail on the audited state and pass now; the tracker counters, rows, definitions, `Needs` lines and branch prefixes are checked by a test; `PLAN.md` and `CLAUDE.md` give every phase the same status; `docs/adr/` has an index and twelve records; and the old-name guard catches the escaped and underscore forms it missed.
 - **Note:** left for the owner: promoting `development` to `main`, branch protection, and the untracked `docs/10_PROMPT_COST.md`. The unused language-model packages stay installed and are now explained rather than removed. No application behaviour changes beyond the API title.
 
@@ -274,7 +274,7 @@ The longest dependency chain is 16 tasks long.
 **P1-16 · Design documents in docs/design/**
 - **Needs:** `P1-15`
 - **Build:** At the owner's request `05_ARCHITECTURE.md` and `06_API_CONTRACT.md` move into `docs/design/`. Both are CogniDesk AI's own design (the diagrams, and the contract that code follows), kept apart from the process documents in `docs/`. They keep their numbers, so the numbering stays shared and unbroken across `docs/` and `docs/design/`. Every reference is updated: the stamp list, `CLAUDE.md`, `PLAN.md`, `TASKS.md`, `MEMORY.md`, `README.md`, `docs/07`, the `.claude` skill and agent, and the docstring in the health tests. The links inside `05` to the upstream HLD and LLD now point one folder up.
-- **Files:** `docs/design/05_ARCHITECTURE.md`, `docs/design/06_API_CONTRACT.md`, `scripts/stamp_docs.py`, `CLAUDE.md`, `PLAN.md`, `TASKS.md`, `MEMORY.md`, `README.md`, `docs/07_GIT_WORKFLOW.md`, `.claude/`, `tests/unit/test_docs_folder.py`, `tests/unit/test_repo_hygiene.py`, `tests/api/test_health.py`
+- **Files:** `docs/05_ARCHITECTURE.md`, `docs/06_API_CONTRACT.md`, `scripts/stamp_docs.py`, `CLAUDE.md`, `PLAN.md`, `TASKS.md`, `MEMORY.md`, `README.md`, `docs/07_GIT_WORKFLOW.md`, `.claude/`, `tests/unit/test_docs_folder.py`, `tests/unit/test_repo_hygiene.py`, `tests/api/test_health.py`
 - **Done when:** The two files are in `docs/design/` and nowhere else; numbers run 01 to 10 across both folders with no gap; no tracked file uses the old flat paths, including the markdown-escaped form; the stamp list names the new paths and every listed file exists; and every relative link still resolves.
 - **Note:** the move was made with `git mv`, so history follows. The earlier tasks' texts (P1-7) name the files without a folder and are left as written. No application code changes.
 
@@ -384,7 +384,7 @@ The longest dependency chain is 16 tasks long.
 ## Phase 4 — Support API
 
 > Depends on: P2-3 and P3-1. Unblocks: Phase 12. Does not block Phases 5, 6, or 7.
-> `docs/design/06_API_CONTRACT.md` already describes every route, so P4-1 reviews it against the schemas.
+> `docs/06_API_CONTRACT.md` already describes every route, so P4-1 reviews it against the schemas.
 > Merge order: P4-1 first, so ticket and customer work share a written contract. P4-2 and P4-3 in parallel after it. P4-4 after P4-2. P4-5 after P2-3 and P3-1.
 
 | Task | Covers | Branch | Status |
@@ -399,8 +399,8 @@ The longest dependency chain is 16 tasks long.
 
 **P4-1 · Ticket and customer API contract**
 - **Needs:** `P2-1`
-- **Build:** Review `docs/design/06_API_CONTRACT.md` against the Pydantic schemas and write the request and response models for tickets and customers. Contract, schemas, and `frontend/lib/types.ts` change together from here on.
-- **Files:** `backend/app/schemas/` (ticket, customer), `docs/design/06_API_CONTRACT.md`
+- **Build:** Review `docs/06_API_CONTRACT.md` against the Pydantic schemas and write the request and response models for tickets and customers. Contract, schemas, and `frontend/lib/types.ts` change together from here on.
+- **Files:** `backend/app/schemas/` (ticket, customer), `docs/06_API_CONTRACT.md`
 - **Done when:** Schemas serialize to the shapes in the contract (`TicketSummary`, `Ticket`, `TicketDetail`, `Customer`, `CustomerDetail`) with tests.
 
 **P4-2 · Ticket API**

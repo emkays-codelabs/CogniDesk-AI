@@ -1,4 +1,4 @@
-"""Knowledge response types (docs/design/06_API_CONTRACT.md, Knowledge base)."""
+"""Knowledge response types (docs/06_API_CONTRACT.md, Knowledge base)."""
 
 from datetime import datetime
 from typing import Literal

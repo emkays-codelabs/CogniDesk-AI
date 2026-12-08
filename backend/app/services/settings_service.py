@@ -21,8 +21,8 @@ def get_settings_view() -> SettingsView:
             tracing=s.langchain_tracing_v2,
         ),
         vector_store=s.vector_store,
-        redis="fake" if s.use_fake_redis or not s.redis_url else "real",
-        database="sqlite" if s.database_url.startswith("sqlite") else "postgres",
+        redis="real",
+        database="postgres",
         approval_policy=ApprovalPolicy(
             refunds_require_approval=s.approval_required_for_refunds,
             max_refund_without_approval=s.max_refund_without_approval,

@@ -1,4 +1,4 @@
-"""Knowledge routes (docs/design/06_API_CONTRACT.md, Knowledge base). HTTP only."""
+"""Knowledge routes (docs/06_API_CONTRACT.md, Knowledge base). HTTP only."""
 
 from typing import Annotated
 
@@ -138,7 +138,7 @@ async def config() -> KnowledgeConfig:
         embedding_model=s.embedding_model,
         embedding_dimensions=s.embedding_dimensions,
         vector_store=s.vector_store,
-        collection=s.qdrant_collection,
+        collection="knowledge_vectors",
         chunk_window=chunking.WINDOW,
         chunk_overlap=chunking.OVERLAP,
         max_upload_mb=s.max_upload_mb,

@@ -1,4 +1,4 @@
-"""Auth request and response bodies (docs/design/06_API_CONTRACT.md, Auth)."""
+"""Auth request and response bodies (docs/06_API_CONTRACT.md, Auth)."""
 
 from pydantic import BaseModel, ConfigDict, model_validator
 

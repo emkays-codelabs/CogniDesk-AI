@@ -93,7 +93,6 @@ def main() -> int:
     if os.environ.get("DEMO_REAL_LLM") != "1":
         os.environ["LLM_PROVIDER"] = "fake"
         os.environ["EMBEDDING_PROVIDER"] = "fake"
-        os.environ["USE_FAKE_REDIS"] = "true"
     ticket = os.environ.get("TICKET", "CD-1002").strip() or "CD-1002"
     return 0 if run(ticket) else 1
 

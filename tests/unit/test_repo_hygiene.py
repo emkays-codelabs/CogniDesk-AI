@@ -17,6 +17,10 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
+NEEDS_INTERNAL = pytest.mark.skipif(
+    not (ROOT / "internal").exists(), reason="internal/ is local only (git-ignored)"
+)
+
 def _read(name: str) -> str:
     return (ROOT / name).read_text(encoding="utf-8").replace("\r\n", "\n")
 
@@ -89,7 +93,7 @@ class TestVersionAndIdentity:
             "PLAN.md",
             "TASKS.md",
             "MEMORY.md",
-            "docs/design/05_ARCHITECTURE.md",
+            "docs/05_ARCHITECTURE.md",
             "docs/07_GIT_WORKFLOW.md",
         ],
     )
@@ -115,10 +119,11 @@ class TestIgnoreRules:
             "terraform.tfvars",
             "infra/backend.hcl",
             ".claude/settings.local.json",
-            "docs/plans/p2-1.md",
+            ".claude/plans/p2-1.md",
             "docs/10_PROMPT_COST.md",
             "CLAUDE.local.md",
             "internal/Phase07/04_INTERVIEW_QNA.md",
+            "internal/Phase01/01_CODEBASE_EXPLAINED.md",
         ],
     )
     def test_these_are_ignored(self, path):
@@ -132,8 +137,7 @@ class TestIgnoreRules:
             ".claude/agents/planner.md",
             ".claude/commands/review.md",
             ".mcp.json",
-            "docs/plans/.gitkeep",
-            "internal/Phase01/01_CODEBASE_EXPLAINED.md",
+            ".claude/plans/.gitkeep",
         ],
     )
     def test_these_are_not_ignored(self, path):
@@ -297,6 +301,7 @@ class TestDocumentsHaveNotDrifted:
             r"\| `CLAUDE.md` \| repository root \| \d+ \|", _read("docs/08_CLAUDE_SETUP.md")
         )
 
+    @NEEDS_INTERNAL
     def test_phase_1_documents_say_their_test_counts_are_a_snapshot(self):
         text = _read("internal/Phase01/01_CODEBASE_EXPLAINED.md")
 
@@ -354,19 +359,19 @@ class TestDesignFolder:
     def test_the_stamp_list_names_the_moved_documents_at_their_new_paths(self):
         stamper = _read("scripts/stamp_docs.py")
 
-        assert "docs/design/05_ARCHITECTURE.md" in stamper
-        assert "docs/design/06_API_CONTRACT.md" in stamper
+        assert "docs/05_ARCHITECTURE.md" in stamper
+        assert "docs/06_API_CONTRACT.md" in stamper
 
     def test_the_spec_layout_shows_the_design_folder(self):
         layout = _read("CLAUDE.md").split("### 4.3 Folder layout")[1].split("## 5.")[0]
 
-        assert "design/ 05_ARCHITECTURE.md · 06_API_CONTRACT.md" in layout
+        assert "05_ARCHITECTURE.md · 06_API_CONTRACT.md" in layout
 
     def test_the_moved_architecture_document_does_not_call_the_upstream_design_this_folder(self):
-        text = _read("docs/design/05_ARCHITECTURE.md")
+        text = _read("docs/05_ARCHITECTURE.md")
 
         assert "in this folder" not in text
-        assert "../03_HLD.md" in text
+        assert "](03_HLD.md)" in text
 
 
 class TestClaudeLocalFiles:
@@ -377,6 +382,7 @@ class TestClaudeLocalFiles:
         assert "git-ignored" in layout.split("CLAUDE.local.md")[1].splitlines()[0]
 
 
+@NEEDS_INTERNAL
 class TestPhase1DocumentsQuoteTrueFacts:
     """The Phase 1 documents state sizes and names. These tests stop them drifting from the code."""
 

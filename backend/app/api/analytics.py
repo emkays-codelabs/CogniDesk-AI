@@ -1,4 +1,4 @@
-"""Analytics route (docs/design/06_API_CONTRACT.md, Analytics). HTTP only."""
+"""Analytics route (docs/06_API_CONTRACT.md, Analytics). HTTP only."""
 
 from typing import Annotated
 

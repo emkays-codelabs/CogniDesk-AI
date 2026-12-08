@@ -13,11 +13,8 @@ SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "demo.py"
 
 @pytest.fixture(autouse=True)
 def _fresh(fresh_db):
-    from app.services import workflow_service
 
-    workflow_service.reset_checkpointer()
     yield
-    workflow_service.reset_checkpointer()
 
 
 def _demo():

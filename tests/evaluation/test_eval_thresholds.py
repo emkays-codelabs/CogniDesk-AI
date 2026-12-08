@@ -46,9 +46,7 @@ def _text(case) -> str:
 @pytest.fixture
 def runs(fresh_db, client, agent_headers):
     """Run each ticket case once; return {case id: final workflow state}."""
-    from app.services import workflow_service
 
-    workflow_service.reset_checkpointer()
     results = {}
     for case in TICKET_CASES:
         page = client.get(
@@ -61,7 +59,6 @@ def runs(fresh_db, client, agent_headers):
             f"/api/v1/tickets/{ticket_id}/workflow", headers=agent_headers
         ).json()
     yield results
-    workflow_service.reset_checkpointer()
 
 
 async def _hit_rate() -> float:

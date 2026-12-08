@@ -36,10 +36,8 @@ class Settings(BaseSettings):
     supabase_jwt_secret: SecretStr = SecretStr("")
 
     # Storage
-    database_url: str = "sqlite+aiosqlite:///./data/support.db"
-    checkpoint_db_path: str = "./data/checkpoints.db"
-    redis_url: str = ""
-    use_fake_redis: bool = False
+    database_url: str = "postgresql+asyncpg://cognidesk:cognidesk-local@localhost:5432/cognidesk"
+    redis_url: str = "redis://localhost:6379/0"
 
     # LLM and embeddings
     llm_provider: str = "fake"
@@ -59,10 +57,7 @@ class Settings(BaseSettings):
     embedding_dimensions: int = 384
 
     # Vector store
-    vector_store: Literal["memory", "qdrant"] = "memory"
-    qdrant_url: str = ""
-    qdrant_api_key: SecretStr = SecretStr("")
-    qdrant_collection: str = "cognidesk_knowledge"
+    vector_store: Literal["memory", "pgvector"] = "memory"
 
     # Policy and limits
     approval_required_for_refunds: bool = True

@@ -20,11 +20,10 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
-from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from agents.checkpointer import is_memory, open_checkpointer
+from agents.checkpointer import open_checkpointer
 from agents.graph import build_graph
 from agents.nodes.common import GraphDeps
 from agents.nodes.decision import pending_approval_actions
@@ -53,8 +52,6 @@ AI_AUTHOR = "CogniDesk AI"
 # A run still marked running after this long is treated as dead (a restart drops in-flight runs).
 RUN_STALE_AFTER = timedelta(minutes=15)
 
-_memory_saver: InMemorySaver | None = None
-
 
 class RunConflict(Exception):
     """The ticket is waiting on an approval, or the run is not in a state that allows this."""
@@ -64,22 +61,9 @@ class RunNotFound(Exception):
     pass
 
 
-def reset_checkpointer() -> None:
-    """Forget the in-memory checkpoints (tests start every case from nothing)."""
-    global _memory_saver
-    _memory_saver = None
-
-
 @asynccontextmanager
 async def _saver() -> AsyncIterator[BaseCheckpointSaver]:
-    global _memory_saver
-    path = get_settings().checkpoint_db_path
-    if is_memory(path):
-        if _memory_saver is None:
-            _memory_saver = InMemorySaver()
-        yield _memory_saver
-        return
-    async with open_checkpointer(path) as saver:
+    async with open_checkpointer(get_settings().database_url) as saver:
         yield saver
 
 

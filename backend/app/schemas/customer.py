@@ -1,4 +1,4 @@
-"""Customer response types (docs/design/06_API_CONTRACT.md, Customers)."""
+"""Customer response types (docs/06_API_CONTRACT.md, Customers)."""
 
 from datetime import datetime
 

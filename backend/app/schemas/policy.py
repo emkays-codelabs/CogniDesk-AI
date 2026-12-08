@@ -1,4 +1,4 @@
-"""Tools-and-policies view (docs/design/06_API_CONTRACT.md, Policies)."""
+"""Tools-and-policies view (docs/06_API_CONTRACT.md, Policies)."""
 
 from pydantic import BaseModel
 

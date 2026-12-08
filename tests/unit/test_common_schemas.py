@@ -3,7 +3,7 @@ from pathlib import Path
 
 from app.schemas.common import Category, Channel, Severity, TicketStatus
 
-CONTRACT = Path(__file__).resolve().parents[2] / "docs" / "design" / "06_API_CONTRACT.md"
+CONTRACT = Path(__file__).resolve().parents[2] / "docs" / "06_API_CONTRACT.md"
 
 
 def values(enum) -> list[str]:

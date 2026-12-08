@@ -1,4 +1,4 @@
-"""Approval and escalation routes (docs/design/06_API_CONTRACT.md, Approvals and Escalations).
+"""Approval and escalation routes (docs/06_API_CONTRACT.md, Approvals and Escalations).
 
 HTTP only. Approve and reject need the `agent` role (a viewer gets 403), and a decision on a run
 that is not paused is 409.

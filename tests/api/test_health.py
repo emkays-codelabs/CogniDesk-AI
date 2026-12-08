@@ -1,4 +1,4 @@
-"""P1-2: health probes and request ids (N3). See docs/design/06_API_CONTRACT.md, Health section."""
+"""P1-2: health probes and request ids (N3). See docs/06_API_CONTRACT.md, Health section."""
 
 import pytest
 from fastapi import FastAPI
@@ -69,13 +69,10 @@ class TestHealth:
         assert body["checks"]["database"]["status"] == "ok"
 
     def test_ready_details_never_leak_urls_passwords_or_keys(self, monkeypatch: pytest.MonkeyPatch):
-        monkeypatch.setenv("VECTOR_STORE", "qdrant")
-        monkeypatch.setenv("QDRANT_URL", "")
-        monkeypatch.setenv("QDRANT_API_KEY", "qdrant-secret-key")
+        monkeypatch.setenv("VECTOR_STORE", "pgvector")
         # Every URL below is invalid on purpose: a check only builds its detail text on failure,
         # so a valid URL would never exercise the code that could leak it.
         monkeypatch.setenv("DATABASE_URL", "mysql://app:hunter2@db.example.com/x")
-        monkeypatch.setenv("USE_FAKE_REDIS", "false")
         monkeypatch.setenv("REDIS_URL", "ftp://:redis-pass@cache.example.com")
         monkeypatch.setenv("LLM_PROVIDER", "openai")
         monkeypatch.setenv("LLM_API_KEY", "")
@@ -94,7 +91,6 @@ class TestHealth:
         for secret in (
             "hunter2",
             "db.example.com",
-            "qdrant-secret-key",
             "redis-pass",
             "cache.example.com",
         ):
@@ -104,11 +100,9 @@ class TestHealth:
         ("env", "check"),
         [
             ({"DATABASE_URL": "mysql://app@db/x"}, "database"),
-            # fake Redis ignores the URL, so a real Redis has to be selected for it to matter
-            ({"USE_FAKE_REDIS": "false", "REDIS_URL": "http://cache:6379"}, "redis"),
-            ({"VECTOR_STORE": "qdrant"}, "vector_store"),
+            ({"REDIS_URL": "http://cache:6379"}, "redis"),
         ],
-        ids=["unsupported-database", "bad-redis-scheme", "qdrant-without-url"],
+        ids=["unsupported-database", "bad-redis-scheme"],
     )
     def test_each_check_can_fail_on_its_own(
         self, monkeypatch: pytest.MonkeyPatch, env: dict[str, str], check: str
@@ -122,15 +116,6 @@ class TestHealth:
         assert body["checks"][check]["status"] == "error"
         others = {name: c["status"] for name, c in body["checks"].items() if name != check}
         assert set(others.values()) == {"ok"}
-
-    def test_fake_redis_ignores_a_malformed_redis_url(self, monkeypatch: pytest.MonkeyPatch):
-        monkeypatch.setenv("USE_FAKE_REDIS", "true")
-        monkeypatch.setenv("REDIS_URL", "http://cache:6379")
-
-        with TestClient(create_app()) as client:
-            body = client.get("/health/ready").json()
-
-        assert body["checks"]["redis"]["status"] == "ok"
 
 
 class TestRequestId:

@@ -1,4 +1,6 @@
-"""Offline test harness (F14): no network, no API key, throwaway data.
+"""Offline test harness (F14): no outside network, no API key, throwaway data.
+
+Needs the local Postgres and Redis of docker-compose.test.yml (`make test-services`).
 
 The environment is fixed at import time, before any test module imports `app`, so settings and
 the app factory always see the offline profile, even if a developer has real keys exported.
@@ -13,6 +15,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+import redis
+from sqlalchemy.ext import asyncio as sa_asyncio
+from sqlalchemy.pool import NullPool
+
+from tests.pg import REDIS_URL, drop_databases, new_database
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -24,12 +31,11 @@ OFFLINE_ENV = {
     "ENVIRONMENT": "test",
     "LLM_PROVIDER": "fake",
     "VECTOR_STORE": "memory",
-    "USE_FAKE_REDIS": "true",
-    "DATABASE_URL": f"sqlite+aiosqlite:///{(_DATA_DIR / 'test.db').as_posix()}",
-    "CHECKPOINT_DB_PATH": ":memory:",
+    "REDIS_URL": REDIS_URL,
+    "DATABASE_URL": new_database(),
+    "DOCUMENT_STORAGE_PATH": str(_DATA_DIR / "documents"),
     # Blank every credential so a key exported in the developer's shell cannot reach a test.
     "LLM_API_KEY": "",
-    "QDRANT_API_KEY": "",
     "LANGCHAIN_API_KEY": "",
     "LANGCHAIN_TRACING_V2": "false",
     "SUPABASE_JWT_SECRET": "",
@@ -47,6 +53,10 @@ _BLANKED = {
     "EMBEDDING_DIMENSIONS": "384",
 }
 os.environ.update(OFFLINE_ENV | _BLANKED)
+
+# Tests run several event loops, and a pooled asyncpg connection belongs to one: do not pool.
+_create_engine = sa_asyncio.create_async_engine
+sa_asyncio.create_async_engine = lambda url, **kw: _create_engine(url, poolclass=NullPool, **kw)
 
 from app.core.config import get_settings  # noqa: E402  (must follow the environment setup above)
 
@@ -108,12 +118,20 @@ def _fresh_settings() -> Iterator[None]:
 
 @pytest.fixture(autouse=True)
 def _fresh_redis() -> Iterator[None]:
-    """Each test gets an empty fake Redis, so rate-limit counters never leak between tests."""
+    """Each test gets an empty Redis, so rate-limit counters never leak between tests."""
     from app.core.redis import get_redis
 
+    with redis.Redis.from_url(REDIS_URL) as server:
+        server.flushdb()
     get_redis.cache_clear()
     yield
     get_redis.cache_clear()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _drop_test_databases() -> Iterator[None]:
+    yield
+    drop_databases()
 
 
 @pytest.fixture

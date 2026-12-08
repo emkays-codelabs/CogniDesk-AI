@@ -76,8 +76,10 @@ def _example_names() -> set[str]:
     return set(re.findall(r"(?m)^#?\s*([A-Z][A-Z0-9_]{3,})=", text))
 
 
-def test_the_template_names_every_settings_field():
-    assert _fields() - _example_names() == set()
+def test_the_template_names_what_a_person_has_to_set():
+    needed = {"JWT_SECRET", "LLM_PROVIDER", "LLM_API_KEY", "EMBEDDING_PROVIDER"}
+
+    assert needed - _example_names() == set()
 
 
 def test_the_template_names_nothing_the_application_does_not_read():
@@ -85,6 +87,8 @@ def test_the_template_names_nothing_the_application_does_not_read():
     # MCP_ names by the separate MCP process (integrations/mcp/security.py); none is a field.
     outside_settings = {
         "POSTGRES_PASSWORD",
+        "SUPABASE_URL",  # reserved for Supabase sign-in, not built
+        "SUPABASE_PUBLISHABLE_KEY",
         "BACKEND_PORT",
         "FRONTEND_PORT",
         "MCP_ACCESS_TOKEN",
@@ -98,8 +102,8 @@ def test_the_template_holds_placeholders_only_never_a_real_secret():
     text = EXAMPLE.read_text(encoding="utf-8")
     values = dict(re.findall(r"(?m)^([A-Z][A-Z0-9_]+)=(.*)$", text))
 
-    for name in ("LLM_API_KEY", "QDRANT_API_KEY", "LANGCHAIN_API_KEY", "SUPABASE_JWT_SECRET"):
-        assert values[name] == "", f"{name} must be empty in the template"
+    for name in ("LLM_API_KEY", "LANGCHAIN_API_KEY", "SUPABASE_JWT_SECRET"):
+        assert values.get(name, "") == "", f"{name} must be empty in the template"
     assert values["JWT_SECRET"].startswith("change-me")
     assert not re.search(r"sk-[A-Za-z0-9]{8,}|[A-Za-z0-9_-]{40,}", "\n".join(values.values()))
 

@@ -1,4 +1,4 @@
-"""Tool introspection route (docs/design/06_API_CONTRACT.md, MCP). HTTP only."""
+"""Tool introspection route (docs/06_API_CONTRACT.md, MCP). HTTP only."""
 
 from fastapi import APIRouter, Depends
 

@@ -1,4 +1,4 @@
-"""Audit log route (docs/design/06_API_CONTRACT.md, Audit). HTTP only."""
+"""Audit log route (docs/06_API_CONTRACT.md, Audit). HTTP only."""
 
 from typing import Annotated
 

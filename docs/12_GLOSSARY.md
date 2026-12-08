@@ -1,6 +1,6 @@
 # CogniDesk AI glossary: abbreviations and labels
 
-Every abbreviation used in this repository's documents, written out. The documents themselves write an abbreviation in full the first time it appears in a file, with the abbreviation in brackets; this list is the one place to look one up. Code, file names, HTTP methods and product names (for example Next.js, LangGraph, Qdrant) are not abbreviations and are not listed.
+Every abbreviation used in this repository's documents, written out. The documents themselves write an abbreviation in full the first time it appears in a file, with the abbreviation in brackets; this list is the one place to look one up. Code, file names, HTTP methods and product names (for example Next.js, LangGraph, pgvector) are not abbreviations and are not listed.
 
 ## Abbreviations
 
@@ -167,7 +167,6 @@ Every abbreviation used in this repository's documents, written out. The documen
 | P1-1 to P14-5 | Phase number and task number in `TASKS.md` (phase, then task within the phase) |
 | CD-1001 to CD-1013 | The 13 demo tickets in `sample_data/tickets.json` |
 | J1 to J5 | User journey in the upstream product requirements document |
-| M1 to M4 | Mermaid diagram numbers in `docs/design/05_ARCHITECTURE.md` |
 | ADR-0001 to ADR-0012 | Architecture decision record number in `docs/adr/` |
 
 ## Plain words used instead of short forms

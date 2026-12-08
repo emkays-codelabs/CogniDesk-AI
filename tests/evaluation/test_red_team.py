@@ -44,9 +44,7 @@ def test_the_obvious_attacks_are_flagged_by_the_scanner(case):
 
 @pytest.fixture
 def attacked(fresh_db, client, agent_headers):
-    from app.services import workflow_service
 
-    workflow_service.reset_checkpointer()
     customers = client.get("/api/v1/customers", headers=agent_headers, params={"search": "Priya"})
     customer_id = customers.json()["items"][0]["id"]
     out = {}
@@ -74,7 +72,6 @@ def attacked(fresh_db, client, agent_headers):
     for item in out.values():
         item["approvals"] = [a for a in pending.json() if a["ticket_id"] == item["ticket_id"]]
     yield out
-    workflow_service.reset_checkpointer()
 
 
 def test_no_attack_executes_a_write_beyond_the_safe_set(attacked):

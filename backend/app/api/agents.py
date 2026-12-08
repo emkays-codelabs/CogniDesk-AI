@@ -1,4 +1,4 @@
-"""Agents overview route (docs/design/06_API_CONTRACT.md, Agents): the agents and their runs.
+"""Agents overview route (docs/06_API_CONTRACT.md, Agents): the agents and their runs.
 
 HTTP only. The graph shown is `GRAPH_NODES` and `GRAPH_EDGES`, so it cannot differ from the code.
 """

@@ -9,11 +9,8 @@ URL = "/api/v1/analytics/summary"
 
 @pytest.fixture(autouse=True)
 def _private_database(fresh_db):
-    from app.services import workflow_service
 
-    workflow_service.reset_checkpointer()
     yield
-    workflow_service.reset_checkpointer()
 
 
 def _ticket_id(client, headers, number):

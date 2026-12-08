@@ -47,7 +47,6 @@ class TestSettings:
         assert settings.vector_store == "memory"
         assert settings.approval_required_for_refunds is True
         assert settings.max_refund_without_approval == 0
-        assert settings.qdrant_collection == "cognidesk_knowledge"
         assert settings.rate_limit_per_minute == 120
 
     def test_get_settings_is_cached_until_cleared(self, monkeypatch: pytest.MonkeyPatch):
@@ -116,8 +115,10 @@ class TestRedaction:
     def test_an_unset_secret_dumps_as_empty_not_as_masked(self):
         assert get_settings().model_dump()["llm_api_key"] == ""
 
-    def test_a_url_without_a_password_is_left_alone(self):
-        assert get_settings().model_dump()["database_url"].startswith("sqlite+aiosqlite:///")
+    def test_a_url_without_a_password_is_left_alone(self, monkeypatch):
+        monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://db/cognidesk")
+
+        assert get_settings().model_dump()["database_url"] == "postgresql+asyncpg://db/cognidesk"
 
 
 class TestJsonLogging:

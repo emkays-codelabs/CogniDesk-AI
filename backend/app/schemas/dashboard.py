@@ -1,4 +1,4 @@
-"""Dashboard summary (docs/design/06_API_CONTRACT.md, Dashboard)."""
+"""Dashboard summary (docs/06_API_CONTRACT.md, Dashboard)."""
 
 from typing import Any
 

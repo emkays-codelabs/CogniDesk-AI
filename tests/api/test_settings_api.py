@@ -7,11 +7,9 @@ pytestmark = pytest.mark.filterwarnings("ignore:The HMAC key:UserWarning")
 SETTINGS = "/api/v1/settings"
 SECRETS = {
     "LLM_API_KEY": "sk-test-llm-SECRET-123",
-    "QDRANT_API_KEY": "qdrant-SECRET-456",
     "LANGCHAIN_API_KEY": "lc-SECRET-789",
     "JWT_SECRET": "jwt-SECRET-000",
     "SUPABASE_JWT_SECRET": "supa-SECRET-111",
-    "QDRANT_URL": "https://qdrant.internal.example:6333",
     "REDIS_URL": "redis://:redis-SECRET-222@cache.internal.example:6379/0",
     "DATABASE_URL": "postgresql+asyncpg://user:db-SECRET-333@db.internal.example/app",
 }
@@ -37,8 +35,8 @@ def test_defaults_match_the_contract(client, viewer_headers):
             "tracing": False,
         },
         "vector_store": "memory",
-        "redis": "fake",
-        "database": "sqlite",
+        "redis": "real",
+        "database": "postgres",
         "approval_policy": {
             "refunds_require_approval": True,
             "max_refund_without_approval": 0,
@@ -54,7 +52,6 @@ def test_a_configured_key_is_a_boolean_and_nothing_secret_is_returned(
     for name, value in SECRETS.items():
         if name != "DATABASE_URL":
             monkeypatch.setenv(name, value)
-    monkeypatch.setenv("USE_FAKE_REDIS", "false")
     monkeypatch.setenv("LANGCHAIN_TRACING_V2", "true")
     from app.core import config
 

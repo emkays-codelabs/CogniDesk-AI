@@ -1,4 +1,4 @@
-"""P4-1: ticket and customer schemas serialize to the shapes in docs/design/06_API_CONTRACT.md."""
+"""P4-1: ticket and customer schemas serialize to the shapes in docs/06_API_CONTRACT.md."""
 
 from datetime import UTC, datetime
 

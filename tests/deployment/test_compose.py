@@ -20,10 +20,10 @@ def test_the_project_is_named_cognidesk():
 
 
 def test_the_six_services_exist():
-    assert set(SERVICES) == {"frontend", "backend", "worker", "postgres", "redis", "qdrant"}
+    assert set(SERVICES) == {"frontend", "backend", "worker", "postgres", "redis"}
 
 
-@pytest.mark.parametrize("name", ["frontend", "backend", "worker", "postgres", "redis", "qdrant"])
+@pytest.mark.parametrize("name", ["frontend", "backend", "worker", "postgres", "redis"])
 def test_every_service_restarts_and_has_a_healthcheck(name):
     assert SERVICES[name]["restart"] == "unless-stopped"
     assert SERVICES[name]["healthcheck"]["test"]
@@ -33,8 +33,8 @@ def test_every_service_restarts_and_has_a_healthcheck(name):
     ("service", "needs"),
     [
         ("frontend", {"backend"}),
-        ("backend", {"postgres", "redis", "qdrant"}),
-        ("worker", {"postgres", "redis", "qdrant", "backend"}),
+        ("backend", {"postgres", "redis"}),
+        ("worker", {"postgres", "redis", "backend"}),
     ],
 )
 def test_dependencies_wait_for_healthy(service, needs):
@@ -51,7 +51,6 @@ def test_the_healthchecks_probe_the_documented_endpoints():
     assert "/api/health" in flat["frontend"]
     assert "redis-cli ping" in flat["redis"]
     assert "pg_isready" in flat["postgres"]
-    assert "/dev/tcp" in flat["qdrant"]
 
 
 def test_named_volumes_are_declared_and_mounted():
@@ -63,7 +62,7 @@ def test_named_volumes_are_declared_and_mounted():
         if not v.startswith((".", "/"))
     }
 
-    assert declared == {"backend-data", "postgres-data", "redis-data", "qdrant-storage"}
+    assert declared == {"backend-data", "postgres-data", "redis-data"}
     assert mounted == declared
 
 
@@ -87,19 +86,16 @@ def test_the_browser_facing_api_url_is_the_host_port():
 
 
 def test_the_backend_runs_on_the_real_services_in_docker():
-    """The Docker stack uses Postgres, Redis and Qdrant; SQLite and fakes are for offline tests."""
+    """One PostgreSQL (with pgvector) and one Redis; the tests use their own."""
     env = SERVICES["backend"]["environment"]
 
     assert env["DEMO_MODE"] == "true"
     assert env["LLM_PROVIDER"] == "${LLM_PROVIDER:-fake}"  # the .env chooses the model provider
-    assert env["VECTOR_STORE"] == "${VECTOR_STORE:-qdrant}"
-    assert env["QDRANT_URL"] == "http://qdrant:6333"
-    assert env["USE_FAKE_REDIS"] == "false"
+    assert env["VECTOR_STORE"] == "pgvector"
     assert env["REDIS_URL"] == "redis://redis:6379/0"
     assert env["CORS_ORIGINS"] == "http://localhost:${FRONTEND_PORT:-3000}"
-    assert env["DATABASE_URL"].startswith("postgresql+asyncpg://cognidesk:")
-    assert env["DATABASE_URL"].endswith("@postgres:5432/cognidesk")
-    assert env["CHECKPOINT_DB_PATH"].startswith("/app/data/")
+    assert env["DATABASE_URL"].startswith("${DATABASE_URL:-postgresql+asyncpg://cognidesk:")
+    assert env["DATABASE_URL"].endswith("@postgres:5432/cognidesk}")
 
 
 def test_the_database_password_is_substituted_with_a_local_only_default():
@@ -171,7 +167,7 @@ def test_the_data_directory_is_a_named_volume():
 
 
 def test_images_are_pinned_to_a_tag_not_latest():
-    for name in ("redis", "qdrant"):
+    for name in ("redis",):
         image = SERVICES[name]["image"]
         assert ":" in image and not image.endswith(":latest"), image
     assert "pin by digest before production" in TEXT

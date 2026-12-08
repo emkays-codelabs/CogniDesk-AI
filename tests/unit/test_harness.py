@@ -3,7 +3,6 @@
 import asyncio
 import os
 import socket
-from pathlib import Path
 
 import pytest
 
@@ -19,8 +18,7 @@ class TestOfflineEnvironment:
         assert settings.demo_mode is True
         assert settings.llm_provider == "fake"
         assert settings.vector_store == "memory"
-        assert settings.use_fake_redis is True
-        assert settings.checkpoint_db_path == ":memory:"
+        assert settings.redis_url.endswith(":56379/0")
         assert settings.environment == "test"
 
     @pytest.mark.parametrize(
@@ -30,9 +28,8 @@ class TestOfflineEnvironment:
             "ENVIRONMENT",
             "LLM_PROVIDER",
             "VECTOR_STORE",
-            "USE_FAKE_REDIS",
+            "REDIS_URL",
             "DATABASE_URL",
-            "CHECKPOINT_DB_PATH",
         ],
     )
     def test_every_offline_variable_is_set_explicitly(self, name: str):
@@ -40,17 +37,13 @@ class TestOfflineEnvironment:
         # developer exporting something different in their shell.
         assert name in os.environ
 
-    def test_database_is_a_throwaway_sqlite_file_outside_the_project(self):
+    def test_database_is_a_throwaway_one_on_the_test_server(self):
         url = get_settings().database_url
-        path = Path(url.removeprefix("sqlite+aiosqlite:///"))
 
-        assert url.startswith("sqlite+aiosqlite:///")
-        assert "cognidesk-tests-" in str(path)
-        assert Path.cwd() not in path.parents  # never the project's own data/ folder
+        assert url.startswith("postgresql+asyncpg://")
+        assert ":55432/t_" in url
 
-    @pytest.mark.parametrize(
-        "name", ["LLM_API_KEY", "QDRANT_API_KEY", "LANGCHAIN_API_KEY", "SUPABASE_JWT_SECRET"]
-    )
+    @pytest.mark.parametrize("name", ["LLM_API_KEY", "LANGCHAIN_API_KEY", "SUPABASE_JWT_SECRET"])
     def test_no_api_key_reaches_the_tests(self, name: str):
         assert os.environ[name] == ""
 

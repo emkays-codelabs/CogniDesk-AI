@@ -14,11 +14,8 @@ TICKETS = "/api/v1/tickets"
 
 @pytest.fixture(autouse=True)
 def _fresh_checkpoints(fresh_db):
-    from app.services import workflow_service
 
-    workflow_service.reset_checkpointer()
     yield
-    workflow_service.reset_checkpointer()
 
 
 def _ticket_id(client, headers, number: str) -> str:

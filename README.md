@@ -1,6 +1,6 @@
 # CogniDesk AI
 
-_Last updated: 2026-12-06 18:24 +0530_
+_Last updated: 2026-12-08 19:04 +0530_
 
 > **Intelligent Resolution. Human-Controlled Decisions.**
 >
@@ -16,7 +16,7 @@ Designing Intelligent Systems That Last.
 
 🌐 https://saffronyx.in
 
-**Status**: All 14 phases and all 84 tasks are done and validated locally: the backend, the six-agent LangGraph workflow with human approval, the console and landing page, the evaluation thresholds, Docker and Compose, and validated (never applied) Terraform for Amazon Web Services (AWS), Azure and Google Cloud Platform (GCP). Not done: any real cloud deployment, any GitHub Actions run, Postgres and row-level security (RLS) against a live database, the approval timeout and the product requirements document (PRD) items listed in `CLAUDE.md` section 20. **Version**: 0.1.0
+**Status**: All 14 phases and all 84 tasks are done and validated locally: the backend, the six-agent LangGraph workflow with human approval, the console and landing page, the evaluation thresholds, and Docker Compose on PostgreSQL (with pgvector) and Redis. The Terraform is validated and never applied. Not done: any cloud deployment, a verified GitHub Actions run, row-level security enforced at runtime, and the items in `CLAUDE.md` section 20. **Version**: 0.1.0
 
 **Name note**: the product, the repository, the Python package, the containers and the demo users are all CogniDesk AI (`cognidesk`).
 
@@ -29,7 +29,7 @@ Designing Intelligent Systems That Last.
    - [1.2 How a ticket is handled](#12-how-a-ticket-is-handled)
    - [1.3 The one design rule](#13-the-one-design-rule)
 2. [Project status](#2-project-status)
-3. [Planned architecture](#3-planned-architecture)
+3. [Architecture](#3-architecture)
 4. [Roadmap](#4-roadmap)
 5. [Getting started](#5-getting-started)
    - [5.1 What you need](#51-what-you-need)
@@ -44,6 +44,7 @@ Designing Intelligent Systems That Last.
    - [6.3 Branches and pull requests](#63-branches-and-pull-requests)
 7. [Where to find things](#7-where-to-find-things)
    - [7.1 How the project numbering works](#71-how-the-project-numbering-works)
+   - [7.2 Folder structure](#72-folder-structure)
 8. [Glossary](#8-glossary)
    - [8.1 Abbreviations](#81-abbreviations)
    - [8.2 Label schemes](#82-label-schemes)
@@ -81,8 +82,6 @@ flowchart LR
     H --> I[Remember]
 ```
 
-![How a ticket is handled](docs/design/diagrams/07-how-a-ticket-is-handled.svg)
-
 ### 1.3 The one design rule
 
 **Rules decide policy. The model adds judgement.**
@@ -95,7 +94,7 @@ account change waits for a recorded human approval.
 
 ## 2. Project status
 
-All 14 phases (84 tasks) are done and validated locally, and more was added afterwards (the last bullet below). The service starts offline, seeds a demo database and
+All 14 phases (84 tasks) are done and validated locally, and more was added afterwards (the last bullet below). The service runs with a fake model and no API key, seeds a demo database and
 answers requests. What exists today:
 
 - **Service basics:** health routes (`/health`, `/health/live`, `/health/ready`), an `X-Request-ID` on every
@@ -107,7 +106,7 @@ answers requests. What exists today:
   limit and an audit log of every non-GET request.
 - **Support API:** create, list and read tickets and customers, reply, request information, escalate and update
   a ticket, plus the dashboard summary, audit and settings views.
-- **Knowledge:** 15 fictional articles, a chunker, a vector store (in memory, with a Qdrant option), hybrid
+- **Knowledge:** 15 fictional articles, a chunker, a vector store (PostgreSQL with pgvector; in memory for tests), hybrid
   retrieval (semantic plus BM25) and search and reindex routes. Agents can also upload their own PDF, DOCX, TXT or
   Markdown documents in the Knowledge Hub: they are stored on a Docker volume, extracted, chunked, embedded and
   indexed by the worker, and become searchable only after a read-back check (statuses, retry, reprocess and
@@ -121,15 +120,15 @@ answers requests. What exists today:
 - **Console:** a Next.js app with navigation, a small user interface (UI) kit and eleven pages, including the ticket screen with its workflow steps,
   evidence, approvals and actions, an analytics page and a tools-and-policies page. A headed browser test passed against the Docker stack
   on 2026-11-27 (the two newest pages are not in it yet).
-- **Containers:** Dockerfiles for the backend and frontend and a Compose stack of six services (frontend, backend, worker, Postgres, Redis and
-  Qdrant). The stack was built and run with the real Euron model on 2026-11-27, and again on 2026-12-05 with the worker (see `MEMORY.md`).
-- An offline test suite (no network, no API key), a linter (Ruff) and a `Makefile`.
+- **Containers:** Dockerfiles for the backend and frontend and a Compose stack of five services (frontend, backend, worker, Postgres with pgvector
+  and Redis; Qdrant was replaced by pgvector on 2026-12-08). The stack was built and run with the real Euron model on 2026-11-27, and again on 2026-12-05 with the worker (see `MEMORY.md`).
+- A test suite with no outside network and no API key (it needs a local PostgreSQL and Redis in Docker), a linter (Ruff) and a `Makefile`.
 - Tests that keep the documents honest: the task tracker's counters and dependencies, every link, the roadmap in this
   file, and the decision records are all checked, so a document that drifts fails the build.
 - A Claude Code setup in `.claude/` (see [6.2](#62-working-with-claude-code)).
 - The written specification and plan (see [7](#7-where-to-find-things)).
 - Architecture decision records in `docs/adr/`: twelve decisions recorded. Two were built on 2026-12-04 (the prohibited tool tier and the harder evaluation bar) and two are deferred (write-capable MCP and Kubernetes).
-- The system diagrams and the API contract in `docs/design/`. The routes in the contract are built.
+- The system diagrams and the API contract in `docs/`. The routes in the contract are built.
 
 - **Language-model layer and agents (Phase 9):** a `get_llm()` factory with a deterministic fake provider and an
   OpenAI-compatible provider (`openai`, or `euron`, Euron's euri API), `call_structured`, the six specialist agents and a
@@ -146,7 +145,7 @@ and the model's quality at scale (the evaluation sets are small). `MEMORY.md` li
 
 [↑ Back to top](#cognidesk-ai)
 
-## 3. Planned architecture
+## 3. Architecture
 
 | Layer | Choice |
 |---|---|
@@ -154,14 +153,14 @@ and the model's quality at scale (the evaluation sets are small). `MEMORY.md` li
 | Backend | FastAPI, Pydantic v2, async SQLAlchemy 2 |
 | Orchestration | LangGraph workflow coordinating six specialist agents |
 | Retrieval | Hybrid semantic and keyword search with reranking and cited evidence |
-| Data | PostgreSQL, Redis and Qdrant, all running in Docker (SQLite, fakeredis and an in-memory store are for the offline tests only) |
+| Data | PostgreSQL (data, vectors with pgvector, workflow state) and Redis, both running in Docker |
 | Safety | Prompt-injection defence, output checks, role-based access, audit log |
-| Delivery | Docker, Terraform for AWS, Azure and GCP, GitHub Actions |
+| Delivery | Docker Compose, GitHub Actions, Terraform (AWS is the target; nothing is deployed) |
 
 The six agents are the Support Supervisor, Customer, Knowledge, Troubleshooting, Resolution and Escalation
 agents.
 
-The whole stack is designed to run offline with a fake language model, so the tests and the demo need no
+The whole stack is designed to run with a fake language model, so the tests and the demo need no
 API key. The real model is Euron's OpenAI-compatible euri API, reached through a small router
 inside the backend rather than a separate gateway service.
 
@@ -225,7 +224,7 @@ You can activate the virtual environment instead of typing `uv run` before each 
 source .venv/bin/activate
 ```
 
-Copy the placeholders-only template and add your own key: `cp .env.example .env` (PowerShell: `Copy-Item .env.example .env`). `.env` is ignored by git; `.env.example` is committed and holds no secret. The variables are listed in section 10.1 of `CLAUDE.md`, and a test keeps the template, that list and `Settings` in step. The only value you must supply is `LLM_API_KEY` (Euron); also set a long random `JWT_SECRET`. The offline test suite needs no `.env` at all. Never commit real keys.
+Copy the placeholders-only template and add your own key: `cp .env.example .env` (PowerShell: `Copy-Item .env.example .env`). `.env` is ignored by git; `.env.example` is committed and holds no secret. The variables are listed in section 10.1 of `CLAUDE.md`, the template holds only the ones you may need to change, and a test keeps that list and `Settings` in step. The only value you must supply is `LLM_API_KEY` (Euron); also set a long random `JWT_SECRET`. The tests need no `.env` at all. Never commit real keys.
 
 ### 5.5 Run with containers
 
@@ -235,7 +234,7 @@ With Docker running, from the repository root:
 docker compose up --build
 ```
 
-The stack is `frontend` (:3000) to `backend` (:8000) to `postgres`, `redis` and `qdrant`, plus a `worker` that runs the workflows the backend queues in Redis (`WORKER_MODE=queue`), with named volumes, and every service is real: the backend uses PostgreSQL through `asyncpg`, real Redis and a local Qdrant container (no key needed). The chat model and the embeddings are Euron, chosen in `.env` (`LLM_PROVIDER=euron`, `EMBEDDING_PROVIDER=euron`). On start the backend creates its tables, seeds the demo data and fills Qdrant when it is empty. Row-level security is written and was tested against Postgres, but it is not enforced at runtime yet (the repository filter is the boundary). The compose file is checked statically; the stack was brought up and tested end to end on 2026-11-27 (see `MEMORY.md`). Compose values win over `.env` for the keys it sets.
+The stack is `frontend` (:3000), `backend` (:8000), a `worker` that runs the workflows the backend queues in Redis (`WORKER_MODE=queue`), `postgres` (with pgvector, holding data, vectors and workflow checkpoints) and `redis`, with named volumes. The chat model and the embeddings are Euron, chosen in `.env` (`LLM_PROVIDER=euron`, `EMBEDDING_PROVIDER=euron`). On start the backend creates its tables, seeds the demo data and indexes the knowledge base when it is empty. Row-level security is written and was tested against Postgres, but it is not enforced at runtime yet (the repository filter is the boundary). The stack last ran on 2026-12-08 (see `MEMORY.md`). Compose values win over `.env` for the keys it sets.
 
 Check a running stack with `BASE_URL=http://localhost:8000 make smoke`, and drive it in a visible browser with `cd frontend && npm run e2e` (Playwright). `make terraform-validate` checks the AWS, Azure and GCP Terraform offline; nothing is applied.
 
@@ -249,15 +248,15 @@ These two are compose-only variables, so they are not in the `CLAUDE.md` variabl
 
 ### 5.6 Start the whole project with Docker, step by step
 
-This starts the backend, the worker, the frontend and the three data services (Postgres, Redis, Qdrant). Run every command from the repository root, in PowerShell or a terminal.
+This starts the backend, the worker, the frontend and the two data services (PostgreSQL with pgvector, and Redis). Run every command from the repository root, in PowerShell or a terminal.
 
 1. **Install Docker Desktop** and start it. Check with `docker --version` and `docker compose version`.
 2. **Create your `.env`** (never commit it): `Copy-Item .env.example .env` in PowerShell, or `cp .env.example .env`. Open it and set `LLM_API_KEY` (your Euron key), a long random `JWT_SECRET`, and the four model lines (`LLM_MODEL`, `LLM_MODEL_FAST`, `LLM_MODEL_SMART`, `LLM_MODEL_REASONING`). To run with no key at all, set `LLM_PROVIDER=fake`, `EMBEDDING_PROVIDER=fake` and `EMBEDDING_DIMENSIONS=384`.
 3. **Validate the file:** `docker compose config -q` prints nothing when it is valid.
-4. **Start the data services first** (optional, shows they are healthy before the app starts): `docker compose up -d postgres redis qdrant`, then `docker compose ps`.
+4. **Start the data services first** (optional, shows they are healthy before the app starts): `docker compose up -d postgres redis`, then `docker compose ps`.
 5. **Build and start the backend and the worker:** `docker compose up -d --build backend worker`. The backend creates its tables, seeds the demo data and indexes the built-in articles. Wait until `docker compose ps` shows `backend` as `healthy`, or check `curl http://localhost:8000/health/ready` (it should report `ready`). The API documentation is at http://localhost:8000/docs.
 6. **Build and start the frontend:** `docker compose up -d --build frontend`, then open http://localhost:3000.
-7. **Sign in** with one of the demo users on the login page: `admin@cognidesk.demo` (everything), `sam.agent@cognidesk.demo` (runs, approves, replies, uploads) or `vic.viewer@cognidesk.demo` (read only). The demo email addresses keep the old `cognidesk` spelling on purpose, so existing data and sign-ins keep working.
+7. **Sign in** with one of the demo users on the login page: `admin@cognidesk.demo` (everything), `sam.agent@cognidesk.demo` (runs, approves, replies, uploads) or `vic.viewer@cognidesk.demo` (read only).
 8. **Try it:** open Tickets, pick CD-1002 and run the AI workflow; open Knowledge, Documents and upload a PDF, DOCX, TXT or Markdown file, and wait for the status `indexed`.
 
 Or start everything at once: `docker compose up -d --build`.
@@ -276,9 +275,9 @@ Everyday commands:
 | Stop everything (data is kept in volumes) | `docker compose down` |
 | Stop and erase all data, including uploaded documents | `docker compose down -v` |
 
-If a port is busy, set `BACKEND_PORT` and `FRONTEND_PORT` (section 5.5). If the backend is not healthy, read `docker compose logs backend`; a wrong `LLM_API_KEY` or an embedding size that differs from an existing Qdrant collection are the usual causes (after changing the embedding model, use `docker compose down -v` once, or reindex into a new collection). Uploaded originals live on the `backend-data` volume at `/app/data/documents`.
+If a port is busy, set `BACKEND_PORT` and `FRONTEND_PORT` (section 5.5). If the backend is not healthy, read `docker compose logs backend`. Leave `DATABASE_URL` out of `.env` to use the local database; if you set it, it must start with `postgresql+asyncpg://`. A wrong `LLM_API_KEY` or an embedding size that differs from the existing vectors are the usual causes (after changing the embedding model, reindex the knowledge base, or use `docker compose down -v` once, which deletes the local data). Uploaded originals live on the `backend-data` volume at `/app/data/documents`.
 
-Without Docker: run `make backend` for the API (section 5.2) and `cd frontend && npm install && npm run dev` for the console on http://localhost:3000; with no `.env` the API uses SQLite and the offline fake model.
+Without Docker: run `make backend` for the API (section 5.2) and `cd frontend && npm install && npm run dev` for the console on http://localhost:3000; the API then needs a reachable PostgreSQL (`DATABASE_URL`) and Redis (`REDIS_URL`), and uses the offline fake model unless `.env` says otherwise.
 
 [↑ Back to top](#cognidesk-ai)
 
@@ -287,7 +286,7 @@ Without Docker: run `make backend` for the API (section 5.2) and `cd frontend &&
 ### 6.1 Everyday commands
 
 ```bash
-make test               # run the tests, fully offline (or: uv run python -m pytest)
+make test               # start the test PostgreSQL and Redis, then run the tests (no API key)
 make lint               # check the code with ruff (or: uv run python -m ruff check .)
 make format             # format the code with ruff
 make seed               # load the demo data into the database
@@ -296,19 +295,19 @@ make mcp                # start the read-only MCP server (needs MCP_ACCESS_TOKEN
 cd frontend && npm run dev | npm run lint | npm run test -- --run | npm run build
 ```
 
-The demo, smoke-test and Terraform-validate make targets do not exist yet; later tasks add them (`TASKS.md`).
+Also available: `make demo`, `make smoke` and `make terraform-validate`.
 
 On some Windows machines `uv run pytest` fails with a "trampoline" path error. `uv run python -m pytest` works.
 
 ### 6.2 Working with Claude Code
 
-The `.claude/` folder is committed, so a clone gets the same setup. Sonnet is the default model. Opus is
+The shared part of `.claude/` is committed, so a clone gets the same setup. Sonnet is the default model. Opus is
 used only for planning and for single design questions, and Haiku for searching and reading long logs. This
 keeps routine work cheap.
 
 | Command | What it does |
 |---|---|
-| `/plan P2-1` | Writes a plan for a task from `TASKS.md` to `docs/plans/` (not committed) |
+| `/plan P2-1` | Writes a plan for a task from `TASKS.md` to `.claude/plans/` (not committed) |
 | `/implement <plan file>` | Carries out an approved plan, tests first |
 | `/test`, `/review` | Runs targeted tests and gives a short digest; reviews the current changes |
 | `/phase-docs 1` | Writes a finished phase's four documents |
@@ -342,12 +341,12 @@ also updates `TASKS.md`. The full flow is in [`docs/07_GIT_WORKFLOW.md`](docs/07
 | Git and GitHub flow | `docs/07_GIT_WORKFLOW.md` |
 | Every abbreviation written out | [`docs/12_GLOSSARY.md`](docs/12_GLOSSARY.md) |
 | The optional read-only MCP server and Claude Desktop setup | [`docs/13_MCP_INTEGRATION.md`](docs/13_MCP_INTEGRATION.md) |
-| The system diagrams and the API contract | `docs/design/` |
+| The system diagrams and the API contract | `docs/05_ARCHITECTURE.md`, `docs/06_API_CONTRACT.md` |
 | Why an architecture choice was made | `docs/adr/` |
-| Documents written for each finished phase | `internal/` |
+| Documents written for each finished phase (local only, not in git) | `internal/` |
 
 The upstream design documents, `docs/01` to `docs/04`, describe the full multi-tenant product. This repository
-builds a single-tenant first version of the same architecture, and `docs/design/` shows that version.
+builds a single-tenant first version of the same architecture, and `docs/05_ARCHITECTURE.md` shows that version.
 `CLAUDE.md` section 1.1 lists the differences.
 
 ### 7.1 How the project numbering works
@@ -395,15 +394,59 @@ flowchart LR
     J -.->|"shape"| FR
 ```
 
-![How the project labels fit together](docs/design/diagrams/08-project-numbering.svg)
-
 [↑ Back to top](#cognidesk-ai)
+
+### 7.2 Folder structure
+
+```text
+87_CloudDesk/
+├── backend/             FastAPI service
+│   ├── Dockerfile
+│   └── app/
+│       ├── main.py      application start-up
+│       ├── worker.py    runs queued workflow and ingestion jobs
+│       ├── api/         HTTP routes, one file per area (tickets, approvals, knowledge, ...)
+│       ├── core/        settings, database, Redis, security, model router, guardrails, logging
+│       ├── middleware/  request id, rate limit, audit
+│       ├── models/      SQLAlchemy tables
+│       ├── schemas/     request and response shapes
+│       ├── repositories/ all database queries, filtered by tenant
+│       ├── services/    business steps that join repositories and the graph
+│       └── tools/       tool registry, approval policy, read and write tools
+├── agents/              LangGraph workflow: state, graph, checkpointer, rules, prompts,
+│                        nodes/ (graph steps), specialists/ (six agents)
+├── rag/                 text extraction, chunking, embeddings, vector store, hybrid search
+├── memory/              short-term (Redis) and long-term (database) customer memory
+├── integrations/        interfaces, mock/ services, mcp/ read-only MCP server
+├── frontend/            Next.js console: app/ pages, components/, lib/ (API client, types),
+│                        __tests__/ unit tests, e2e/ browser test, public/ images
+├── database/            schema.sql, rls_policies.sql, seed.sql, migrations/
+├── sample_data/         demo tickets, customers and other records, knowledge_base/ articles
+├── datasets/            evaluation and red-team cases
+├── tests/               unit/, api/, rag/, agents/, workflow/, evaluation/, integrations/, deployment/
+├── scripts/             demo, test services, MCP token, document stamping and checks
+├── deployment/          Terraform (aws/, azure/, gcp/), environments/ variable files, scripts/
+├── docs/                numbered documents 01 to 13 and adr/ (decision records)
+├── internal/            per-phase documents, local only (git-ignored)
+├── .claude/             Claude Code setup: agents/, skills/, rules/, hooks/, plans/
+├── .github/workflows/   test, security, image build, Terraform check, deploy
+├── .githooks/           pre-commit hook
+├── CLAUDE.md            specification and coding rules
+├── PLAN.md              requirements and phase goals
+├── TASKS.md             every task and its status
+├── MEMORY.md            honest status and decisions
+├── Makefile             common commands
+├── docker-compose.yml   the local stack
+├── docker-compose.test.yml  throwaway PostgreSQL and Redis for tests
+├── pyproject.toml       Python packages and tool settings (uv.lock pins them)
+└── .env.example         settings template; copy it to .env, which is never committed
+```
 
 [↑ Back to top](#cognidesk-ai)
 
 ## 8. Glossary
 
-Every abbreviation used in this repository's documents, written out. The documents themselves write an abbreviation in full the first time it appears in a file, with the abbreviation in brackets; this list is the one place to look one up. Code, file names, HTTP methods and product names (for example Next.js, LangGraph, Qdrant) are not abbreviations and are not listed. The same list is in [`docs/12_GLOSSARY.md`](docs/12_GLOSSARY.md).
+Every abbreviation used in this repository's documents, written out. The documents themselves write an abbreviation in full the first time it appears in a file, with the abbreviation in brackets; this list is the one place to look one up. Code, file names, HTTP methods and product names (for example Next.js, LangGraph, pgvector) are not abbreviations and are not listed. The same list is in [`docs/12_GLOSSARY.md`](docs/12_GLOSSARY.md).
 
 ### 8.1 Abbreviations
 
@@ -572,7 +615,6 @@ Every abbreviation used in this repository's documents, written out. The documen
 | P1-1 to P14-5 | Phase number and task number in `TASKS.md` (phase, then task within the phase) |
 | CD-1001 to CD-1013 | The 13 demo tickets in `sample_data/tickets.json` |
 | J1 to J5 | User journey in the upstream product requirements document |
-| M1 to M4 | Mermaid diagram numbers in `docs/design/05_ARCHITECTURE.md` |
 | ADR-0001 to ADR-0012 | Architecture decision record number in `docs/adr/` |
 
 [↑ Back to top](#cognidesk-ai) · [Glossary](#8-glossary)

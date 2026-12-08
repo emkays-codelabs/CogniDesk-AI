@@ -15,13 +15,14 @@ from app.repositories.customers import CustomerRepository
 from app.repositories.tickets import TicketMessageRepository, TicketRepository
 from app.services import seed_service
 from app.services.seed_service import bootstrap_demo_data, load_sample_data, main
+from tests.pg import new_database
 
 SAMPLE = Path(__file__).resolve().parents[2] / "sample_data"
 
 
 @pytest.fixture
 async def engine(tmp_path):
-    eng = get_engine(f"sqlite+aiosqlite:///{(tmp_path / 'seed.db').as_posix()}")
+    eng = get_engine(new_database())
     await create_tables(eng)
     yield eng
     await dispose_engine()  # Windows keeps the file open until the engine is disposed
@@ -102,8 +103,8 @@ async def test_bootstrap_is_skipped_when_the_database_already_has_a_customer(eng
 
 async def test_ids_are_deterministic_across_two_fresh_databases(tmp_path):
     ids = []
-    for name in ("a.db", "b.db"):
-        eng = get_engine(f"sqlite+aiosqlite:///{(tmp_path / name).as_posix()}")
+    for _ in range(2):
+        eng = get_engine(new_database())
         await create_tables(eng)
         maker = get_sessionmaker(eng)
         await bootstrap_demo_data(maker, SAMPLE)

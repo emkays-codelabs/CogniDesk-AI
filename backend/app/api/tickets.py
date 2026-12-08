@@ -1,4 +1,4 @@
-"""Ticket routes (docs/design/06_API_CONTRACT.md, Tickets). HTTP only: rules live in the service."""
+"""Ticket routes (docs/06_API_CONTRACT.md, Tickets). HTTP only: rules live in the service."""
 
 from typing import Annotated
 

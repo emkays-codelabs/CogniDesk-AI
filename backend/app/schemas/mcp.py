@@ -1,4 +1,4 @@
-"""Tool listing types (docs/design/06_API_CONTRACT.md, MCP)."""
+"""Tool listing types (docs/06_API_CONTRACT.md, MCP)."""
 
 from pydantic import BaseModel
 

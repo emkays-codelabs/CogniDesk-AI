@@ -1,4 +1,4 @@
-"""Redacted settings view (docs/design/06_API_CONTRACT.md, Settings).
+"""Redacted settings view (docs/06_API_CONTRACT.md, Settings).
 
 Deliberately has no field that could hold a key, a URL or a password.
 """
@@ -29,5 +29,5 @@ class SettingsView(BaseModel):
     llm: LlmSettings
     vector_store: str
     redis: Literal["real", "fake"]
-    database: Literal["sqlite", "postgres"]
+    database: Literal["postgres"]
     approval_policy: ApprovalPolicy

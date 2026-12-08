@@ -1,4 +1,4 @@
-"""Analytics summary (docs/design/06_API_CONTRACT.md, Analytics)."""
+"""Analytics summary (docs/06_API_CONTRACT.md, Analytics)."""
 
 from pydantic import BaseModel
 

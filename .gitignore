@@ -51,15 +51,15 @@ CLAUDE.local.md
 !/.claude/rules/
 !/.claude/commands/
 !/.claude/hooks/
+!/.claude/plans/
 .claude/transcripts/
 # Backups taken before a .claude/ change (see docs/08_CLAUDE_SETUP.md).
 .claude.bak-*/
 # Implementation plans are working files for one task (.claude/skills/plan/SKILL.md): only the folder is tracked.
-docs/plans/*
-!docs/plans/.gitkeep
+.claude/plans/*
+!.claude/plans/.gitkeep
 
-# --- Local Vector Store Data (Qdrant) and Logs ---
-qdrant_storage/
+# --- Logs ---
 *.log
 
 # --- Frontend (Next.js) ---
@@ -104,7 +104,7 @@ Screenshot*.png
 Thumbs.db
 Desktop.ini
 
-# --- Local Databases and Runtime Data (demo SQLite, LangGraph checkpoints, Postgres dumps) ---
+# --- Local Databases and Runtime Data (database files and Postgres dumps) ---
 # data/ also holds the uploaded knowledge documents (DOCUMENT_STORAGE_PATH) when run outside Docker.
 data/
 *.db
@@ -127,6 +127,10 @@ crash.log
 # A project-agnostic prompt, not CogniDesk AI documentation, so it is not committed. docs/ holds numbered project documents.
 docs/10_PROMPT_COST.md
 
-# --- Private interview preparation (see docs/09_PHASE_DOCUMENTATION.md) ---
-# The repository is public. The other documents in each internal/PhaseNN/ folder hold project documentation and are committed.
-internal/Phase*/04_INTERVIEW_QNA.md
+# --- Private phase documents (see docs/09_PHASE_DOCUMENTATION.md) ---
+# The repository is public; everything under internal/ stays on this machine.
+internal/
+
+# --- Euron Code (local tool configuration) ---
+.euron/
+EURON.md

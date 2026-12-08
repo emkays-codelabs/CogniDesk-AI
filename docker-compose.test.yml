@@ -1,0 +1,29 @@
+# Throwaway Postgres and Redis for the test suite: `make test-services`.
+# Their own ports, so they never clash with the app stack or another project. Nothing is kept.
+name: cognidesk-test
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: cognidesk
+      POSTGRES_USER: cognidesk
+      POSTGRES_PASSWORD: cognidesk-test
+    ports:
+      - "127.0.0.1:55432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    command: ["postgres", "-c", "fsync=off", "-c", "max_connections=300"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cognidesk -d cognidesk"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:56379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15

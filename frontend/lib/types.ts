@@ -1,4 +1,4 @@
-// Mirrors docs/design/06_API_CONTRACT.md. Change the contract, the backend schemas and this file together.
+// Mirrors docs/06_API_CONTRACT.md. Change the contract, the backend schemas and this file together.
 
 export type Role = "admin" | "agent" | "viewer";
 export type TicketStatus =

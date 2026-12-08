@@ -14,11 +14,12 @@ from memory.long_term import (
 )
 from rag.embeddings import FakeEmbeddings
 from rag.vector_store import InMemoryVectorStore
+from tests.pg import new_database
 
 
 @pytest.fixture
 async def session(tmp_path):
-    engine = get_engine(f"sqlite+aiosqlite:///{tmp_path / 'lt.db'}")
+    engine = get_engine(new_database())
     await create_tables(engine)
     async with get_sessionmaker(engine)() as s:
         s.add(Tenant(id=DEMO_TENANT_ID, name="Demo"))
