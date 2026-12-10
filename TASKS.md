@@ -1,6 +1,6 @@
 # CogniDesk AI — Task tracker
 
-_Last updated: 2026-12-10 21:00 +0530_
+_Last updated: 2026-12-10 21:11 +0530_
 
 > Concise checklist for GitHub-visible progress.
 > Task definitions record how each task was built; since 2026-12-08 SQLite, fakeredis and Qdrant are replaced by PostgreSQL (with pgvector) and Redis, and only AWS Terraform remains.
@@ -979,7 +979,7 @@ Not a build phase and not counted below. On 2026-12-05 the Knowledge Hub documen
 | Documents flattened into `docs/`, Mermaid diagrams, `internal/` untracked | Completed ✅ | Document tests. Pushed; the diagrams were not previewed |
 | Azure and GCP removed; AWS Terraform and scripts completed | Completed ✅ | `terraform validate` only: never planned or applied |
 | Alembic migrations | Completed ✅ | Tests, and the existing local database was adopted |
-| Row-level security for application sessions | Pending ❌ | Code and tests written; full test run and Docker check outstanding |
+| Row-level security for application sessions | Completed ✅ | Full test run and Docker check passed on 2026-12-08 |
 | Email and password sign-in (the app's own, no outside service); unsafe-settings guard | Completed ✅ | Tests pass; tried on the Docker stack on 2026-12-08 |
 | GitHub test and security jobs | Pending ❌ | Fixes written; not yet pushed or confirmed |
 | Root documents and API contract updated | Completed ✅ | Document tests |

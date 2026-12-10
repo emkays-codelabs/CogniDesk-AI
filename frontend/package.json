@@ -10,6 +10,9 @@
     "test": "vitest",
     "e2e": "playwright test"
   },
+  "overrides": {
+    "next": { "postcss": "$postcss" }
+  },
   "dependencies": {
     "lucide-react": "1.82.0",
     "next": "15.5.29",
