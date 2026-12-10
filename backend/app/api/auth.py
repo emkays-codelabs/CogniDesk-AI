@@ -1,4 +1,4 @@
-"""Auth routes: demo login (DEMO_MODE only) and the current user."""
+"""Auth routes: how to sign in, password and demo login, and the current user."""
 
 from typing import Annotated
 
@@ -8,10 +8,39 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.database import get_session
 from app.core.security import Principal, get_current_user
-from app.schemas.auth import DemoLoginRequest, TokenResponse, User
+from app.schemas.auth import (
+    DemoLoginRequest,
+    LoginRequest,
+    SignInOptions,
+    TokenResponse,
+    User,
+)
 from app.services import auth_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+@router.get("/config", response_model=SignInOptions)
+async def sign_in_options(
+    settings: Annotated[Settings, Depends(get_settings)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> SignInOptions:
+    return SignInOptions(
+        demo_login=settings.demo_mode,
+        password_login=await auth_service.password_login_available(session),
+    )
+
+
+@router.post("/login", response_model=TokenResponse)
+async def password_login(
+    body: LoginRequest, session: Annotated[AsyncSession, Depends(get_session)]
+) -> TokenResponse:
+    try:
+        return await auth_service.password_login(
+            session, body.email, body.password.get_secret_value()
+        )
+    except auth_service.LoginRefused:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Sign-in refused") from None
 
 
 @router.post("/demo-login", response_model=TokenResponse)

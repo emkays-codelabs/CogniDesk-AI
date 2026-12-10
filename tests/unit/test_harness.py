@@ -43,7 +43,7 @@ class TestOfflineEnvironment:
         assert url.startswith("postgresql+asyncpg://")
         assert ":55432/t_" in url
 
-    @pytest.mark.parametrize("name", ["LLM_API_KEY", "LANGCHAIN_API_KEY", "SUPABASE_JWT_SECRET"])
+    @pytest.mark.parametrize("name", ["LLM_API_KEY", "LANGCHAIN_API_KEY"])
     def test_no_api_key_reaches_the_tests(self, name: str):
         assert os.environ[name] == ""
 

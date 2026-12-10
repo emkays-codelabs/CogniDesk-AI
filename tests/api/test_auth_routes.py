@@ -85,7 +85,7 @@ def test_demo_login_is_404_when_demo_mode_is_off(client, monkeypatch):
 
 
 def test_responses_never_contain_a_server_secret(client, monkeypatch):
-    monkeypatch.setenv("SUPABASE_JWT_SECRET", "service-role-secret-xyz")
+    monkeypatch.setenv("LLM_API_KEY", "service-role-secret-xyz")
     monkeypatch.setenv("JWT_SECRET", "signing-secret-abc")
     get_settings.cache_clear()
 

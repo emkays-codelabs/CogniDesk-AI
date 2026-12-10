@@ -1,6 +1,6 @@
 # CogniDesk AI: Git & GitHub Workflow Guide
 
-_Last updated: 2026-12-08 19:04 +0530_
+_Last updated: 2026-12-10 21:00 +0530_
 
 CogniDesk AI — AI-Powered Customer Support & Ticket Investigation Platform
 
@@ -70,7 +70,7 @@ Three long-lived branches. Day-to-day work targets development only. They alread
 | Python | 3.12 | Backend, agents, RAG, and pytest. uv installs it if missing. |
 | uv | Latest | Creates .venv and installs dependencies (`uv sync`, `uv run`). |
 | Node.js | 22 | Next.js 15 console. Frontend image uses node:22-alpine. |
-| Docker | Current | Compose stack: frontend, backend, redis, qdrant. |
+| Docker | Current | Compose stack: frontend, backend, worker, postgres (pgvector), redis. |
 | Editor | Cursor or VS Code | Python, TypeScript, and Docker extensions. |
 
 **Verify:**
@@ -143,7 +143,7 @@ Before that first commit, git status must not list any of these:
 - .env, credentials, or any real application programming interface (API) key
 - data/, \*.db, or checkpoints
 - terraform.tfvars, backend.hcl, or tfplan
-- The service-role key
+- A database password or the `JWT_SECRET`
 
 SSH remote, if you use keys:
 
@@ -311,7 +311,7 @@ The pull request itself already set that TASKS.md row to Completed ✅ and updat
 - A frontend change also has npm run lint and npm run test -- --run, and the ticket flow was checked in the browser when a server exists.
 - A route or payload change updates docs/06\_API\_CONTRACT.md, backend/app/schemas/, and frontend/lib/types.ts together.
 - A schema change adds a new database/migrations/000N\_\<name\>.sql file and updates the model and database/schema.sql. Applied migrations are not edited.
-- The diff contains no .env, data/, \*.db, terraform.tfvars, backend.hcl, tfplan, or service-role key.
+- The diff contains no .env, data/, \*.db, terraform.tfvars, backend.hcl, tfplan, or secret.
 - The Honest status in MEMORY.md is updated when implementation, local validation, cloud credentials, or deploy state changed.
 
 ## After merge

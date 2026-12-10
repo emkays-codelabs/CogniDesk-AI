@@ -68,7 +68,7 @@ export default function KnowledgeOverviewPage() {
           <ul className="divide-y divide-slate-100 text-sm">
             {articles.data?.map((a) => (
               <li key={a.id} className="py-2">
-                <span className="font-medium">{a.title}</span>{" "}
+                <Link className="font-medium hover:underline" href={`/knowledge/${a.id}`}>{a.title}</Link>{" "}
                 <span className="rounded bg-slate-100 px-2 py-0.5 text-xs">{humanize(a.category)}</span>
                 <div className="text-slate-600">{a.summary}</div>
               </li>

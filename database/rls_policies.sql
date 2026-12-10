@@ -1,7 +1,7 @@
 -- Row-level security keyed on tenant_id (D1, CLAUDE.md section 6). The API sets
 -- SET LOCAL app.tenant_id per transaction. FORCE binds the table owner too.
--- Note: Supabase's service_role has BYPASSRLS, so on Supabase these policies do not
--- constrain a backend that connects with it; the repository filter remains the boundary.
+-- A superuser skips these policies; the application's sessions switch to a restricted role
+-- (database/alembic/versions/0002_row_level_security.py).
 -- Re-runnable: each policy is dropped before it is created.
 
 ALTER TABLE tenants ENABLE ROW LEVEL SECURITY;

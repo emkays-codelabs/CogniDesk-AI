@@ -67,7 +67,8 @@ class TestNames:
         assert [p.name for p in files if not DOC_NAME.match(p.name)] == []
 
     def test_the_numbers_run_from_01_without_a_gap_in_docs(self):
-        numbers = sorted(int(DOC_NAME.match(p.name).group(1)) for p in _document_files())
+        # 10_PROMPT_COST.md is git-ignored, so a clean clone does not have number 10.
+        numbers = sorted({int(DOC_NAME.match(p.name).group(1)) for p in _document_files()} | {10})
 
         assert numbers == list(range(1, len(numbers) + 1))
 

@@ -1,10 +1,12 @@
 # MEMORY.md — CogniDesk AI
 
-_Last updated: 2026-12-08 19:04 +0530_
+_Last updated: 2026-12-10 21:00 +0530_
 
 Durable facts for this repository: what is really done, what has been decided, and what is still open. `CLAUDE.md` wins if this file drifts. Update it in place when a decision or the status changes. Do not store secrets, customer payloads, or raw ticket bodies here.
 
 ---
+
+> **Current stack (2026-12-08).** PostgreSQL with pgvector, Redis, own password sign-in, Euron models and AWS only. Rows below that mention SQLite, Qdrant, Supabase, Azure or Google Cloud record what was true when they were written.
 
 ## Working agreements
 
@@ -28,6 +30,7 @@ Update each row in place. Do not mark a row done from intention.
 | Cloud credentials | None used. |
 | Applied to a real account | Nothing. |
 | GitHub Actions | Workflow files are not in the repo. None have been executed. |
+| Production readiness (2026-12-08) | Alembic migrations (`database/alembic/`, through `0003`); row-level security for application sessions; the app's own email and password sign-in and an unsafe-settings guard; S3 document storage; AWS Terraform and scripts (validated only), Azure and GCP removed; the missing article page behind "View source article" added. Verified on the Docker stack. Not run: any AWS plan or apply, the S3 adapter against AWS, GitHub Actions on this code. |
 | Postgres-only stack and flat docs (2026-12-08) | SQLite, fakeredis and Qdrant are removed: data, vectors (pgvector) and checkpoints are in PostgreSQL, cache and queue in Redis; tests need `docker-compose.test.yml`. Ran in Docker: healthy, login, search, refund approval. `docs/` holds numbered files plus `adr/`; plans moved to `.claude/plans/`; diagrams are Mermaid inside the documents. Older rows below describe the stack as it was then. Not done: full test run, document upload re-check, Azure and GCP removal, AWS work. |
 | P2-1 (models) | The 17 SQLAlchemy models, the shared enums and `core/database.py` are written. 408 tests pass offline and `ruff check` is clean. Five deliberate breaks are each caught (a dropped category, a nullable `tenant_id`, a wrong index column order, the SQLite foreign-key pragma off, no parent-directory creation). The Phase 1 hygiene test now counts a fixed list of Phase 1 files (R1, approved by the owner). `EscalationStatus` is `open`/`acknowledged`/`resolved`, as in the application programming interface (API) contract. No `asyncpg` yet. |
 | P2-3 (repositories) | The tenant-scoped repository layer (`backend/app/repositories/`, 16 scoped repository classes plus `TenantRepository`) is written. 486 tests pass offline (78 of them new, in `tests/unit/repositories/`) and `ruff check` is clean. Eight deliberate breaks were each caught by a failing test and the original bytes restored (dropped tenant filter, `session.get` in `_get`, no tenant stamp, an unclassified method, `import openai`, `tenant_id` in a service file, ignored memory `limit`, `decide` on a non-pending row). The tests ran on SQLite only: no Postgres run, no `SET LOCAL app.tenant_id` (CLAUDE.md C1, not built). |

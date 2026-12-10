@@ -1,6 +1,6 @@
 """Portable SQLAlchemy 2 models: JSON not JSONB, String(36) UUIDs, VARCHAR+CHECK enums.
 
-The same code runs on SQLite (demo) and Postgres (cloud). Every data table carries a not-null,
+PostgreSQL only, local or hosted. Every data table carries a not-null,
 indexed tenant_id that leads every composite index (D1, ADR-0001).
 """
 
@@ -90,6 +90,7 @@ class Profile(TenantMixin, TimestampMixin, Base):
     full_name: Mapped[str] = mapped_column(String(200))
     role: Mapped[Role] = mapped_column(enum_col(Role), default=Role.viewer)
     avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    password_hash: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
 
 class Customer(TenantMixin, TimestampMixin, Base):

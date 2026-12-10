@@ -2,29 +2,48 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import type { SignInOptions } from "@/lib/types";
 
 const DEMO_USERS = [
   { email: "sam.agent@cognidesk.demo", label: "Sam (agent)", note: "runs, approves, replies" },
-  { email: "admin@cognidesk.demo", label: "Admin", note: "everything, plus reindex" },
+  { email: "admin@cognidesk.demo", label: "Admin", note: "everything, plus delete and erase" },
   { email: "vic.viewer@cognidesk.demo", label: "Vic (viewer)", note: "read only" },
 ];
 
 function LoginForm() {
-  const { login } = useAuth();
+  const { login, loginWithPassword } = useAuth();
   const router = useRouter();
   const expired = useSearchParams().get("reason") === "expired";
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
-  async function signIn(email: string) {
+  const [options, setOptions] = useState<SignInOptions | null>(null);
+
+  useEffect(() => {
+    api
+      .signInOptions()
+      .then(setOptions)
+      .catch(() => setError("The server cannot be reached."));
+  }, []);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email"));
+    void signIn(email, String(form.get("password")));
+  }
+
+  async function signIn(email: string, password?: string) {
     setBusy(email);
     setError(null);
     try {
-      await login(email);
+      if (password === undefined) await login(email);
+      else await loginWithPassword(email, password);
       router.replace("/dashboard");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Sign-in failed.");
@@ -39,9 +58,27 @@ function LoginForm() {
           Your session expired. Please sign in again.
         </p>
       ) : null}
-      <p className="mb-3 text-sm text-slate-600">Choose a demo user.</p>
+      {options?.password_login ? (
+        <form onSubmit={submit} className="mb-4 space-y-2">
+          <label className="block text-sm">
+            Email
+            <input name="email" type="email" required autoComplete="username" className="mt-1 w-full rounded border border-slate-300 p-2" />
+          </label>
+          <label className="block text-sm">
+            Password
+            <input name="password" type="password" required autoComplete="current-password" className="mt-1 w-full rounded border border-slate-300 p-2" />
+          </label>
+          <Button type="submit" className="w-full" disabled={busy !== null}>
+            Sign in
+          </Button>
+        </form>
+      ) : null}
+      {options && !options.demo_login && !options.password_login ? (
+        <p className="text-sm text-slate-600">Sign-in is not set up on this server.</p>
+      ) : null}
+      {options?.demo_login ? <p className="mb-3 text-sm text-slate-600">Choose a demo user.</p> : null}
       <ul className="space-y-2">
-        {DEMO_USERS.map((u) => (
+        {(options?.demo_login ? DEMO_USERS : []).map((u) => (
           <li key={u.email}>
             <Button
               variant="secondary"

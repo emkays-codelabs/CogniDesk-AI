@@ -19,6 +19,12 @@ class ProfileRepository(ScopedRepository[Profile]):
         result = await self.session.execute(self._select(Profile.email == email))
         return result.scalar_one_or_none()
 
+    async def any_with_password(self) -> bool:
+        result = await self.session.execute(
+            self._select(Profile.password_hash.is_not(None)).limit(1)
+        )
+        return result.first() is not None
+
     async def get_first_by_role(self, role: str) -> Profile | None:
         # Oldest first, so the answer is stable when a role has several users.
         result = await self.session.execute(

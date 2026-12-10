@@ -1,6 +1,8 @@
 # Low-Level Design (LLD)
 ## Autonomous Customer Support & Resolution Platform (ACSRP)
 
+> **CogniDesk AI v1 differs.** This is the upstream design for the full product. v1 uses PostgreSQL with pgvector (no Qdrant), Redis, its own password sign-in (no outside identity service), Euron for models and embeddings, and AWS only (RDS, ElastiCache, S3, ECS Fargate; no Kubernetes, Azure or Google Cloud). `CLAUDE.md` section 1.1 wins.
+
 | Field | Value |
 |---|---|
 | Version | 1.0 (Draft) |

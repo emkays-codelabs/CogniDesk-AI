@@ -1,27 +1,50 @@
 # CogniDesk AI user guide: from sign-in to resolution
 
-_Version 1.3 · updated 2026-12-05 · scope: the local Docker environment · checked against the code and the running screens, not against a deployed system._
+_Version 2.0 · updated 2026-12-08 · checked against the code and the running local Docker system. Nothing has been deployed to Amazon Web Services (AWS) yet._
 
-For support agents using the CogniDesk AI console. No technical knowledge is needed. Everything here is a demo: refunds and emails are simulated, so nothing real is sent or charged.
+For someone new to CogniDesk AI. Section 2 is for whoever starts the system; everything after it is for support agents and needs no technical knowledge. Refunds and emails are simulated, so nothing real is sent or charged.
+
+**New here?** Do these in order: start it (section 2), sign in (section 3), work your first ticket (section 5), then try a refund approval (section 7).
 
 ## 1. About CogniDesk AI
 
 CogniDesk AI reads a support ticket, investigates it (customer, help articles, likely cause), proposes a resolution and a draft reply, and stops for a person before anything that costs money or touches an account. You stay in control: the platform proposes, you decide.
 
-## 2. Before you begin
+## 2. Start the system
 
-- CogniDesk AI must be running, and you need its address (on a local machine, `http://localhost:3000`).
-- The demo environment must contain the sample tickets and help articles. The ticket numbers used below (CD-1001 to CD-1013) are **sample tickets supplied by the demo environment**; another environment will not have them.
-- The three demo users (Sam, Admin, Vic) are built in.
-- Running the artificial intelligence (AI) workflow needs the configured model service to be reachable. If it is not, a run fails and the ticket is handed to a person (section 10).
+Skip this section if someone has already given you the address.
+
+### 2.1 On your own computer (Docker)
+
+1. Install **Docker Desktop** and start it. Install **Git**.
+2. Get the project: `git clone https://github.com/emkays-codelabs/CogniDesk-AI.git`, then `cd CogniDesk-AI`.
+3. Make your settings file: `cp .env.example .env` (in PowerShell: `Copy-Item .env.example .env`).
+4. Open `.env` and fill in `LLM_API_KEY` (your Euron key) and `JWT_SECRET` (any long random text). With no key, set `LLM_PROVIDER=fake`, `EMBEDDING_PROVIDER=fake` and `EMBEDDING_DIMENSIONS=384` to run offline with stand-in answers.
+5. Start everything: `docker compose up -d --build`. The first time takes several minutes.
+6. Check it: `docker compose ps` shows five services, all healthy. Open `http://localhost:3000`.
+
+| To do this | Command |
+|---|---|
+| Stop (your data is kept) | `docker compose down` |
+| See why something failed | `docker compose logs backend` |
+| Start again with empty data (erases tickets and uploads) | `docker compose down -v` |
+
+The sample tickets (CD-1001 to CD-1013) and 15 help articles load by themselves.
+
+### 2.2 On AWS
+
+The AWS setup is written (Terraform in `deployment/aws`: containers on Elastic Container Service Fargate, a PostgreSQL database, Redis, file storage in S3) but **has never been run against a real account**. Treat it as planned, not available. It needs an AWS account, a domain with a certificate and the deployment scripts in `deployment/scripts`; demo sign-in is refused there for staging and production.
 
 ## 3. Open CogniDesk AI and sign in
 
 1. Open the address. You land on the CogniDesk AI home page; choose **Open the console** or **Sign in**.
-2. Click one of the three demo users:
+2. Sign in one of two ways. On a demo system, click one of the three demo users below. If your administrator gave you an account, type your **Email** and **Password** and click **Sign in** (that form appears only once an account with a password exists).
    - **Sam (agent)**: can run the AI workflow, approve or reject, reply and escalate. Use this one to follow the guide.
-   - **Admin**: everything Sam can do, plus erasing what is remembered about a customer. (An admin can also rebuild the knowledge index, but that is a request to the application programming interface (API), not a button on a page.)
+   - **Admin**: everything Sam can do, plus deleting uploaded documents and erasing what is remembered about a customer. (An admin can also rebuild the knowledge index, but that is a request to the application programming interface (API), not a button on a page.)
    - **Vic (viewer)**: can read everything but cannot act. Action buttons are greyed out.
+
+   **There is no sign-up page and no "forgot password" link.** An administrator creates your account, or sets a new password, with `docker compose exec backend python -m app.services.user_admin you@example.com agent "Your Name"` (roles: `viewer`, `agent`, `admin`; at least 12 characters).
+
 3. You arrive on the **Dashboard**. Your name and role show at the top right. **Home** (top left) returns to the home page and **Sign out** ends your session.
 4. A session lasts a fixed eight hours from sign-in, whatever you do. After that you are sent back to sign in.
 
@@ -60,25 +83,17 @@ An admin also sees **Erase memory**, which deletes every saved note for that cus
 
 ### 4.5 Knowledge
 
-The help articles CogniDesk AI quotes as evidence (15 sample articles in the demo, covering sign-in, billing, refunds, quotas, rate limits, sharing, integrations, security, data loss, account deletion and disputes).
+The page is titled **Knowledge Hub**: the help material CogniDesk AI quotes as evidence. It has five tabs.
 
-- **Search the knowledge base**: type a question in plain words, for example `locked out after MFA attempts`, and press search. Results show the matching passages and how strong each match is.
-- **Articles**: the full list. Click one to read it.
-
-Use this page to check what the platform relied on, or to look for an answer yourself when a run found little evidence.
-
-The Knowledge Hub has five tabs:
-
-- **Overview**: how many documents are indexed, processing or failed, how many chunks are searchable, the retrieval setup and the latest ingestion jobs.
-- **Documents**: upload your own help documents. Drag files onto the box or choose them. Accepted: Portable Document Format (PDF), Word (DOCX), plain text (TXT) and Markdown, up to 10 megabytes each. Agents and administrators can upload; viewers cannot. A document is searchable only when its status reads **indexed**. Statuses run queued, extracting, chunking, embedding, indexing, verifying, then indexed, or failed (the reason is shown). Uploading the same content twice is refused and names the existing document. Search by title or file name, filter by status, **Reprocess** a document (agents and administrators) or **Delete** it (administrators only, with a confirmation; the file and its search entries are removed).
-- **Document inspector**: click a title to see its details, the extracted text and every chunk.
-- **Ingestion jobs**: each upload is a job. Failed jobs show the reason and a **Retry** button.
-- **Retrieval playground**: ask a question, pick hybrid, semantic or keyword search and the number of results, and see each passage with its strength, score and source.
-- **RAG configuration**: the read-only retrieval settings (embedding model, collection, chunk size, upload limit, formats). Change them in the environment, not here.
+- **Overview**: counts of uploaded, indexed, processing and failed documents, the retrieval setup, recent ingestion jobs and the **Built-in articles** (15 in the demo). Click an article title to read it.
+- **Documents**: upload your own files by dragging them onto the box or clicking **Choose files**. Accepted: Portable Document Format (PDF), Word (DOCX), plain text (TXT) and Markdown, up to 10 megabytes each unless your administrator changed the limit. Agents and administrators can upload. A document is searchable only when its status reads **indexed** (it passes through queued, extracting, chunking, embedding, indexing and verifying, or ends **failed** with the reason). The same content cannot be uploaded twice. **Reprocess** redoes a document; **Delete** (administrators only) removes the file and its search entries. Click a title to see its details, extracted text and chunks. A scanned PDF that is only pictures has no text to read and is not supported.
+- **Ingestion jobs**: one row per processing attempt, with **Retry** for failed ones.
+- **Retrieval playground**: type a question, for example `locked out after MFA attempts`, choose **Hybrid**, **Semantic** or **Keyword** and the number of results, and click **Search**. Each result shows its match strength, score, source and a link to open it.
+- **RAG configuration**: read-only retrieval settings (RAG means retrieval-augmented generation: answering from your documents).
 
 ### 4.6 Escalations
 
-Tickets handed to a specialist team. Columns: **Ticket**, **Reason** (why it was handed over), **Status** and **Opened**. The page says "Policy cases and rejected approvals appear here." Click a ticket to see the full case. Escalation means the case is now with a human team, not that it is solved.
+Tickets handed to a specialist team. Columns: **Ticket**, **Team**, **Reason** (why it was handed over), **Status** and **Opened**. An agent or administrator moves a case along with **Mark acknowledged** and then **Mark resolved**. The page says "Policy cases and rejected approvals appear here." Click a ticket to see the full case. Escalation means the case is now with a human team, not that it is solved.
 
 ### 4.7 Agents
 
@@ -94,11 +109,11 @@ Counts and averages over everything the platform has done: **Tickets by status**
 
 ### 4.10 Tools and policies
 
-Every action the platform can take, in two lists: **Runs on its own** (safe actions, for example looking up a customer or searching articles) and the actions that need a person's approval (refunds and setting resets), plus **Never runs** (actions that are forbidden even if someone approves). Under **Limits** it shows whether refunds need approval, the largest refund allowed without approval (zero in the demo, so every refund needs a person), how long an undecided approval waits before it expires (1,440 minutes, which is 24 hours) and how long a tool call may take.
+A table of every action the platform can take: **Tool**, **Risk**, **Before it runs** and **What it does**. **Before it runs** reads **Runs on its own** (safe, for example searching articles), **Needs a person's approval** (refunds and setting resets) or **Never runs** (forbidden even if someone approves). Under **Limits** it shows whether refunds need approval, the largest refund allowed without approval (zero in the demo, so every refund needs a person), how long an undecided approval waits before it expires (1,440 minutes, which is 24 hours) and how long a tool call may take.
 
 ### 4.11 Settings
 
-A read-only view of how this environment is set up: **Approval policy**, **Language model** (provider and model; the key is never shown) and **Runtime** (demo mode, database, vector store). Nothing here can be changed from the screen; an administrator changes it in the environment.
+A read-only view of this system: **Runtime** (environment, demo mode, database, vector store), **Language model** (provider, model, and whether a key is set; the key is never shown) and **Approval policy**. Nothing can be changed here.
 
 ### 4.12 Who can do what
 
@@ -108,6 +123,8 @@ A read-only view of how this environment is set up: **Approval policy**, **Langu
 | Run the AI workflow | No | Yes | Yes |
 | Reply, request info, escalate | No | Yes | Yes |
 | Approve or reject | No | Yes | Yes |
+| Upload and reprocess documents | No | Yes | Yes |
+| Delete a document | No | No | Yes |
 | Erase a customer's memory | No | No | Yes |
 | Rebuild the knowledge index (API only) | No | No | Yes |
 
@@ -248,18 +265,33 @@ Sign in as **Admin**, open **Customers**, open a customer and click **Erase memo
 - **A network banner:** the server cannot be reached. The page retries by itself.
 - **"Your session expired":** sign in again.
 
-## 11. Finish
+## 11. Common questions
+
+| Question | Answer |
+|---|---|
+| Can I register myself or reset my password? | No. An administrator does both (section 3). |
+| Does a customer see this? | No. It is a tool for support staff; there is no customer chat window. |
+| Are emails or refunds real? | No. Both are simulated. |
+| Where is the conversation history? | In the **Conversation** card on each ticket, with earlier tickets listed under **Customer**. |
+| How do I check how a run went? | Open **Timeline** on the ticket for each step, tool call and model call. **Agents** and **Analytics** show totals. |
+| Is there a screen for AI quality scores? | No. Quality checks run as automated tests by the developers, not in the console. |
+| Can I connect Claude Desktop or another assistant? | Yes, read-only: it can look up customers, tickets and articles, never change anything. An administrator sets it up using `13_MCP_INTEGRATION.md` (MCP means Model Context Protocol). |
+| Does it work in other languages? | No, English only. |
+
+**Not available yet:** self-registration, password reset and multi-factor sign-in for the console, assigning or taking over a ticket from the screen, actions through Claude Desktop, and a deployed online version.
+
+## 12. Finish
 
 1. After you send a reply or approve an action, the ticket status updates (for example **resolved**).
 2. The platform writes a short ticket summary and saves safe notes about the customer for next time. It never stores card numbers, keys or passwords.
 3. Check **Audit** for the record of what was done, then click **Sign out**.
 
-## 12. Money you will see
+## 13. Money you will see
 
 - **Action amounts** (such as a refund) are the business value of the proposed action, shown in **INR**.
 - **Model cost** on the **Agents** page is shown in **USD and INR together**. It is labelled **Actual cost** when the provider reported it, **Est. cost** when it comes from a verified price (for example `openai/gpt-oss-120b-Turbo`), and **Cost unavailable** when tokens were used but no price is verified (the plan-hosted `euri-*` models). It is never shown as zero when it is unknown. It is separate from any refund.
 
-## 13. Glossary
+## 14. Glossary
 
 | Term | Meaning |
 |---|---|

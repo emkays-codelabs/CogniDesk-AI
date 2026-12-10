@@ -15,7 +15,7 @@ RECENT_LIMIT = 5
 
 
 def _as_utc(value: datetime) -> datetime:
-    # SQLite returns naive datetimes; they were stored as UTC.
+    # A naive datetime was stored as UTC.
     return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 

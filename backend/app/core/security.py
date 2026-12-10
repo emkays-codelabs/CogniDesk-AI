@@ -1,6 +1,6 @@
 """JWT validation and role checks (N1, CLAUDE.md 2 and 9).
 
-Tokens are HS256, signed with `settings.effective_jwt_secret` (the Supabase secret when set).
+Tokens are HS256, signed with `settings.effective_jwt_secret` (`JWT_SECRET`).
 `require_role` is the only RBAC gate: routes declare the lowest role they accept.
 """
 

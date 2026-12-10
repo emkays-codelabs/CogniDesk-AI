@@ -1,6 +1,6 @@
 # CogniDesk AI
 
-_Last updated: 2026-12-08 19:04 +0530_
+_Last updated: 2026-12-10 21:00 +0530_
 
 > **Intelligent Resolution. Human-Controlled Decisions.**
 >
@@ -16,7 +16,7 @@ Designing Intelligent Systems That Last.
 
 🌐 https://saffronyx.in
 
-**Status**: All 14 phases and all 84 tasks are done and validated locally: the backend, the six-agent LangGraph workflow with human approval, the console and landing page, the evaluation thresholds, and Docker Compose on PostgreSQL (with pgvector) and Redis. The Terraform is validated and never applied. Not done: any cloud deployment, a verified GitHub Actions run, row-level security enforced at runtime, and the items in `CLAUDE.md` section 20. **Version**: 0.1.0
+**Status**: All 14 phases and all 84 tasks are done and validated locally: the backend, the six-agent LangGraph workflow with human approval, the console and landing page, the evaluation thresholds, and Docker Compose on PostgreSQL (with pgvector) and Redis. The Terraform is validated and never applied. Not done: any cloud deployment, a verified GitHub Actions run, and the items in `CLAUDE.md` section 20. **Version**: 0.1.0
 
 **Name note**: the product, the repository, the Python package, the containers and the demo users are all CogniDesk AI (`cognidesk`).
 
@@ -38,6 +38,7 @@ Designing Intelligent Systems That Last.
    - [5.4 Activate the environment](#54-activate-the-environment)
    - [5.5 Run with containers](#55-run-with-containers)
    - [5.6 Start the whole project with Docker, step by step](#56-start-the-whole-project-with-docker-step-by-step)
+   - [5.7 Sign in with email and password](#57-sign-in-with-email-and-password)
 6. [Development](#6-development)
    - [6.1 Everyday commands](#61-everyday-commands)
    - [6.2 Working with Claude Code](#62-working-with-claude-code)
@@ -102,13 +103,13 @@ answers requests. What exists today:
 - **Data:** SQLAlchemy models for 20 tables, tenant-scoped repositories, the Postgres schema, row-level
   security policies and a first migration (the Structured Query Language (SQL) was text-checked at first and, on 2026-11-27, run against a real Postgres 16, where the app now runs in Docker), and demo
   data: 13 tickets and 8 customers.
-- **Identity and guards:** JSON Web Token (JWT) sign-in for three demo users (viewer, agent, admin), role checks, a Redis rate
+- **Identity and guards:** JSON Web Token (JWT) sign-in (three demo users, or email and password), role checks, a Redis rate
   limit and an audit log of every non-GET request.
 - **Support API:** create, list and read tickets and customers, reply, request information, escalate and update
   a ticket, plus the dashboard summary, audit and settings views.
 - **Knowledge:** 15 fictional articles, a chunker, a vector store (PostgreSQL with pgvector; in memory for tests), hybrid
   retrieval (semantic plus BM25) and search and reindex routes. Agents can also upload their own PDF, DOCX, TXT or
-  Markdown documents in the Knowledge Hub: they are stored on a Docker volume, extracted, chunked, embedded and
+  Markdown documents in the Knowledge Hub: they are stored on a Docker volume (Amazon S3 on AWS), extracted, chunked, embedded and
   indexed by the worker, and become searchable only after a read-back check (statuses, retry, reprocess and
   delete included; see `docs/11_USER_GUIDE.md` section 4.5).
 - **Tools:** a tool registry with approval, timeout, idempotency and provenance checks, mock integrations
@@ -117,9 +118,9 @@ answers requests. What exists today:
   validation and a secret scrubber.
 - **Memory:** short-term memory in Redis and long-term customer memory in the database, with duplicate
   skipping, a confidence floor and erasure.
-- **Console:** a Next.js app with navigation, a small user interface (UI) kit and eleven pages, including the ticket screen with its workflow steps,
-  evidence, approvals and actions, an analytics page and a tools-and-policies page. A headed browser test passed against the Docker stack
-  on 2026-11-27 (the two newest pages are not in it yet).
+- **Console:** a Next.js app with navigation, a small user interface (UI) kit and its pages, including the ticket screen with its workflow steps,
+  evidence, approvals and actions, an analytics page and a tools-and-policies page. The headed browser test (7 cases) passed against the Docker stack
+  on 2026-12-08.
 - **Containers:** Dockerfiles for the backend and frontend and a Compose stack of five services (frontend, backend, worker, Postgres with pgvector
   and Redis; Qdrant was replaced by pgvector on 2026-12-08). The stack was built and run with the real Euron model on 2026-11-27, and again on 2026-12-05 with the worker (see `MEMORY.md`).
 - A test suite with no outside network and no API key (it needs a local PostgreSQL and Redis in Docker), a linter (Ruff) and a `Makefile`.
@@ -127,7 +128,7 @@ answers requests. What exists today:
   file, and the decision records are all checked, so a document that drifts fails the build.
 - A Claude Code setup in `.claude/` (see [6.2](#62-working-with-claude-code)).
 - The written specification and plan (see [7](#7-where-to-find-things)).
-- Architecture decision records in `docs/adr/`: twelve decisions recorded. Two were built on 2026-12-04 (the prohibited tool tier and the harder evaluation bar) and two are deferred (write-capable MCP and Kubernetes).
+- Architecture decision records in `docs/adr/`: fourteen decisions recorded. Two were built on 2026-12-04 (the prohibited tool tier and the harder evaluation bar) and two are deferred (write-capable MCP and Kubernetes).
 - The system diagrams and the API contract in `docs/`. The routes in the contract are built.
 
 - **Language-model layer and agents (Phase 9):** a `get_llm()` factory with a deterministic fake provider and an
@@ -139,8 +140,8 @@ answers requests. What exists today:
   transaction (checked on a real Postgres as a non-superuser), a separate workflow worker (`WORKER_MODE=queue`), a prohibited tool tier that no approval can
   unlock, a red-team set of 12 hostile tickets (none succeed) with a harder evaluation bar, and the analytics and tools-and-policies pages.
 
-Nothing is deployed. Not built or not run: a real cloud deployment (the Terraform is validated, never applied), any GitHub Actions run, row-level security
-enforced on the Docker stack (the backend connects as the Postgres superuser, which bypasses the policies), write-capable MCP and Kubernetes (deferred),
+Nothing is deployed. Not built or not run: a real cloud deployment (the Terraform is validated, never applied), a green GitHub Actions run for the current code,
+self-registration and password reset, write-capable MCP and Kubernetes (deferred),
 and the model's quality at scale (the evaluation sets are small). `MEMORY.md` lists every open item.
 
 [↑ Back to top](#cognidesk-ai)
@@ -234,9 +235,9 @@ With Docker running, from the repository root:
 docker compose up --build
 ```
 
-The stack is `frontend` (:3000), `backend` (:8000), a `worker` that runs the workflows the backend queues in Redis (`WORKER_MODE=queue`), `postgres` (with pgvector, holding data, vectors and workflow checkpoints) and `redis`, with named volumes. The chat model and the embeddings are Euron, chosen in `.env` (`LLM_PROVIDER=euron`, `EMBEDDING_PROVIDER=euron`). On start the backend creates its tables, seeds the demo data and indexes the knowledge base when it is empty. Row-level security is written and was tested against Postgres, but it is not enforced at runtime yet (the repository filter is the boundary). The stack last ran on 2026-12-08 (see `MEMORY.md`). Compose values win over `.env` for the keys it sets.
+The stack is `frontend` (:3000), `backend` (:8000), a `worker` that runs the workflows the backend queues in Redis (`WORKER_MODE=queue`), `postgres` (with pgvector, holding data, vectors and workflow checkpoints) and `redis`, with named volumes. The chat model and the embeddings are Euron, chosen in `.env` (`LLM_PROVIDER=euron`, `EMBEDDING_PROVIDER=euron`). On start the backend creates its tables, seeds the demo data and indexes the knowledge base when it is empty. Row-level security is enforced for application sessions (migration `0002`, role `cognidesk_rls`); the repository filter remains as the first boundary. The vector table and the checkpoint tables have no policy. The stack last ran on 2026-12-08 (see `MEMORY.md`). Compose values win over `.env` for the keys it sets.
 
-Check a running stack with `BASE_URL=http://localhost:8000 make smoke`, and drive it in a visible browser with `cd frontend && npm run e2e` (Playwright). `make terraform-validate` checks the AWS, Azure and GCP Terraform offline; nothing is applied.
+Check a running stack with `BASE_URL=http://localhost:8000 make smoke`, and drive it in a visible browser with `cd frontend && npm run e2e` (Playwright). `make terraform-validate` checks the AWS Terraform offline; nothing is applied.
 
 If a host port is busy, move it. `BACKEND_PORT` (default 8000) and `FRONTEND_PORT` (default 3000) set the host side of each mapping, the browser-facing API uniform resource locator (URL) and the allowed Cross-Origin Resource Sharing (CORS) origin:
 
@@ -279,6 +280,16 @@ If a port is busy, set `BACKEND_PORT` and `FRONTEND_PORT` (section 5.5). If the 
 
 Without Docker: run `make backend` for the API (section 5.2) and `cd frontend && npm install && npm run dev` for the console on http://localhost:3000; the API then needs a reachable PostgreSQL (`DATABASE_URL`) and Redis (`REDIS_URL`), and uses the offline fake model unless `.env` says otherwise.
 
+### 5.7 Sign in with email and password
+
+By default you pick a demo user. For real sign-in, an administrator creates each account (the command asks for a password of at least 12 characters):
+
+```bash
+docker compose exec backend python -m app.services.user_admin you@example.com admin "Your Name"
+```
+
+The sign-in page then shows an email and password form. Set `DEMO_MODE=false` to remove the demo buttons. There is no self-registration or password reset; run the same command again to set a new password.
+
 [↑ Back to top](#cognidesk-ai)
 
 ## 6. Development
@@ -290,6 +301,8 @@ make test               # start the test PostgreSQL and Redis, then run the test
 make lint               # check the code with ruff (or: uv run python -m ruff check .)
 make format             # format the code with ruff
 make seed               # load the demo data into the database
+make migration m="add x" # after changing a model: write an Alembic migration, then review it
+make migrate            # apply migrations by hand (the backend also does it at startup)
 make ingest             # chunk and index the knowledge base
 make mcp                # start the read-only MCP server (needs MCP_ACCESS_TOKEN from scripts/mcp_token.py)
 cd frontend && npm run dev | npm run lint | npm run test -- --run | npm run build
@@ -420,12 +433,12 @@ flowchart LR
 ├── integrations/        interfaces, mock/ services, mcp/ read-only MCP server
 ├── frontend/            Next.js console: app/ pages, components/, lib/ (API client, types),
 │                        __tests__/ unit tests, e2e/ browser test, public/ images
-├── database/            schema.sql, rls_policies.sql, seed.sql, migrations/
+├── database/            alembic/ migrations, schema.sql, rls_policies.sql, seed.sql
 ├── sample_data/         demo tickets, customers and other records, knowledge_base/ articles
 ├── datasets/            evaluation and red-team cases
 ├── tests/               unit/, api/, rag/, agents/, workflow/, evaluation/, integrations/, deployment/
 ├── scripts/             demo, test services, MCP token, document stamping and checks
-├── deployment/          Terraform (aws/, azure/, gcp/), environments/ variable files, scripts/
+├── deployment/          Terraform (aws/), environments/ variable files, scripts/
 ├── docs/                numbered documents 01 to 13 and adr/ (decision records)
 ├── internal/            per-phase documents, local only (git-ignored)
 ├── .claude/             Claude Code setup: agents/, skills/, rules/, hooks/, plans/

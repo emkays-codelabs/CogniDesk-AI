@@ -87,11 +87,11 @@ export default function PlaygroundPage() {
                   <div className="mt-1 text-slate-700">{h.snippet}</div>
                   <div className="mt-1 text-xs text-slate-500">
                     {h.source}
-                    {h.url?.startsWith("/knowledge/documents/") ? (
+                    {h.url ? (
                       <>
                         {" · "}
                         <Link className="text-brand-700 hover:underline" href={h.url}>
-                          open document
+                          open source
                         </Link>
                       </>
                     ) : null}

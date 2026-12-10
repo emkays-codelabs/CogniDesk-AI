@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Differs from upstream ADR-04, which uses Postgres for the checkpointer and the audit store.
+Superseded by 0013.
 
 ## Context
 

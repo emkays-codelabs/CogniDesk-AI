@@ -1,6 +1,6 @@
 # CLAUDE.md – CogniDesk AI, Project 1: Autonomous Customer Support & Resolution Platform
 
-_Last updated: 2026-12-08 19:04 +0530_
+_Last updated: 2026-12-10 21:00 +0530_
 
 This file is the single source of truth for building "Autonomous Customer Support & Resolution Platform". Read it before writing any code. When this file and a phase plan disagree, this file wins; update it first, then the code. The upstream product and architecture documents it is derived from are in `docs/` (§1.1).
 
@@ -54,7 +54,7 @@ change that contradicts them belongs in §20 before it reaches the code.
 | Tool access | Six MCP servers, write tools over Hypertext Transfer Protocol (HTTP) | In-process `ToolRegistry`; an optional read-only MCP server exposes five read tools over stdio, with a token, a server-side tenant and bounded inputs (§7.4.1) |
 | Large language model (LLM) | LiteLLM gateway, tiers small/medium/large with failover | `get_llm()` with a `fake` provider and an OpenAI-compatible one (`openai`, `euron`); an in-process tier router (fast, smart, reasoning, with a fallback chain and circuit breaker; D4, limited form, §20); no gateway service |
 | Workers | arq or Celery on Redis, separate processes | FastAPI `BackgroundTasks` in process by default; with `WORKER_MODE=queue`, a Redis queue and a separate `python -m app.worker` process (§10) |
-| Runtime | Kubernetes and Helm on EKS/AKS/GKE | Containers on Elastic Container Service (ECS) Fargate / Container Apps / Cloud Run (§15) |
+| Runtime | Kubernetes and Helm on EKS/AKS/GKE | Containers on AWS Elastic Container Service (ECS) Fargate (§15) |
 | Config | `pydantic-settings`, environment prefix `ACSRP_` | `pydantic-settings`, no prefix (§10.1) |
 | Chunking | Heading-aware, about 600 tokens with an 80-token overlap, tables kept whole | Heading-aware, 900 characters with a 150-character overlap (§8) |
 
@@ -98,10 +98,10 @@ Demo users: `admin@cognidesk.demo`, `sam.agent@cognidesk.demo`, `vic.viewer@cogn
 
 Status today: F1 to F14 are built and tested offline: the API, the specialist agents and rules, the graph with pause and resume (F9, F11), the trace behind F13, the ticket screen behind F12 and the fake provider (F14). The approval timeout (FR-24) is built and tested offline; the other product requirements document (PRD) items in §20 are not. The real model was exercised by hand through Docker, not by the test suite.
 
-Non-functional: N1 JSON Web Token (JWT) auth (Supabase-compatible) · N2 rate limiting · N3 `X-Request-ID` on every
+Non-functional: N1 JSON Web Token (JWT) auth (the app's own accounts) · N2 rate limiting · N3 `X-Request-ID` on every
 response · N4 prompt-injection defence (ticket text is data) · N5 output validation before any reply
 reaches a customer · N6 audit log of every state-changing request · N7 no secrets in memory notes ·
-N8 deployable as containers to Amazon Web Services (AWS), Azure, Google Cloud Platform (GCP).
+N8 deployable as containers to Amazon Web Services (AWS).
 
 Business success metrics (track, do not hard-code): % tickets resolved without human edit, median
 time-to-first-response, escalation precision, refund approvals per week (never zero-touch).
@@ -153,7 +153,7 @@ Built (Phases 10 and 11). Run it with `make demo` offline, or from the ticket sc
 | RAG | `rag/` | chunking, vector store, hybrid retrieval, ingest | know about tickets |
 | Memory | `memory/` | short-term (Redis) + long-term (DB) facades | store secrets |
 | Integrations | `integrations/` | Protocols + mock adapters + MCP server | be imported by `core` |
-| Frontend | `frontend/` | pages, components, typed API client | hold the service-role key |
+| Frontend | `frontend/` | pages, components, typed API client | hold any server secret |
 
 ### 4.3 Folder layout (repository root)
 
@@ -164,11 +164,11 @@ rag/           chunking.py · embeddings.py · vector_store.py · retriever.py �
 memory/        short_term.py · long_term.py · memory_service.py
 integrations/  protocols.py · mock/services.py · factory.py · mcp/server.py · mcp/security.py · mcp/client_example.py
 frontend/      app/ (App Router) · components/ · lib/ (api.ts, types.ts, hooks.ts, format.ts, cn.ts) · __tests__/
-database/      schema.sql · rls_policies.sql · seed.sql · migrations/
+database/      alembic/ (migrations) · schema.sql · rls_policies.sql · seed.sql · migrations/ (history)
 sample_data/   tickets.json · customers.json · subscriptions.json · workspaces.json · incidents.json
                previous_resolutions.json · products.json · knowledge_base/*.md (15 articles)
 tests/         unit/ · api/ · rag/ · agents/ · workflow/ · evaluation/ · deployment/
-deployment/    aws/ · azure/ · gcp/ · docker/ · scripts/   (a kubernetes/ folder only if D5 is accepted)
+deployment/    aws/ · environments/ · scripts/   (a kubernetes/ folder only if D5 is accepted)
 data/          (git-ignored) uploaded documents when run outside Docker
 docs/          07_GIT_WORKFLOW.md · 08_CLAUDE_SETUP.md · 09_PHASE_DOCUMENTATION.md · 11_USER_GUIDE.md (step-by-step guide for a new agent, sign-in to resolution) · 12_GLOSSARY.md (every abbreviation written out) · 13_MCP_INTEGRATION.md (the optional MCP server, Claude Desktop setup, security)
                05_ARCHITECTURE.md · 06_API_CONTRACT.md (the API contract – source of truth for routes and types)
@@ -178,7 +178,7 @@ datasets/      eval_cases.json
 scripts/       demo.py · stamp_docs.py · check_phase_docs.py · mcp_token.py · claude_usage/ (placeholder)
 .githooks/     pre-commit (committed, installed by `make setup`)
 .github/       workflows/ (test · security · docker-build · terraform-validate · _deploy)
-.claude/       settings.json · agents/ · skills/ · rules/ · plans/ (working plans, git-ignored) · hooks/pre-commit.sh (a commands/ folder is tracked too if one is added)
+.claude/       settings.json · agents/ · skills/ · rules/ · hooks/pre-commit.sh · plans/ (working plans, git-ignored) (a commands/ folder is tracked too if one is added)
 internal/      one folder per phase, `Phase01/`, `Phase02/` and so on, with four documents written by `/phase-docs N` (§18, rule 19); the whole folder is git-ignored (local only)
 (root)         CLAUDE.md · CLAUDE.local.md (optional personal overrides, git-ignored) · PLAN.md · TASKS.md · MEMORY.md · README.md · Makefile · docker-compose.yml
                pyproject.toml · uv.lock · .python-version · .gitignore · .gitattributes · .dockerignore
@@ -224,7 +224,7 @@ Any new category must be added there first.
 Two forms on purpose:
 - **SQLAlchemy 2 models** (`backend/app/models/entities.py`) – portable: JavaScript Object Notation (JSON) not JSON binary (JSONB), `String(36)` universally unique identifiers (UUIDs),
   for PostgreSQL, local or hosted (SQLite was removed on 2026-12-08).
-- **Postgres DDL** (`database/schema.sql`, `rls_policies.sql`, `seed.sql`) – for the Supabase SQL editor.
+- **Postgres DDL** (`database/schema.sql`, `rls_policies.sql`, `seed.sql`) – a readable copy for review; Alembic is what builds the database.
 
 Tables: `profiles, customers, subscriptions, workspaces, products, tickets, ticket_messages,
 support_articles, incidents, workflow_runs, workflow_events, resolution_actions, approval_requests,
@@ -240,18 +240,19 @@ Key rules:
   16 tables, every query and every test at once.
 - RLS is enabled on all data tables, keyed on that column:
   `USING (tenant_id = current_setting('app.tenant_id')::uuid)`, with the API issuing
-  `SET LOCAL app.tenant_id` per transaction. The backend uses the **service-role key server-side
-  only**; the browser only gets the anon key.
+  `SET LOCAL app.tenant_id` per transaction. No database credential or server secret
+  ever reaches the browser.
 - **Repositories are the only place the tenant filter lives.** No router, service, agent or tool
   writes `tenant_id` into a query, so it cannot be forgotten in one of them. The Docker stack does not enforce RLS yet, so
   there the repository filter *is* the boundary — which is why one test proves a second
   tenant's rows stay invisible.
-- **Built so far:** the 20 tables (the original 17, plus `knowledge_documents`, `document_chunks` and `ingestion_jobs` from migration 0002), `schema.sql`, `rls_policies.sql` and both migrations. Run against a real Postgres 16 on 2026-11-27: the schema, the policies and the migration apply cleanly, the app creates its own tables and runs the whole workflow on Postgres, and a non-superuser role was isolated by the policies (cross-tenant read, update, delete and insert all blocked). The per-transaction `SET LOCAL app.tenant_id` is built (`set_tenant` in `backend/app/core/database.py`, registered on every Postgres engine, with the tenant held in a context variable). On 2026-12-04 the app's own engine was run against a throwaway Postgres 16 as a non-superuser with `schema.sql` and `rls_policies.sql` applied: it saw only its tenant's rows and a cross-tenant insert was blocked. The Docker stack does **not** yet enforce the policies: its backend connects as the Postgres superuser (which bypasses them) and creates its own tables with text keys, while the policies expect `uuid` columns. Enforcing them there means running `schema.sql`, `rls_policies.sql` and a non-superuser application role. Until then the repository filter, and its isolation test, are the boundary.
+- **Built so far:** the 20 tables (the original 17, plus `knowledge_documents`, `document_chunks` and `ingestion_jobs` from migration 0002), `schema.sql`, `rls_policies.sql` and both migrations. Run against a real Postgres 16 on 2026-11-27: the schema, the policies and the migration apply cleanly, the app creates its own tables and runs the whole workflow on Postgres, and a non-superuser role was isolated by the policies (cross-tenant read, update, delete and insert all blocked). The per-transaction `SET LOCAL app.tenant_id` is built (`set_tenant` in `backend/app/core/database.py`, registered on every Postgres engine, with the tenant held in a context variable). On 2026-12-04 the app's own engine was run against a throwaway Postgres 16 as a non-superuser with `schema.sql` and `rls_policies.sql` applied: it saw only its tenant's rows and a cross-tenant insert was blocked. Row-level security is enforced for application sessions (migration `0002`, role `cognidesk_rls`); the repository filter remains as the first boundary. The vector table and the checkpoint tables have no policy. Added 2026-12-08 and tested against PostgreSQL; not yet run in the Docker stack.
 - **Not in v1:** tenant create, read, update and delete (CRUD) or an admin screen, per-tenant routing, origins, autonomy mode or token
   budgets, and tenant switching in the console. The column and the policies are the whole of D1.
-- Migrations: add `database/migrations/000N_<name>.sql` and update the model + `schema.sql`. Never
-  edit an applied migration.
-- `create_tables()` runs at startup; `seed_service.bootstrap_demo_data()` loads
+- Migrations: **Alembic** (`database/alembic/`, added 2026-12-08). Change the model, run
+  `make migration m="..."`, review the file, and update `schema.sql`. Never edit an applied migration.
+  `database/migrations/*.sql` is the history from before Alembic.
+- `create_tables()` runs `alembic upgrade head` at startup, under a database lock; `seed_service.bootstrap_demo_data()` loads
   `sample_data/*.json` when the DB is empty and `DEMO_MODE=true`.
 
 ---
@@ -402,7 +403,7 @@ tags, summary) → `chunk_article` → embeddings → vector store + BM25 → `H
   embedding model requires `POST /knowledge/reindex` (admin) – it recreates the collection.
 - Evidence shape: `{ id, title, source: "kb://slug#section", snippet, passage, score, url: "/knowledge/<id>", article_id, strength }`. `snippet` is a short excerpt that ends at a sentence or word boundary with an ellipsis if cut (`snippet_of`); `passage` is the whole text.
 - **Relevance cut-off (quality assurance (QA) fix, 2026-11-27).** `score` is rank-based (an unanswerable question still scores 0.93-0.96), so it cannot be thresholded. `HybridRetriever._relevant` instead measures how many of the query's content words the whole article contains and drops hits below `MIN_TERM_COVERAGE` (0.3), with at least `MIN_MATCHED_TERMS` (2) matched words and at least half the best hit's coverage. The constants come from measurement over the 16 evaluation cases (`tests/rag/test_relevance_cutoff.py`). Each kept hit is `strong` or `partial`; the result is returned with fewer than `top_k` hits, or none, when evidence is thin, and `sufficient` is false when no hit is strong. Known limit: a query that shares two real words with an article still returns one partial hit.
-- **Uploaded documents (built, validated locally 2026-12-05).** `POST /knowledge/documents` takes PDF, DOCX, TXT or Markdown up to `MAX_UPLOAD_MB`, checks the type by content, rejects duplicates by content hash, stores the original behind `DocumentStorage` (a local Docker volume at `DOCUMENT_STORAGE_PATH`; an S3 adapter is later) and queues a job. The worker extracts text (`rag/extract.py`), chunks, embeds with the configured provider, writes to the vector store and reads a chunk back before the document becomes `indexed`. Every vector carries a `tenant` payload and every search filters on it; the tenant comes from the signed token (`tenant` claim) or the queued job, never from the browser. Delete removes the file, rows and vectors. Not verified: a very large or scanned (image-only) PDF, and Postgres row-level security at runtime.
+- **Uploaded documents (built, validated locally 2026-12-05).** `POST /knowledge/documents` takes PDF, DOCX, TXT or Markdown up to `MAX_UPLOAD_MB`, checks the type by content, rejects duplicates by content hash, stores the original behind `DocumentStorage` (`DOCUMENT_STORAGE=local`, a Docker volume at `DOCUMENT_STORAGE_PATH`, or `s3` with `DOCUMENT_BUCKET` on AWS; the S3 adapter is tested with a stub client only) and queues a job. The worker extracts text (`rag/extract.py`), chunks, embeds with the configured provider, writes to the vector store and reads a chunk back before the document becomes `indexed`. Every vector carries a `tenant` payload and every search filters on it; the tenant comes from the signed token (`tenant` claim) or the queued job, never from the browser. Delete removes the file, rows and vectors. Not verified: a very large or scanned (image-only) PDF, and Postgres row-level security at runtime.
 - Knowledge articles and indexed uploads are the only source for customer-facing policy claims. Cite them.
 
 ---
@@ -416,7 +417,8 @@ tags, summary) → `chunk_article` → embeddings → vector store + BM25 → `H
 - **Secrets:** never in code, never in memory notes, never in logs. Only `.env` (git-ignored; copy it from the
   placeholders-only `.env.example`, and the variable list is §10.1). `tests/unit/test_env_settings.py` checks that no
   `.env` file is tracked and that the template holds no secret value.
-- **JWT:** hash-based message authentication code (HMAC) with SHA-256 (HS256) via PyJWT, `settings.effective_jwt_secret` (Supabase JWT secret when set). Demo tokens
+- **Sign-in:** demo login (`DEMO_MODE=true`, no password), or email and password checked against `profiles.password_hash` (scrypt, `backend/app/core/passwords.py`, at least 12 characters). An administrator creates accounts with `python -m app.services.user_admin <email> <role> "Name"`; there is no self-registration, password reset screen or lockout beyond the rate limit. With `ENVIRONMENT` staging or prod the app refuses to start with demo login or a weak `JWT_SECRET`.
+- **JWT:** hash-based message authentication code (HMAC) with SHA-256 (HS256) via PyJWT, `JWT_SECRET`. Demo tokens
   expire in 8 h.
 - **Rate limit (N2):** fixed window per client in Redis, `RATE_LIMIT_PER_MINUTE` (demo 120).
 - **Audit (N6):** `AuditMiddleware` writes `audit_logs` for every non-GET request.
@@ -451,7 +453,7 @@ tags, summary) → `chunk_article` → embeddings → vector store + BM25 → `H
 Copy `.env.example` (placeholders only) to `.env` and add your own key. `.env.example` lists only what a person may need to change; this list is the complete one. `tests/unit/test_env_settings.py` keeps this list and `Settings` in step, and checks that the template names nothing the app does not read and holds no secret value.
 
 ```text
-DEMO_MODE, ENVIRONMENT, CORS_ORIGINS, JWT_SECRET, SUPABASE_JWT_SECRET
+DEMO_MODE, ENVIRONMENT, CORS_ORIGINS, JWT_SECRET
 DATABASE_URL            postgresql+asyncpg://…  (data, vectors and workflow checkpoints)
 REDIS_URL               redis://redis:6379/0
 LLM_PROVIDER            fake (default) | openai | euron (OpenAI-compatible) | anthropic (not implemented)
@@ -463,7 +465,7 @@ EMBEDDING_BASE_URL      empty falls back to the LLM base URL
 VECTOR_STORE            memory (tests) | pgvector
 APPROVAL_REQUIRED_FOR_REFUNDS=true, MAX_REFUND_WITHOUT_APPROVAL=0
 TOOL_TIMEOUT_SECONDS, APPROVAL_TIMEOUT_MINUTES (default 1440), WORKER_MODE (inprocess | queue), RATE_LIMIT_PER_MINUTE, SAMPLE_DATA_DIR
-DOCUMENT_STORAGE_PATH (./data/documents), MAX_UPLOAD_MB (10)   uploaded knowledge documents: where originals are kept, and the size limit
+DOCUMENT_STORAGE (local | s3), DOCUMENT_BUCKET, DOCUMENT_STORAGE_PATH (./data/documents), MAX_UPLOAD_MB (10)   uploaded knowledge documents: where originals are kept, and the size limit
 LANGCHAIN_TRACING_V2, LANGCHAIN_API_KEY, LANGCHAIN_PROJECT (cognidesk-support)
 ```
 
@@ -601,7 +603,7 @@ their own version date. Git remains the real record (`git log -1 --format=%cI --
 is for reading a file outside a clone. Commit with `--no-verify` to skip it once.
 
 Git and GitHub flow is in [`docs/07_GIT_WORKFLOW.md`](docs/07_GIT_WORKFLOW.md). There is one branch, `main` (owner decision, 2026-12-05): commit and push to it; no `development` or `testing`. Remote:
-`https://github.com/emkays-codelabs/CogniDesk-AI.git` (the renamed repository, emptied on 2026-12-05; this clone's `origin` still names the old address until it is switched).
+`https://github.com/emkays-codelabs/CogniDesk-AI.git` (the renamed repository; this clone's `origin` points at it).
 
 ---
 
@@ -613,13 +615,12 @@ Git and GitHub flow is in [`docs/07_GIT_WORKFLOW.md`](docs/07_GIT_WORKFLOW.md). 
   `output: "standalone"`, non-root, `HEALTHCHECK` on `/api/health`). Pin base images before production.
 - **Compose:** `frontend → backend → postgres (with pgvector), redis`, plus the worker, `depends_on: service_healthy`, named volumes,
   `restart: unless-stopped`.
-- **Terraform:** roots `deployment/{aws,azure,gcp}` compose shared modules
+- **Terraform:** one root, `deployment/aws`, covering
   (networking, container-registry, secrets, compute, load-balancer, monitoring, redis). Environments are
   var-files (`environments/{dev,staging,prod}/terraform.tfvars`), never copies of code. Remote state via
   `backend.hcl` (git-ignored). Secrets only through `TF_VAR_*` environment variables, never in committed files.
-- **Mapping:** AWS = ECR/ECS Fargate/ALB/Secrets Manager/CloudWatch · Azure = ACR/Container Apps/Key Vault/
-  Log Analytics · GCP = Artifact Registry/Cloud Run/Secret Manager/Cloud Logging. The LLM API is external; vectors live
-  in the application database.
+- **Mapping:** ECR, ECS Fargate, ALB, RDS PostgreSQL with pgvector, ElastiCache, S3, Secrets Manager, CloudWatch.
+  The LLM and embedding API (Euron) is external.
 - **Scripts:** `deployment/scripts/{deploy,build_and_push,smoke_test,rollback,destroy}.sh <cloud> <env>`.
   `--auto-approve` is refused for staging and prod by the script itself.
 - **CI (GitHub Actions):** `test.yml` (ruff, pytest, npm lint/test/build per matrix), `security.yml`
@@ -635,15 +636,14 @@ Git and GitHub flow is in [`docs/07_GIT_WORKFLOW.md`](docs/07_GIT_WORKFLOW.md). 
 Track what is **implemented**, **validated locally**, **needs cloud credentials**, and **actually deployed**
 separately. Do not write "deployed" or "passes in CI" until it has. Current state: no cloud credentials
 used; nothing applied to a real account; the workflow files are written and none has run on GitHub. On
-2026-11-27 the full stack was built and run in Docker on real services (Postgres, Redis, local Qdrant, Euron
+2026-11-27 the full stack was built and run in Docker on real services (Postgres, Redis, the vector store of that time, Euron
 embeddings and chat), the headed Playwright suite passed (7 tests), a full container restart kept every
 Postgres row, and the real Euron model ran the whole workflow. Not run: a real cloud, any CI run, row-level
 security enforced at runtime, and the model's quality at scale (the evaluation thresholds run on the
 offline fake pipeline). On 2026-12-05 the running Docker stack answered every read endpoint and a live write flow (RBAC 403s, refund pause, approve, reject, escalations, reply, request-info) on the real model, 47 of 48 checks (the one miss was a wrong status name in the check itself). The hardened MCP server was run as a separate stdio process and tested offline; Claude Desktop itself was not run. Later on 2026-12-05 the Knowledge Hub document upload ran live on the stack (upload indexed by the worker with real `euri-embedding` vectors in Qdrant, duplicate refused, search found it, delete removed vectors and the file), a full ticket run used the real model (CD-1003, five model calls, about 9,900 tokens), and all 18 console pages and every route they call answered; the headed browser test was not re-run after the Knowledge Hub pages were added.
 
 
-**2026-12-08 change:** SQLite, fakeredis and Qdrant were removed. Data, vectors (pgvector) and workflow checkpoints are in PostgreSQL; cache and queue in Redis. On 2026-12-08 the stack ran on this code: all five services healthy, demo login, knowledge search over pgvector and the CD-1002 refund (pause, approve, complete) worked. Document upload and the headed browser test were not re-run, and the full test suite has not completed since the last fixes.
-
+**2026-12-08 change:** SQLite, fakeredis, Qdrant and Supabase were removed; the Azure and GCP Terraform was removed; Alembic, enforced row-level security, own password sign-in and S3 document storage were added. Data, vectors (pgvector) and workflow checkpoints are in PostgreSQL; cache and queue in Redis. Verified the same day: the full test suite, the Docker stack on this code (migrations to 0003, both sign-in methods, document upload and search, a ticket run on the Euron model, the MCP server inside the backend container) and the headed browser test.
 ---
 
 ## 16. Observability
@@ -744,7 +744,7 @@ optional and is not a core exit criterion. All 14 phases are done and have their
   through make. Check each remaining target when the task that creates it lands (see `TASKS.md`), and fix this
   file if one differs.
 - Resolved in Phase 14: the per-environment var-files are `deployment/environments/<env>.tfvars`, not `terraform.tfvars`, so they can be committed while `terraform.tfvars` stays ignored. They hold non-secret sizing only.
-- Final deployment target: AWS (ECR, ECS Fargate, ALB, Secrets Manager, CloudWatch). The Azure and GCP roots are kept validated, not deployed.
+- Final deployment target: AWS (ECR, ECS Fargate, ALB, RDS, ElastiCache, S3, Secrets Manager, CloudWatch). The Azure and GCP roots were removed on 2026-12-08.
 - Not built from the PRD (do not claim): take-over and assign controls beyond `PATCH /tickets/{id}`, and write-capable MCP (D3, deferred by the owner on 2026-12-05).
 - The upstream PRD, HLD and LLD are now in `docs/` (§1.1). The remaining course documents, and the
   `../deployment-agent/` and `../shared-infrastructure/` paths they reference, are still outside this
@@ -758,7 +758,7 @@ it from P2-2, with one seeded tenant and no tenant-management features (§6). Th
 already promised RLS on all data tables while the table list had no column to key a policy on, so the
 specification contradicted itself; and the column is nearly free now and ruinous to retrofit across 16 tables.
 
-**D2 and D6 were approved on 2026-11-27 and built on 2026-12-04. D3 (write-capable MCP) and D5 (Kubernetes and Helm) were approved the same day and are deferred by the owner, so neither is built and neither may be built without a `TASKS.md` row first.** They are scheduled after the release-readiness review and the first deployment, which is **AWS** (owner decision, 2026-11-27; confirmed as the final deployment decision on 2026-12-05, so Azure and GCP stay validated-only and are not deployed), not before. Each is a record in `docs/adr/` (0008, 0009, 0011, 0012). **D4 was resolved in a limited form on
+**D2 and D6 were approved on 2026-11-27 and built on 2026-12-04. D3 (write-capable MCP) and D5 (Kubernetes and Helm) were approved the same day and are deferred by the owner, so neither is built and neither may be built without a `TASKS.md` row first.** They are scheduled after the release-readiness review and the first deployment, which is **AWS** (owner decision, 2026-11-27; confirmed as the final deployment decision on 2026-12-05, and the Azure and GCP roots were removed on 2026-12-08), not before. Each is a record in `docs/adr/` (0008, 0009, 0011, 0012). **D4 was resolved in a limited form on
 2026-11-27** (owner-approved in chat, recorded in `MEMORY.md`): an in-process LLM router in `backend/app/core` with tiers
 fast = `euri-chat-fast`, smart = `euri-chat-smart` and reasoning = `euri-reasoning`, a fallback chain and a circuit breaker, and
 no separate gateway service. It is built (P9-9, P9-10) with an Euron embeddings provider (`euri-embedding`), and both were used against the real Euron API during the Docker bring-up; architecture decision record (ADR) 0010 is accepted in this limited form.

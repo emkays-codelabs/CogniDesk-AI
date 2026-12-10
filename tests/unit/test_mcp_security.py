@@ -1,6 +1,6 @@
 """MCP hardening: authentication, authorization, tenant isolation, input bounds, safe errors, audit.
 
-Covers the read-only server in `integrations/mcp`. Everything runs offline over a throwaway SQLite
+Covers the read-only server in `integrations/mcp`. Everything runs over a throwaway PostgreSQL
 file; the client is the SDK's in-process client, so no real transport is involved.
 """
 
@@ -24,6 +24,7 @@ from integrations.mcp.security import (
     rate_limit_from_env,
 )
 from integrations.mcp.server import build_server
+from tests.pg import as_tenant
 from tests.unit.repositories.conftest import OTHER_TENANT_ID
 
 
@@ -123,7 +124,8 @@ async def test_audit_rows_belong_to_the_tenant_the_server_serves(tool_env):
     await _two_tenants(tool_env)
     async with Client(_server(tool_env, tenant=OTHER_TENANT_ID)) as client:
         await client.call_tool("check_service_status", {})
-    rows = await _audit_rows(tool_env)
+    with as_tenant(OTHER_TENANT_ID):
+        rows = await _audit_rows(tool_env)
     assert [r.tenant_id for r in rows] == [OTHER_TENANT_ID]
 
 
@@ -180,14 +182,15 @@ async def test_invalid_input_is_rejected_before_any_tool_runs(tool_env, tool, ar
 
 # --- tenant isolation ----------------------------------------------------------------------------
 async def _two_tenants(ctx):
-    async with ctx.session_factory() as session:
-        session.add(Tenant(id=OTHER_TENANT_ID, name="Other"))
-        await session.commit()
-        other = await CustomerRepository(session, OTHER_TENANT_ID).create(
-            name="Zed Other", email="zed@other.io", company="OtherCo"
-        )
-        await session.commit()
-        return other.id
+    with as_tenant(OTHER_TENANT_ID):
+        async with ctx.session_factory() as session:
+            session.add(Tenant(id=OTHER_TENANT_ID, name="Other"))
+            await session.commit()
+            other = await CustomerRepository(session, OTHER_TENANT_ID).create(
+                name="Zed Other", email="zed@other.io", company="OtherCo"
+            )
+            await session.commit()
+            return other.id
 
 
 async def test_a_client_cannot_read_another_tenants_customer(tool_env):

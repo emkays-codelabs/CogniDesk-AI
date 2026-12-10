@@ -28,6 +28,6 @@ class SettingsView(BaseModel):
     environment: str
     llm: LlmSettings
     vector_store: str
-    redis: Literal["real", "fake"]
+    redis: Literal["real"]
     database: Literal["postgres"]
     approval_policy: ApprovalPolicy

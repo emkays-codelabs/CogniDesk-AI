@@ -89,7 +89,7 @@ def test_the_backend_runs_on_the_real_services_in_docker():
     """One PostgreSQL (with pgvector) and one Redis; the tests use their own."""
     env = SERVICES["backend"]["environment"]
 
-    assert env["DEMO_MODE"] == "true"
+    assert env["DEMO_MODE"] == "${DEMO_MODE:-true}"  # demo sign-in unless turned off
     assert env["LLM_PROVIDER"] == "${LLM_PROVIDER:-fake}"  # the .env chooses the model provider
     assert env["VECTOR_STORE"] == "pgvector"
     assert env["REDIS_URL"] == "redis://redis:6379/0"

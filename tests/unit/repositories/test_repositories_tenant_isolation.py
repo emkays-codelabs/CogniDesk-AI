@@ -1,4 +1,4 @@
-"""D1: the repository filter is the tenant boundary on SQLite, so prove it for every method."""
+"""D1: the repository filter is the first tenant boundary, so prove it for every method."""
 
 import importlib
 import inspect
@@ -320,6 +320,14 @@ async def test_uploaded_document_repositories_never_reach_another_tenant(session
     assert await docs.IngestionJobRepository(session, OTHER_TENANT_ID).get(job_id) is not None
 
 
+async def test_another_tenants_password_does_not_offer_password_sign_in(session, tenants):
+    theirs = profiles.ProfileRepository(session, OTHER_TENANT_ID)
+    await theirs.create(email="sam@x.io", full_name="Sam", password_hash="h")
+
+    assert await theirs.any_with_password() is True
+    assert await profiles.ProfileRepository(session, DEMO_TENANT_ID).any_with_password() is False
+
+
 def test_every_public_repository_method_is_classified():
     known = (
         {(c.__name__, m) for c, m, *_ in READS}
@@ -328,6 +336,7 @@ def test_every_public_repository_method_is_classified():
         | {("TicketRepository", "next_ticket_number")}
         | {(c.__name__, m) for c, m, _ in AGGREGATES}
         | DOCUMENT_METHODS
+        | {("ProfileRepository", "any_with_password")}
     )
     unclassified = []
     for cls in _scoped_classes():

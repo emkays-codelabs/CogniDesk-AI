@@ -27,6 +27,7 @@ export default function DocumentsPage() {
   const [dragging, setDragging] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const config = usePolling(() => api.knowledgeConfig(), []);
 
   const docs = usePolling(
     () => api.documents({ search, status, page, page_size: 20 }),
@@ -98,7 +99,7 @@ export default function DocumentsPage() {
             Choose files
           </Button>
           <p className="mt-2 text-xs text-slate-500">
-            PDF, DOCX, TXT or Markdown, up to 10 MB each. A document is searchable only once it shows &quot;indexed&quot;.
+            PDF, DOCX, TXT or Markdown, up to {config.data?.max_upload_mb ?? 10} MB each. A document is searchable only once it shows &quot;indexed&quot;.
             {canAct(user) ? "" : " Viewers cannot upload."}
           </p>
         </div>

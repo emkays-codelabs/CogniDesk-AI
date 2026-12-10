@@ -38,7 +38,6 @@ OFFLINE_ENV = {
     "LLM_API_KEY": "",
     "LANGCHAIN_API_KEY": "",
     "LANGCHAIN_TRACING_V2": "false",
-    "SUPABASE_JWT_SECRET": "",
 }
 # The git-ignored .env of a developer who runs the app on Euron must not leak into a test.
 _BLANKED = {

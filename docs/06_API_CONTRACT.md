@@ -1,6 +1,6 @@
 # Project 1 – Backend API Contract (v1)
 
-_Last updated: 2026-12-08 19:04 +0530_
+_Last updated: 2026-12-10 21:00 +0530_
 
 Base uniform resource locator (URL): `http://localhost:8000` (environment `NEXT_PUBLIC_API_URL`). All routes below are prefixed with `/api/v1`
 except the health routes. All non-auth routes require `Authorization: Bearer <jwt>`.
@@ -27,6 +27,8 @@ Server-sent events (SSE) stream. Each is listed under “Upstream Must requireme
 ## Auth
 | Method | Path | Body | Response |
 |---|---|---|---|
+| GET | `/auth/config` | – | `{demo_login: boolean, password_login: boolean}` (no token needed) |
+| POST | `/auth/login` | `{email, password}` | same as demo login. **401** "Sign-in refused" for a wrong password, an unknown email or an account without a password |
 | POST | `/auth/demo-login` | `{email?: string, role?: "admin"|"agent"|"viewer"}` | `{access_token, token_type:"bearer", user: User}` (only when `DEMO_MODE=true`, else **404**) |
 | GET | `/auth/me` | – | `User` |
 

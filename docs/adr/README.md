@@ -54,10 +54,12 @@ sections 6 and 20.
 | [0003](0003-policy-decided-by-rules-not-the-model.md) | Policy is decided by rules, judgement by the model | Accepted | ADR-07 |
 | [0004](0004-tools-run-in-process-through-one-registry.md) | Tools run in process through one registry | Accepted | ADR-02, differs |
 | [0005](0005-vector-store-behind-a-protocol.md) | The vector store sits behind a protocol | Accepted | ADR-03 |
-| [0006](0006-sqlite-for-the-demo-postgres-for-the-cloud.md) | SQLite for the demo, Postgres for the cloud | Accepted | ADR-04, differs |
+| [0006](0006-sqlite-for-the-demo-postgres-for-the-cloud.md) | SQLite for the demo, Postgres for the cloud | Superseded | ADR-04, differs |
 | [0007](0007-workflows-run-in-the-backend-process.md) | Workflows run in the backend process | Accepted | ADR-08, differs |
 | [0008](0008-a-prohibited-risk-tier.md) | A fourth risk tier, `prohibited` | Accepted (built 2026-12-04) | D2 |
 | [0009](0009-write-capable-mcp-servers.md) | Write-capable Model Context Protocol (MCP) servers | Accepted (deferred by the owner) | D3 |
 | [0010](0010-model-tiering-and-a-gateway.md) | Model tiering: an in-process router, no gateway service | Accepted (limited form) | D4, ADR-05 |
 | [0011](0011-kubernetes-and-helm.md) | Kubernetes and Helm as the parity target | Accepted (not built) | D5, ADR-06 |
 | [0012](0012-the-harder-evaluation-bar-and-a-red-team-set.md) | The harder evaluation bar and a red-team set | Accepted (built 2026-12-04) | D6 |
+| [0013](0013-postgresql-pgvector-redis-and-s3.md) | PostgreSQL with pgvector, Redis and S3 | Accepted (built 2026-12-08) | Owner decision |
+| [0014](0014-the-application-checks-its-own-passwords.md) | The application checks its own passwords | Accepted (built 2026-12-08) | Owner decision |

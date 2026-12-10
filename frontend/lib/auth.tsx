@@ -19,6 +19,7 @@ type AuthState = {
   user: User | null;
   ready: boolean;
   login: (email: string) => Promise<User>;
+  loginWithPassword: (email: string, password: string) => Promise<User>;
   logout: () => void;
 };
 
@@ -57,13 +58,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return result.user;
   }, []);
 
+  const loginWithPassword = useCallback(async (email: string, password: string) => {
+    const result = await api.passwordLogin(email, password);
+    setToken(result.access_token);
+    setUser(result.user);
+    return result.user;
+  }, []);
+
   const logout = useCallback(() => {
     clearToken();
     setUser(null);
     if (typeof window !== "undefined") window.location.assign("/login");
   }, []);
 
-  return <AuthContext.Provider value={{ user, ready, login, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, ready, login, loginWithPassword, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthState {

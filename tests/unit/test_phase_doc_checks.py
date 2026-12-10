@@ -34,6 +34,7 @@ NEEDS_INTERNAL = pytest.mark.skipif(
     not (ROOT / "internal").exists(), reason="internal/ is local only (git-ignored)"
 )
 
+
 def _qna_is_git_ignored() -> bool:
     """A git-ignored Q&A file is absent from a clean clone, so it cannot be required there."""
     try:

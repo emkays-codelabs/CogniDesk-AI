@@ -9,7 +9,6 @@ SECRETS = {
     "LLM_API_KEY": "sk-test-llm-SECRET-123",
     "LANGCHAIN_API_KEY": "lc-SECRET-789",
     "JWT_SECRET": "jwt-SECRET-000",
-    "SUPABASE_JWT_SECRET": "supa-SECRET-111",
     "REDIS_URL": "redis://:redis-SECRET-222@cache.internal.example:6379/0",
     "DATABASE_URL": "postgresql+asyncpg://user:db-SECRET-333@db.internal.example/app",
 }

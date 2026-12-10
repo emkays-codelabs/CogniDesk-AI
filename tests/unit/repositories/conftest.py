@@ -1,6 +1,7 @@
 import pytest
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.core.database import create_tables, dispose_engine, get_engine, get_sessionmaker
+from app.core.database import create_tables, dispose_engine, get_engine
 from app.models.entities import DEMO_TENANT_ID, Tenant
 from tests.pg import new_database
 
@@ -17,7 +18,9 @@ async def engine(tmp_path):
 
 @pytest.fixture
 async def session(engine):
-    async with get_sessionmaker(engine)() as s:
+    # The owner connection, without row-level security, so these tests prove the repository
+    # filter on its own. tests/unit/test_row_level_security.py proves the database boundary.
+    async with async_sessionmaker(engine, expire_on_commit=False)() as s:
         yield s
 
 

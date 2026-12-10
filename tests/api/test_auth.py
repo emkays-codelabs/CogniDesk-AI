@@ -42,15 +42,10 @@ def _bearer(token: str) -> dict[str, str]:
 
 
 class TestEffectiveSecret:
-    def test_jwt_secret_is_used_when_no_supabase_secret(self, monkeypatch):
-        monkeypatch.setenv("SUPABASE_JWT_SECRET", "")
+    def test_the_jwt_secret_signs_tokens(self, monkeypatch):
         monkeypatch.setenv("JWT_SECRET", "local-secret")
-        assert Settings().effective_jwt_secret == "local-secret"
 
-    def test_supabase_secret_is_preferred_when_set(self, monkeypatch):
-        monkeypatch.setenv("SUPABASE_JWT_SECRET", "supabase-secret")
-        monkeypatch.setenv("JWT_SECRET", "local-secret")
-        assert Settings().effective_jwt_secret == "supabase-secret"
+        assert Settings().effective_jwt_secret == "local-secret"
 
 
 class TestRoleRanking:
@@ -98,16 +93,6 @@ class TestTokens:
             {"sub": "u1", "role": "admin", "exp": int(time.time()) + 60}, None, "none"
         )
         assert secured_client.get("/read", headers=_bearer(token)).status_code == 401
-
-    def test_token_signed_with_supabase_secret_when_configured(self, secured_client, monkeypatch):
-        monkeypatch.setenv("SUPABASE_JWT_SECRET", "s" * 40)
-        get_settings.cache_clear()
-        good = create_access_token("u1", "agent")
-        assert secured_client.post("/mutate", headers=_bearer(good)).status_code == 200
-        old = jwt.encode(
-            {"sub": "u1", "role": "agent", "exp": int(time.time()) + 60}, DEMO_SECRET, "HS256"
-        )
-        assert secured_client.post("/mutate", headers=_bearer(old)).status_code == 401
 
 
 class TestRequireRole:

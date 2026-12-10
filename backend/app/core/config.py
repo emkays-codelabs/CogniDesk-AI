@@ -3,7 +3,7 @@ from functools import lru_cache
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit, urlunsplit
 
-from pydantic import SecretStr, field_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 REDACTED = "***"
@@ -33,7 +33,6 @@ class Settings(BaseSettings):
 
     # Auth
     jwt_secret: SecretStr = SecretStr("change-me-demo-only")
-    supabase_jwt_secret: SecretStr = SecretStr("")
 
     # Storage
     database_url: str = "postgresql+asyncpg://cognidesk:cognidesk-local@localhost:5432/cognidesk"
@@ -64,6 +63,9 @@ class Settings(BaseSettings):
     max_refund_without_approval: float = 0
     tool_timeout_seconds: float = 30
     document_storage_path: str = "./data/documents"
+    # local keeps uploads under the path above; s3 keeps them in DOCUMENT_BUCKET.
+    document_storage: Literal["local", "s3"] = "local"
+    document_bucket: str = ""
     max_upload_mb: int = 10
     # FR-24: minutes an approval may wait before it expires and the run escalates.
     approval_timeout_minutes: int = 1440
@@ -80,8 +82,19 @@ class Settings(BaseSettings):
 
     @property
     def effective_jwt_secret(self) -> str:
-        """The key tokens are signed and checked with: Supabase's when set, else the local one."""
-        return self.supabase_jwt_secret.get_secret_value() or self.jwt_secret.get_secret_value()
+        """The key tokens are signed and checked with."""
+        return self.jwt_secret.get_secret_value()
+
+    @model_validator(mode="after")
+    def _safe_outside_development(self) -> "Settings":
+        if self.environment.lower() not in {"staging", "prod", "production"}:
+            return self
+        if self.demo_mode:
+            raise ValueError("DEMO_MODE must be false here: demo login needs no password")
+        secret = self.effective_jwt_secret
+        if len(secret) < 32 or secret.startswith("change-me"):
+            raise ValueError("set JWT_SECRET to a random value of at least 32 characters")
+        return self
 
     @field_validator("cors_origins", mode="before")
     @classmethod

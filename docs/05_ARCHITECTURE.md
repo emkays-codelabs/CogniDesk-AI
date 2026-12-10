@@ -1,6 +1,6 @@
 # CogniDesk AI architecture
 
-_Last updated: 2026-12-08 19:04 +0530_
+_Last updated: 2026-12-10 21:00 +0530_
 
 Target architecture for the autonomous support-resolution platform. `CLAUDE.md` wins if this document disagrees with it.
 
@@ -65,7 +65,7 @@ The workflow is one component inside a normal web application. Hypertext Transfe
 
 | Layer | Folder | Does | Must not |
 |---|---|---|---|
-| Frontend | `frontend/` | Pages, polling, typed client | Hold the service-role key |
+| Frontend | `frontend/` | Pages, polling, typed client | Hold any server secret |
 | Application programming interface (API) | `backend/app/api/` | HTTP, validation, auth, role-based access control (RBAC), background tasks | Contain business rules |
 | Services | `backend/app/services/` | Orchestrate repositories and the graph | Talk HTTP |
 | Repositories | `backend/app/repositories/` | SQL through SQLAlchemy | Call a model |
@@ -90,7 +90,7 @@ Middleware order, outermost first: Cross-Origin Resource Sharing (CORS), then Re
 
 | Concern | Behaviour |
 |---|---|
-| N1 JSON Web Token (JWT) | Hash-based message authentication code (HMAC) with SHA-256 (HS256), Supabase-compatible. Demo tokens last 8 hours |
+| N1 JSON Web Token (JWT) | Hash-based message authentication code (HMAC) with SHA-256 (HS256). Sign-in is a demo user or an email and password (scrypt). Demo tokens last 8 hours |
 | N2 Rate limit | Fixed window in Redis. Demo ceiling is 120 requests per minute |
 | N3 Request id | `X-Request-ID` on every response |
 | N6 Audit | One `audit_logs` row for every non-GET request |
@@ -283,7 +283,7 @@ Customer-facing policy claims cite these articles. Evidence carries `id`, `title
 
 The vector store is selected by `VECTOR_STORE`: `memory` (tests) or `pgvector` (PostgreSQL, exact cosine search, table `knowledge_vectors`). Nothing outside `rag/` knows which one is live.
 
-Uploaded documents (PDF, DOCX, TXT, Markdown) go through `POST /knowledge/documents`: the original is stored behind `DocumentStorage` (a local volume today), and the worker extracts, chunks, embeds and indexes it. Every vector carries its tenant and every search filters on it.
+Uploaded documents (PDF, DOCX, TXT, Markdown) go through `POST /knowledge/documents`: the original is stored behind `DocumentStorage` (a Docker volume locally, S3 on AWS), and the worker extracts, chunks, embeds and indexes it. Every vector carries its tenant and every search filters on it.
 
 ```mermaid
 flowchart LR
@@ -352,7 +352,7 @@ tenant features (decision D1, `CLAUDE.md` §6). Repositories are the only place 
 wherever RLS is not enforced (the Docker stack connects as a superuser) that filter is the boundary.
 
 Most relationships above are foreign keys in `backend/app/models/entities.py` and `database/schema.sql`. Four are logical only, with no foreign key: `profiles` to `audit_logs` (the actor is a text field), `products` to `subscriptions`, `incidents` to `tickets`, and `support_articles` to `workflow_events` (evidence is stored inside the event). The backend
-uses the service-role key on the server. The browser receives only the anon key.
+connects with its own database credential on the server. The browser receives only the user's token.
 
 ---
 
@@ -360,7 +360,7 @@ uses the service-role key on the server. The browser receives only the anon key.
 
 | Boundary | Rule |
 |---|---|
-| Browser | Anon key and the user JWT only. No service-role key |
+| Browser | The user's JWT only. No database credential or server secret |
 | Ticket text | Untrusted data. `wrap_untrusted` and `SECURITY_PREAMBLE`. CD-1013 must not export records |
 | Model | Adds judgement in grey areas. Escalation, severity floor, refunds, deletions, disputes, security, and data loss are code |
 | Severity | Rules may raise the model score. They never lower it |
@@ -418,9 +418,9 @@ Tests do not use this stack: they use `docker-compose.test.yml` (PostgreSQL and 
 
 ## 8. Cloud infrastructure
 
-Terraform is one root per cloud, `deployment/aws`, `deployment/azure` and `deployment/gcp`, each with the same concerns in flat files: networking, container registry, secrets, compute, load balancing, monitoring and Redis (Terraform modules cannot be shared across providers, so what is shared is the per-environment var-files, the scripts and the workflows). Environments are var-files, `deployment/environments/{dev,staging,prod}.tfvars`, not copies of the code. Remote state uses a git-ignored `backend.hcl`. Secrets enter only as `TF_VAR_*`. The roots are validated with `make terraform-validate` and never applied. They do not yet provision the application database, a frontend service, or Hypertext Transfer Protocol Secure (HTTPS); AWS (Elastic Container Registry (ECR), Elastic Container Service (ECS) Fargate, Application Load Balancer (ALB)) is the first target.
+Terraform has one root, `deployment/aws`, with flat files for networking, container registry, secrets, compute, load balancing, monitoring and Redis. Environments are var-files, `deployment/environments/{dev,staging,prod}.tfvars`, not copies of the code. Remote state uses a git-ignored `backend.hcl`. Secrets enter only as `TF_VAR_*`. The root is validated with `make terraform-validate` and never applied. It describes the frontend, backend and worker services, Relational Database Service (RDS) PostgreSQL with pgvector, Redis, a shared Elastic File System (EFS) volume for uploads and a Hypertext Transfer Protocol Secure (HTTPS) listener, which needs a certificate and a domain you supply. The services are Elastic Container Registry (ECR), Elastic Container Service (ECS) Fargate and Application Load Balancer (ALB).
 
-These stay outside the Terraform: the **PostgreSQL** database with pgvector (not provisioned yet) and the **LLM API**. AWS is the only intended deployment target; the Azure and GCP roots are still in the repository, are not deployed and are due to be removed. The AWS design is on hold until the owner decides it.
+Only the **LLM API** and the domain with its certificate stay outside the Terraform. AWS is the only deployment target (the Azure and GCP roots were removed on 2026-12-08). The AWS design is on hold until the owner decides it.
 
 By default background work stays inside the backend process. Checkpoints are in PostgreSQL, so a paused run survives a restart. With `WORKER_MODE=queue` a separate worker process runs the workflows (the Docker stack does this); a queued job is lost only if Redis loses it, and a run still marked running after 15 minutes is treated as dead. An approval nobody decides expires after `APPROVAL_TIMEOUT_MINUTES` (default 1440) and the run escalates.
 
@@ -432,12 +432,14 @@ Image tags equal the git Secure Hash Algorithm (SHA). The image that was tested 
 |---|---|
 | Networking | Virtual private cloud (VPC) |
 | Container registry | ECR |
-| Compute | ECS Fargate, frontend and backend tasks |
+| Compute | ECS Fargate: frontend, backend and worker services |
+| Database | RDS PostgreSQL 16 with pgvector |
+| Uploaded documents | S3 (private, encrypted, versioned) |
 | Load balancer | ALB |
 | Secrets | Secrets Manager |
 | Monitoring | CloudWatch |
 | Redis | ElastiCache, from the shared redis module |
-| External | PostgreSQL with pgvector (not provisioned yet), LLM API |
+| External | LLM API |
 
 ```mermaid
 flowchart TB
@@ -449,6 +451,7 @@ flowchart TB
             direction LR
             WebTask["Frontend task"]
             ApiTask["Backend task"]
+            Worker["Worker task"]
         end
         Cache[("ElastiCache Redis")]
         Secrets["Secrets Manager"]
@@ -460,7 +463,11 @@ flowchart TB
     ApiTask --> Cache
     ApiTask --> Secrets
     ApiTask -.-> Logs
-    ApiTask --> DB[("PostgreSQL + pgvector<br/>not provisioned yet")]
+    ApiTask --> DB[("RDS PostgreSQL + pgvector")]
+    ApiTask --> Files[("S3 documents")]
+    Worker --> Cache
+    Worker --> DB
+    Worker --> Files
     ApiTask --> LLM["LLM API"]
 ```
 
@@ -518,6 +525,6 @@ Business metrics are tracked and are not hard-coded: share of tickets resolved w
 - A customer-facing chat widget.
 - Real email delivery and real refunds.
 - Languages other than English.
-- An S3 document storage adapter, and a provisioned cloud database.
+- A live test of the S3 adapter and of any AWS resource.
 - The Stage 17 deployment agent, until stages 13–16 exist.
 - Any claim that these diagrams have been applied to a live account.

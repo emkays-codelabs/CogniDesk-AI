@@ -2,6 +2,7 @@
 
 import os
 import uuid
+from contextlib import contextmanager
 
 import psycopg
 
@@ -24,6 +25,18 @@ def new_database() -> str:
     _created.append(name)
     base = ADMIN_URL.rsplit("/", 1)[0]
     return f"{base.replace('postgresql://', 'postgresql+asyncpg://', 1)}/{name}"
+
+
+@contextmanager
+def as_tenant(tenant: str):
+    """Run database work as `tenant`: row-level security refuses another tenant's rows."""
+    from app.core.database import current_tenant
+
+    token = current_tenant.set(tenant)
+    try:
+        yield
+    finally:
+        current_tenant.reset(token)
 
 
 def sync_url(database_url: str) -> str:

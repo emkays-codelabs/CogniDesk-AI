@@ -1,4 +1,4 @@
--- CogniDesk AI Postgres schema (Supabase SQL editor). 20 tables: 19 data tables + tenants.
+-- CogniDesk AI Postgres schema (reference DDL; the app applies database/alembic/). 20 tables: 19 data tables + tenants.
 -- This file is the authority for the table count. Keep it in step with
 -- backend/app/models/entities.py: change both, then add a numbered migration.
 --
@@ -29,6 +29,7 @@ CREATE TABLE profiles (
     full_name varchar(200) NOT NULL,
     role varchar(32) NOT NULL DEFAULT 'viewer' CHECK (role IN ('viewer', 'agent', 'admin')),
     avatar_url varchar(500),
+    password_hash varchar(200),
     tenant_id uuid NOT NULL REFERENCES tenants(id),
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now(),

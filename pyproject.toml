@@ -37,6 +37,8 @@ dependencies = [
     "python-docx>=1.2.0",
     "langgraph-checkpoint-postgres>=3.2.1",
     "psycopg[binary]>=3.3.10",
+    "alembic>=1.20.1",
+    "boto3>=1.44.20",
 ]
 
 # A service run with uvicorn, not a library: nothing to build or install.

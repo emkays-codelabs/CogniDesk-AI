@@ -1,7 +1,7 @@
 """Tenant-scoped repository base.
 
 Every read goes through `_select`, which adds the tenant filter, and every insert is stamped with
-the repository's tenant. SQLite has no RLS, so on the demo database this filter is the boundary.
+the repository's tenant. This filter is the first boundary; row-level security is the second.
 
 Repositories flush and never commit: the caller (a service, or the seed bootstrap) owns the
 transaction. A caller that forgets to commit loses its writes.
@@ -32,7 +32,7 @@ def _now() -> datetime:
 
 
 def contains_any(term: str, *columns: Any) -> sa.ColumnElement[bool]:
-    # lower()+contains is portable across SQLite and Postgres; autoescape guards % and _.
+    # lower()+contains is a case-insensitive match; autoescape guards % and _.
     needle = term.lower()
     return sa.or_(*(sa.func.lower(c).contains(needle, autoescape=True) for c in columns))
 
@@ -58,7 +58,7 @@ class ScopedRepository[ModelT: Base]:
         if current is not None and current != self.tenant_id:
             raise ValueError("object belongs to another tenant")
         obj.tenant_id = self.tenant_id  # type: ignore[attr-defined]
-        # SQLite's CURRENT_TIMESTAMP has whole-second resolution; set microseconds here so rows
+        # now() is fixed for a whole transaction; set microseconds here so rows
         # inserted in the same second still sort.
         if getattr(obj, "created_at", None) is None:
             obj.created_at = _now()  # type: ignore[attr-defined]

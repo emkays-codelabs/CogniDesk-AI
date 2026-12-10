@@ -1,11 +1,12 @@
 # CogniDesk AI — Task tracker
 
-_Last updated: 2026-12-08 19:04 +0530_
+_Last updated: 2026-12-10 21:00 +0530_
 
 > Concise checklist for GitHub-visible progress.
+> Task definitions record how each task was built; since 2026-12-08 SQLite, fakeredis and Qdrant are replaced by PostgreSQL (with pgvector) and Redis, and only AWS Terraform remains.
 > Full plan and phase exit criteria: `PLAN.md` · Status and decisions: `MEMORY.md` · Spec: `CLAUDE.md`
 
-**Branch convention:** `feature/<name>` for product work, `docs/<name>` for documents and `chore/<name>` for tooling (one branch per sub-task; open the pull request (PR) against `development`)
+**Branch convention:** `feature/<name>` for product work, `docs/<name>` for documents and `chore/<name>` for tooling (one branch per sub-task; since 2026-12-05 there is a single branch, `main`, and work is committed to it)
 **Status:** `Pending ❌` · `Completed ✅`
 
 Sub-tasks in the same phase that do not share files can be open at the same time. Do not stack a branch on another feature branch. Merge the listed predecessor first when a row names one.
@@ -14,18 +15,20 @@ Sub-tasks in the same phase that do not share files can be open at the same time
 
 ---
 
+> **Current stack (2026-12-08).** PostgreSQL with pgvector, Redis, own password sign-in, Euron models and AWS only. Rows below that mention SQLite, Qdrant, Supabase, Azure or Google Cloud record what was true when they were written.
+
 ## Beginning to end
 
 **Start at `P1-1`. The project is finished when every task below is Completed ✅ and the “Finished when” list near the end of this file is true.**
 
 Work every task the same way:
 
-1. Create the branch named in the task's row (`feature/<name>`, `docs/<name>` or `chore/<name>`) from an up-to-date `development`.
+1. Create the branch named in the task's row (`feature/<name>`, `docs/<name>` or `chore/<name>`) from an up-to-date `main`.
 2. Read the task's definition below, the phase in `PLAN.md`, and the matching section of `CLAUDE.md`.
 3. Write the test first and name the requirement (F1–F14, N1–N8) it proves. Watch it fail.
 4. Implement until the test passes. Keep the layers in `CLAUDE.md` §4.2.
 5. Run the checks for the area (`make test`, `make lint`, and the frontend commands for user interface (UI) work).
-6. Open a pull request into `development`. **The same pull request must update this file:** set the task's row to Completed ✅ and update the Progress summary (its phase count and the total). Add a line to the Honest status in `MEMORY.md`, saying only what was run. When a whole phase is done, also update the Build phases table in `PLAN.md`. A task is not done until its pull request includes this; it counts as complete when the pull request merges.
+6. Open a pull request into `main`. **The same pull request must update this file:** set the task's row to Completed ✅ and update the Progress summary (its phase count and the total). Add a line to the Honest status in `MEMORY.md`, saying only what was run. When a whole phase is done, also update the Build phases table in `PLAN.md`. A task is not done until its pull request includes this; it counts as complete when the pull request merges.
 
 **Order.** A task can start once everything it **Needs** has merged. Tasks in the same wave have no dependency on each other and can run in parallel; each task's **Needs** line is authoritative.
 
@@ -967,6 +970,20 @@ Phases 4, 5, 6, and 7 start together once Phase 2 has merged. Phase 4 also waits
 ## Work added after Phase 14
 
 Not a build phase and not counted below. On 2026-12-05 the Knowledge Hub document ingestion was added and validated locally (backend pipeline, worker job, tenant isolation, console tabs, live Docker check). Its detail is in `MEMORY.md` Honest status and `PLAN.md`.
+
+**2026-12-08**
+
+| Work | Status | What is verified |
+|---|---|---|
+| PostgreSQL and Redis only; pgvector replaces Qdrant | Completed ✅ | Ran in Docker: login, search, refund approval. Pushed |
+| Documents flattened into `docs/`, Mermaid diagrams, `internal/` untracked | Completed ✅ | Document tests. Pushed; the diagrams were not previewed |
+| Azure and GCP removed; AWS Terraform and scripts completed | Completed ✅ | `terraform validate` only: never planned or applied |
+| Alembic migrations | Completed ✅ | Tests, and the existing local database was adopted |
+| Row-level security for application sessions | Pending ❌ | Code and tests written; full test run and Docker check outstanding |
+| Email and password sign-in (the app's own, no outside service); unsafe-settings guard | Completed ✅ | Tests pass; tried on the Docker stack on 2026-12-08 |
+| GitHub test and security jobs | Pending ❌ | Fixes written; not yet pushed or confirmed |
+| Root documents and API contract updated | Completed ✅ | Document tests |
+| AWS deployment: deploy workflow, domain, backups | Pending ❌ | Deferred by the owner |
 
 ## Progress summary
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Matches upstream ADR-03 in spirit. v1 does not offer a pgvector option.
+Accepted: the protocol stands. The choice of stores is superseded by 0013 (pgvector replaced Qdrant).
 
 ## Context
 

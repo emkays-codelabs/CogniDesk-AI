@@ -1,4 +1,4 @@
-.PHONY: setup backend worker test-services test lint format seed ingest mcp demo terraform-validate smoke
+.PHONY: migrate migration setup backend worker test-services test lint format seed ingest mcp demo terraform-validate smoke
 
 # `uv run` uses .venv and the pytest `pythonpath` setting, so no PYTHONPATH juggling is needed.
 # `demo` runs scripts/demo.py on the offline fake model; `make demo TICKET=CD-1005` picks another ticket.
@@ -48,11 +48,14 @@ demo:
 terraform-validate:
 	terraform -chdir=deployment/aws init -backend=false -input=false
 	terraform -chdir=deployment/aws validate
-	terraform -chdir=deployment/azure init -backend=false -input=false
-	terraform -chdir=deployment/azure validate
-	terraform -chdir=deployment/gcp init -backend=false -input=false
-	terraform -chdir=deployment/gcp validate
 
 # Needs a bash on PATH (Git Bash on Windows) and a running stack: BASE_URL=http://localhost:18000 make smoke
 smoke:
 	bash deployment/scripts/smoke_test.sh
+
+# Apply the migrations, or write a new one after changing the models: make migration m="add x"
+migrate:
+	uv run python -m alembic upgrade head
+
+migration:
+	uv run python -m alembic revision --autogenerate -m "${m}"

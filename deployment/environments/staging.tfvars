@@ -3,4 +3,4 @@ environment   = "staging"
 desired_count = 2
 cpu           = 512
 memory        = 1024
-image_tag     = "REPLACE_WITH_GIT_SHA"
+# image_tag is passed on the command line (the git commit), never set here.

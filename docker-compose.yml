@@ -12,11 +12,11 @@ name: cognidesk
 
 # The backend and the worker run the same code with the same settings.
 x-backend-environment: &backend-environment
-  DEMO_MODE: "true"
+  DEMO_MODE: ${DEMO_MODE:-true}
   ENVIRONMENT: development
   CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-3000}
   JWT_SECRET: ${JWT_SECRET:-change-me-demo-only}
-  # Set DATABASE_URL in .env to use another Postgres (for example Supabase); else the local container.
+  # Set DATABASE_URL in .env to use another Postgres; else the local container.
   DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://cognidesk:${POSTGRES_PASSWORD:-cognidesk-local}@postgres:5432/cognidesk}
   DOCUMENT_STORAGE_PATH: /app/data/documents # uploaded originals, on the shared backend-data volume
   REDIS_URL: redis://redis:6379/0

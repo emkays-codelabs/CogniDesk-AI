@@ -59,7 +59,7 @@ class ApprovalRepository(ScopedRepository[ApprovalRequest]):
         return (await self.session.execute(stmt)).scalar_one()
 
     async def list_expired(self, now: datetime) -> list[ApprovalRequest]:
-        # Compared in SQL: SQLite hands datetimes back naive, so a Python comparison would fail.
+        # Compared in SQL, so the database filters the rows.
         stmt = self._select(
             ApprovalRequest.status == ApprovalStatus.pending,
             ApprovalRequest.expires_at.is_not(None),

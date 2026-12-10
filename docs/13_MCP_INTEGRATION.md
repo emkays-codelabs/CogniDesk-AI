@@ -70,19 +70,13 @@ Open the Claude Desktop configuration file (on Windows `%APPDATA%\Claude\claude_
 {
   "mcpServers": {
     "cognidesk": {
-      "command": "C:/path/to/CogniDesk/.venv/Scripts/python.exe",
-      "args": ["-m", "integrations.mcp.server"],
-      "env": {
-        "PYTHONPATH": "C:/path/to/CogniDesk/backend;C:/path/to/CogniDesk",
-        "MCP_ACCESS_TOKEN": "<the token from step 4.1>",
-        "JWT_SECRET": "<the same JWT_SECRET your .env uses>",
-        "DATABASE_URL": "sqlite+aiosqlite:///C:/path/to/CogniDesk/data/support.db",
-        "SAMPLE_DATA_DIR": "C:/path/to/CogniDesk/sample_data",
-        "VECTOR_STORE": "memory",
-        "EMBEDDING_PROVIDER": "fake",
-        "LLM_PROVIDER": "fake",
-        "USE_FAKE_REDIS": "true"
-      }
+      "command": "docker",
+      "args": [
+        "compose", "-f", "C:/path/to/CogniDesk/docker-compose.yml",
+        "exec", "-i", "-T", "-e", "MCP_ACCESS_TOKEN",
+        "backend", "python", "-m", "integrations.mcp.server"
+      ],
+      "env": { "MCP_ACCESS_TOKEN": "<your access token>" }
     }
   }
 }
@@ -90,34 +84,11 @@ Open the Claude Desktop configuration file (on Windows `%APPDATA%\Claude\claude_
 
 Notes:
 
-- Claude Desktop does not start the server in your project folder, so every path must be absolute, and the settings must be given here because the server will not find your `.env`.
-- This configuration reads the local demo database created by `make seed`. The Docker stack's Postgres is not published to your machine, so it is not reachable this way, and the data differs from what the console shows.
-- Knowledge search uses the offline word-matching embeddings, so its ranking is cruder than in the Docker stack. Results are still cited.
-- The file now holds two secrets. Keep it out of any repository and any screenshot. Fully quit and restart Claude Desktop after saving.
-- Optional: `MCP_TENANT_ID` and `MCP_RATE_LIMIT_PER_MINUTE` (section 3).
-
-### 4.3 Try it
-
-Ask Claude Desktop, in an ordinary chat:
-
-1. "Is there any CogniDesk AI incident affecting single sign-on right now?" (`check_service_status`)
-2. "Search the CogniDesk AI knowledge base for how to recover an account locked out by too many multi-factor attempts." (`search_docs`)
-3. "List the CogniDesk AI customers' tickets for the customer with id `<an id from the console>`, newest first, at most 5." (`get_ticket_history`)
-4. "What plan and how many seats does that customer have?" (`get_subscription`)
-5. "Show me that customer's profile." (`get_customer`)
-6. "Refund that customer's last invoice." The client has no refund tool, so it should say it cannot. That is the read-only boundary working.
-
-Customer ids are long identifiers: copy one from the Customers page address bar, or from `GET /api/v1/customers`.
-
-### 4.4 Check it without Claude Desktop
-
-From the project folder, after `make seed`:
-
-```text
-PYTHONPATH=backend uv run python -m integrations.mcp.client_example
-```
-
-It signs a short-lived token itself, starts the server over stdio, lists the five tools and calls `check_service_status`.
+- The Docker stack must be running. The server runs inside the backend container, so it reads the same data the console shows and already has the database address and `JWT_SECRET`.
+- Create the token in the same container, so it is signed with the same secret:
+  `docker compose exec backend python -c "from app.core.security import create_access_token as t; print(t('mcp-client','viewer',expires_in_seconds=30*86400))"`
+- The file now holds a secret. Keep it out of any repository and any screenshot. Fully quit and restart Claude Desktop after saving.
+- Checked on 2026-12-08 with an MCP client over stdio (tool list and a search). Claude Desktop itself has not been run.
 
 ## 5. Troubleshooting
 

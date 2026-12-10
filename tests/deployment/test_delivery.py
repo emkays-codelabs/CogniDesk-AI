@@ -14,7 +14,7 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEPLOY = ROOT / "deployment"
-CLOUDS = ["aws", "azure", "gcp"]
+CLOUDS = ["aws"]
 ENVS = ["dev", "staging", "prod"]
 SCRIPTS = ["deploy", "build_and_push", "smoke_test", "rollback", "destroy"]
 WORKFLOWS = ["test", "security", "docker-build", "terraform-validate", "_deploy"]

@@ -288,6 +288,7 @@ export type AuditLog = {
 };
 
 export type Article = { id: string; slug: string; title: string; category: string; summary: string };
+export type ArticleDetail = Article & { content: string };
 
 export type AgentsOverview = {
   agents: { name: string; role: string; description: string; tools: string[]; runs: number }[];
@@ -381,3 +382,5 @@ export type KnowledgeConfig = {
 };
 
 export type SearchMode = "hybrid" | "semantic" | "keyword";
+
+export type SignInOptions = { demo_login: boolean; password_login: boolean };

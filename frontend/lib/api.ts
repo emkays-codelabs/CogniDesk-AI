@@ -6,6 +6,7 @@ import type {
   AppSettings,
   ApprovalRequest,
   Article,
+  ArticleDetail,
   AuditLog,
   Customer,
   DocumentChunk,
@@ -24,6 +25,7 @@ import type {
   DashboardSummary,
   Escalation,
   LoginResponse,
+  SignInOptions,
   Page,
   TicketDetail,
   TicketMessage,
@@ -147,6 +149,9 @@ const p = (path: string) => `${PREFIX}${path}`;
 export const api = {
   login: (email: string) =>
     request<LoginResponse>(p("/auth/demo-login"), { method: "POST", body: { email }, auth: false }),
+  signInOptions: () => request<SignInOptions>(p("/auth/config"), { auth: false }),
+  passwordLogin: (email: string, password: string) =>
+    request<LoginResponse>(p("/auth/login"), { method: "POST", body: { email, password }, auth: false }),
   me: () => request<User>(p("/auth/me")),
   dashboard: () => request<DashboardSummary>(p("/dashboard/summary")),
   analytics: () => request<AnalyticsSummary>(p("/analytics/summary")),
@@ -179,6 +184,7 @@ export const api = {
   eraseCustomerMemory: (id: string) =>
     request<MemoryErasure>(p(`/customers/${id}/memory`), { method: "DELETE" }),
   articles: (query?: Query) => request<Article[]>(p("/knowledge/articles"), { query }),
+  article: (id: string) => request<ArticleDetail>(p(`/knowledge/articles/${id}`)),
   searchKnowledge: (query: string, mode: SearchMode = "hybrid", topK = 5) =>
     request<{ results: Evidence[]; mode: SearchMode; took_ms: number }>(p("/knowledge/search"), {
       method: "POST",

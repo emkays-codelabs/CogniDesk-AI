@@ -2,8 +2,8 @@
 
     PYTHONPATH=backend uv run python scripts/mcp_token.py [--days 30] [--role viewer]
 
-The token is signed with the JWT secret from your own environment (`JWT_SECRET`, or the Supabase
-secret when set), so run it where that secret is available. Put the output in `MCP_ACCESS_TOKEN` in
+The token is signed with the JWT secret from your own environment (`JWT_SECRET`), so
+run it where that secret is available. Put the output in `MCP_ACCESS_TOKEN` in
 your Claude Desktop configuration. It is a secret: never commit it. Demo sign-in tokens last eight
 hours; this one lasts up to 90 days so a desktop client does not stop working overnight.
 """

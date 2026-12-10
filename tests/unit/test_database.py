@@ -30,7 +30,7 @@ async def test_create_tables_builds_every_table_on_an_empty_database(engine):
     await create_tables(engine)
     async with engine.connect() as conn:
         names = await conn.run_sync(lambda c: sa.inspect(c).get_table_names())
-    assert set(names) == set(Base.metadata.tables)
+    assert set(names) == set(Base.metadata.tables) | {"alembic_version"}
 
 
 async def test_create_tables_is_idempotent(engine):

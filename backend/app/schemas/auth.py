@@ -1,6 +1,6 @@
 """Auth request and response bodies (docs/06_API_CONTRACT.md, Auth)."""
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 
 from app.schemas.common import Role
 
@@ -16,6 +16,18 @@ class DemoLoginRequest(BaseModel):
         if self.email is None and self.role is None:
             raise ValueError("send an email or a role")
         return self
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=320)
+    password: SecretStr = Field(min_length=1, max_length=200)
+
+
+class SignInOptions(BaseModel):
+    demo_login: bool
+    password_login: bool
 
 
 class User(BaseModel):

@@ -21,6 +21,7 @@ NEEDS_INTERNAL = pytest.mark.skipif(
     not (ROOT / "internal").exists(), reason="internal/ is local only (git-ignored)"
 )
 
+
 def _read(name: str) -> str:
     return (ROOT / name).read_text(encoding="utf-8").replace("\r\n", "\n")
 

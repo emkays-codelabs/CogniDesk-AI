@@ -1,6 +1,6 @@
 # PLAN.md — CogniDesk AI Project 1
 
-_Last updated: 2026-12-08 19:04 +0530_
+_Last updated: 2026-12-10 21:00 +0530_
 
 Build plan for the autonomous support-resolution platform. `CLAUDE.md` is the spec. `TASKS.md` is the order of work, and the phase exit criteria are at the end of this file. This file is the requirement catalog and the exit bar for the whole project.
 
@@ -51,14 +51,14 @@ Ship an agent console where a support agent opens a CogniDesk AI ticket, runs on
 
 | ID | The system shall | Proven by | Phase |
 |---|---|---|---|
-| N1 | Authenticate with Supabase-compatible JWT (HS256) | Auth API tests | 3 |
+| N1 | Authenticate with a signed JWT (HS256) | Auth API tests | 3 |
 | N2 | Rate-limit clients with a fixed window in Redis | Rate-limit test; demo ceiling 120/min | 3 |
 | N3 | Send `X-Request-ID` on every response | Request-id test | 1 |
 | N4 | Treat ticket text as data and contain prompt injection | `CD-1013` test | 7, 11 |
 | N5 | Validate customer-facing output before a reply is shown | Guardrail unit test; failed validation raises risk to `high` | 7 |
 | N6 | Audit every non-GET request | Audit middleware test | 3 |
 | N7 | Keep secrets out of memory notes | Scrub test with card, key, and password fixtures | 7, 8 |
-| N8 | Build as containers that can be deployed to Amazon Web Services (AWS), Azure, and Google Cloud Platform (GCP) | Dockerfile and compose tests; Terraform validate | 14 |
+| N8 | Build as containers that can be deployed to Amazon Web Services (AWS) | Dockerfile and compose tests; Terraform validate | 14 |
 
 ### Quality bar
 
@@ -225,7 +225,7 @@ Tasks: `TASKS.md`, Phase 2.
 
 **Requirements.** Data model in `CLAUDE.md` §6. Supports F1 and F4.
 
-**Files.** `backend/app/models/entities.py`, `backend/app/schemas/common.py`, `backend/app/core/database.py`, `backend/app/services/seed_service.py`, `backend/app/repositories/`, `database/schema.sql`, `database/rls_policies.sql`, `database/seed.sql`, `database/migrations/`, `sample_data/*.json`, `sample_data/knowledge_base/*.md`, seed bootstrap in the lifespan.
+**Files.** `backend/app/models/entities.py`, `backend/app/schemas/common.py`, `backend/app/core/database.py`, `backend/app/services/seed_service.py`, `backend/app/repositories/`, `database/schema.sql`, `database/rls_policies.sql`, `database/seed.sql`, `database/alembic/` (migrations), `sample_data/*.json`, `sample_data/knowledge_base/*.md`, seed bootstrap in the lifespan.
 
 **Tests.** Startup on an empty database with `DEMO_MODE=true` loads 13 tickets and 8 customers. Models and `schema.sql` agree on tables and column types. A second startup does not duplicate rows. Every data table has a not-null `tenant_id` and a row-level security (RLS) policy keyed on it, and a cross-tenant read returns nothing (D1).
 
@@ -243,7 +243,7 @@ Tasks: `TASKS.md`, Phase 3.
 
 **Files.** `backend/app/core/security.py`, auth router, rate-limit and audit middleware, demo token issuer.
 
-**Tests.** Missing and bad tokens are rejected. `vic.viewer` receives 403 on a mutating route. An agent token is accepted. A non-GET request writes `audit_logs`. The limiter uses fakeredis.
+**Tests.** Missing and bad tokens are rejected. `vic.viewer` receives 403 on a mutating route. An agent token is accepted. A non-GET request writes `audit_logs`. The limiter uses the test Redis.
 
 **Demo checkpoint.** Demo login issues an 8-hour token for the three demo users.
 
@@ -273,7 +273,7 @@ Tasks: `TASKS.md`, Phase 5.
 
 **Requirements.** F5, F6 (retrieval half).
 
-**Files.** `rag/__init__.py`, `rag/chunking.py`, `rag/embeddings.py`, `rag/vector_store.py`, `rag/retriever.py`, `rag/ingest.py`, `.claude/rules/rag.md`, `make ingest`, knowledge search and admin reindex routes. Dependencies (`pyyaml`, `qdrant-client`, `rank_bm25`) arrive with the task that needs each.
+**Files.** `rag/__init__.py`, `rag/chunking.py`, `rag/embeddings.py`, `rag/vector_store.py`, `rag/retriever.py`, `rag/ingest.py`, `.claude/rules/rag.md`, `make ingest`, knowledge search and admin reindex routes. Dependencies (`pyyaml`, `rank_bm25`) arrive with the task that needs each.
 
 **Tests.** `tests/rag/` covers ingest count, the expected article for the key queries, `hybrid` / `semantic` / `keyword`, cache, reciprocal rank fusion (RRF), rerank, and filters. Chunks are heading-split, then 900/150, and prefixed with `"{title} - {heading}"`. Reindex is admin-only and recreates the collection. Ingest is idempotent: a second run leaves the chunk count unchanged. Each `rag/` module says what it must not do, and `rag/` imports nothing about tickets.
 
@@ -325,7 +325,7 @@ Tasks: `TASKS.md`, Phase 8.
 
 **Files.** `memory/short_term.py`, `memory/long_term.py`, `memory/memory_service.py`. The graph nodes that call the service (`customer_context` recall and `memory_update`) are built in Phase 10.
 
-**Tests.** Recall returns at most 10 notes. `record_resolution` writes a past issue, the first three troubleshooting steps, and a resolution note. Exact duplicates are skipped. Card numbers, API keys, passwords, and raw ticket bodies are absent from `customer_memory`. Retrieval cache keys match `rag:{mode}:{category}:{top_k}:{query}` and expire in 300 seconds. Short-term time to live (TTL) is 24 hours. Tests use fakeredis.
+**Tests.** Recall returns at most 10 notes. `record_resolution` writes a past issue, the first three troubleshooting steps, and a resolution note. Exact duplicates are skipped. Card numbers, API keys, passwords, and raw ticket bodies are absent from `customer_memory`. Retrieval cache keys match `rag:{mode}:{category}:{top_k}:{query}` and expire in 300 seconds. Short-term time to live (TTL) is 24 hours. Tests use the test Redis.
 
 **Demo checkpoint.** Calling `record_resolution` twice with the same resolution leaves one resolution note. The end-to-end version, running `CD-1002` through approval twice, is the Phase 11 demo checkpoint.
 
@@ -419,7 +419,7 @@ Tasks: `TASKS.md`, Phase 14.
 
 **Requirements.** F2, F5, F8, F10 thresholds; F14; N8. Honest status in §15.1.
 
-**Files.** `tests/evaluation/`, `datasets/eval_cases.json`, `tests/deployment/`, `backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml` (these three and the two `.dockerignore` files exist), `deployment/{aws,azure,gcp}`, `deployment/scripts/` and `.github/workflows/` (`test.yml`, `security.yml`, `docker-build.yml`, `terraform-validate.yml`, `_deploy.yml`).
+**Files.** `tests/evaluation/`, `datasets/eval_cases.json`, `tests/deployment/`, `backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml` (these three and the two `.dockerignore` files exist), `deployment/aws`, `deployment/scripts/` and `.github/workflows/` (`test.yml`, `security.yml`, `docker-build.yml`, `terraform-validate.yml`, `_deploy.yml`).
 
 **Tests.** Eval metrics meet the thresholds in `PLAN.md`. Deployment tests check compose services, non-root Dockerfiles, `HEALTHCHECK`, and that no `.env` is committed. `docker compose config -q` passes. `make terraform-validate` passes locally. `BASE_URL=http://localhost:8000 make smoke` passes against the local stack.
 

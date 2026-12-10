@@ -10,7 +10,7 @@ description: >-
 
 # CogniDesk AI support platform
 
-_Last updated: 2026-12-08 19:04 +0530_
+_Last updated: 2026-12-10 21:00 +0530_
 
 ## The files, and which one to trust
 
@@ -38,7 +38,7 @@ contract and the tests at once. Change `CLAUDE.md` §5 or §10.1 first if it is 
 
 Of the six larger differences, **D1 (multi-tenancy) is settled**: every data table carries a not-null,
 indexed `tenant_id` from P2-1, the row-level security (RLS) policies are keyed on it from P2-2, one tenant is seeded, and no tenant
-features are built. Repositories are the only place the filter lives, so SQLite's lack of RLS still
+features are built. Repositories are the only place the filter lives, so a missing database policy still
 leaves one enforcement point. See `CLAUDE.md` §6.
 
 **D2, D4 and D6 in `CLAUDE.md` §20 are decided and built**: the `prohibited` risk tier (D2), the in-process

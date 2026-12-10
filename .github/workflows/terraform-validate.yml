@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        cloud: [aws, azure, gcp]
+        cloud: [aws]
     defaults:
       run:
         working-directory: deployment/${{ matrix.cloud }}

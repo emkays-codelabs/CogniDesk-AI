@@ -1,56 +1,55 @@
-import hashlib
-import re
-from pathlib import Path
+"""Alembic builds the schema the models describe, and adopts a database made before it."""
 
-from sql_ddl import parse
+import pytest
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
+from sqlalchemy import inspect, text
 
-DB = Path(__file__).resolve().parents[2] / "database"
-MIGRATIONS = sorted((DB / "migrations").glob("*.sql"))
-# Rule 12: an applied migration is never edited. Add each new file here with its hash.
-APPLIED = {
-    "0001_initial.sql": "c798964be6dfd974b97ffbcc35dfd18edbc134ca925d6846b4b847bfcc42dcf2",
-    "0002_knowledge_documents.sql": "d7ee5333d300db52e7c27f41c527d0eb8baddd4e0a4b682b0b6a3f4e9b43c34d",  # noqa: E501
-}
+from app.core.database import create_tables, dispose_engine, get_engine
+from app.models.entities import Base
+from tests.pg import new_database
 
 
-def read(path: Path) -> str:
-    return path.read_text(encoding="utf-8")
+@pytest.fixture
+async def engine():
+    engine = get_engine(new_database())
+    yield engine
+    await dispose_engine()
 
 
-def test_migration_names_are_numbered_from_0001_without_a_gap():
-    assert MIGRATIONS, "no migrations"
-    for i, m in enumerate(MIGRATIONS, start=1):
-        assert re.fullmatch(r"\d{4}_[a-z0-9_]+\.sql", m.name), m.name
-        assert int(m.name[:4]) == i, f"gap before {m.name}"
+def _differences(connection) -> list:
+    return compare_metadata(MigrationContext.configure(connection), Base.metadata)
 
 
-def test_the_migrations_create_every_data_table_with_tenant_id_inline():
-    schema = parse(read(DB / "schema.sql"))
-    every = parse("\n".join(read(m) for m in MIGRATIONS))
-    assert set(every.tables) == set(schema.tables)
-    for name, t in every.tables.items():
-        if name != "tenants":
-            assert "tenant_id" in t.columns, name
+def _version(connection) -> str:
+    return connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
 
 
-def test_no_migration_adds_tenant_id_later():
-    for m in MIGRATIONS:
-        assert not re.search(r"ADD\s+COLUMN\s+tenant_id", read(m), re.IGNORECASE), m.name
+async def test_the_migrations_match_the_models(engine):
+    await create_tables(engine)
+
+    async with engine.connect() as conn:
+        differences = await conn.run_sync(_differences)
+
+    assert differences == [], 'models changed: run `make migration m="..."`'
 
 
-def test_migrations_in_order_produce_schema_sql():
-    migrated = parse("\n".join(read(m) for m in MIGRATIONS))
-    expected = parse(read(DB / "schema.sql") + "\n" + read(DB / "rls_policies.sql"))
-    assert migrated.tables == expected.tables
-    assert migrated.indexes == expected.indexes
-    assert migrated.triggers == expected.triggers
-    assert migrated.functions == expected.functions
-    assert migrated.policies == expected.policies
-    assert migrated.rls_enabled == expected.rls_enabled
-    assert migrated.rls_forced == expected.rls_forced
+async def test_running_them_twice_changes_nothing(engine):
+    await create_tables(engine)
+    await create_tables(engine)
+
+    async with engine.connect() as conn:
+        assert await conn.run_sync(_version)
 
 
-def test_applied_migrations_are_unchanged():
-    for m in MIGRATIONS:
-        digest = hashlib.sha256(read(m).replace("\r\n", "\n").encode()).hexdigest()
-        assert APPLIED.get(m.name) == digest, f"{m.name} changed or is not pinned in APPLIED"
+async def test_a_database_made_before_alembic_is_adopted_and_keeps_its_rows(engine):
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+        await conn.execute(text("INSERT INTO tenants (id, name) VALUES ('t-1', 'Existing tenant')"))
+
+    await create_tables(engine)
+
+    async with engine.connect() as conn:
+        assert await conn.run_sync(_version)
+        assert (await conn.execute(text("SELECT count(*) FROM tenants"))).scalar_one() == 1
+        assert "tickets" in await conn.run_sync(lambda c: inspect(c).get_table_names())

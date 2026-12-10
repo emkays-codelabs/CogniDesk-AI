@@ -2,7 +2,7 @@
 
 Does: `DocumentStorage` is the small interface the ingestion pipeline uses (put, get, delete by
 key); `LocalDocumentStorage` keeps files under one root folder, which Docker mounts as a persistent
-volume. A later S3 adapter implements the same three methods, and nothing else changes.
+volume. `S3DocumentStorage` keeps them in a private bucket for AWS. `DOCUMENT_STORAGE` picks one.
 Must NOT: let a key leave the root folder, take a key from a user (keys are built from ids), or
 hold ingestion rules.
 """
@@ -60,5 +60,31 @@ class LocalDocumentStorage:
         await asyncio.to_thread(remove)
 
 
+class S3DocumentStorage:
+    def __init__(self, bucket: str, client=None) -> None:
+        if not bucket:
+            raise ValueError("DOCUMENT_BUCKET is required when DOCUMENT_STORAGE=s3")
+        if client is None:
+            import boto3  # only needed on AWS; credentials come from the task role
+
+            client = boto3.client("s3")
+        self._bucket, self._client = bucket, client
+
+    async def put(self, key: str, data: bytes) -> None:
+        await asyncio.to_thread(self._client.put_object, Bucket=self._bucket, Key=key, Body=data)
+
+    async def get(self, key: str) -> bytes:
+        def read() -> bytes:
+            return self._client.get_object(Bucket=self._bucket, Key=key)["Body"].read()
+
+        return await asyncio.to_thread(read)
+
+    async def delete(self, key: str) -> None:
+        await asyncio.to_thread(self._client.delete_object, Bucket=self._bucket, Key=key)
+
+
 def get_storage() -> DocumentStorage:
-    return LocalDocumentStorage(get_settings().document_storage_path)
+    settings = get_settings()
+    if settings.document_storage == "s3":
+        return S3DocumentStorage(settings.document_bucket)
+    return LocalDocumentStorage(settings.document_storage_path)
