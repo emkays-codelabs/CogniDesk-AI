@@ -51,13 +51,13 @@ class TestSettings:
 
     def test_get_settings_is_cached_until_cleared(self, monkeypatch: pytest.MonkeyPatch):
         first = get_settings()
-        monkeypatch.setenv("ENVIRONMENT", "changed")
+        monkeypatch.setenv("ENVIRONMENT", "local")
 
         assert get_settings() is first
-        assert get_settings().environment != "changed"
+        assert get_settings().environment != "local"
 
         get_settings.cache_clear()
-        assert get_settings().environment == "changed"
+        assert get_settings().environment == "local"
 
     def test_cors_origins_accepts_a_comma_separated_list(self, monkeypatch: pytest.MonkeyPatch):
         monkeypatch.setenv("CORS_ORIGINS", "http://localhost:3000, https://console.example.com")

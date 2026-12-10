@@ -43,6 +43,26 @@ def sync_url(database_url: str) -> str:
     return database_url.replace("postgresql+asyncpg://", "postgresql://", 1)
 
 
+def mark() -> int:
+    """A point in the list of databases made so far, for `drop_since`."""
+    return len(_created)
+
+
+def drop_since(point: int) -> None:
+    """Drop the databases made after `point`, so one test's database does not outlive it.
+
+    The test Postgres keeps its data in memory, so a run that kept every per-test database
+    until the end could fill it and fail with "No space left on device".
+    """
+    names = _created[point:]
+    del _created[point:]
+    if not names:
+        return
+    with psycopg.connect(ADMIN_URL, autocommit=True) as conn:
+        for name in names:
+            conn.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+
+
 def drop_databases() -> None:
     with psycopg.connect(ADMIN_URL, autocommit=True) as conn:
         while _created:

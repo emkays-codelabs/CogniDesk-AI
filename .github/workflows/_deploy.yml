@@ -1,12 +1,19 @@
 name: _deploy
 
-# Reusable pipeline: bootstrap-registry -> build-and-push -> plan -> [approval] -> apply -> smoke.
+# Reusable pipeline: preflight -> bootstrap-registry -> build-and-push -> plan -> [approval] -> migrate and apply -> smoke.
 # AWS sign-in is OIDC (no long-lived keys). Prod applies through the GitHub Environment "prod-apply",
-# which needs required reviewers. The Terraform plan holds secrets, so it is never uploaded.
+# which needs required reviewers.
+#
+# The plan job saves the plan; the apply job applies that exact file, so the approval covers what is applied.
+# The three secrets you supply are Terraform ephemeral variables (never written to a plan or the state). The
+# generated Redis token is in the plan, so the stored plan is encrypted (gpg, PLAN_ENCRYPTION_KEY) and kept one day.
+# The database is migrated once, in the apply job, from the image being released; services only verify it.
 # NOT run yet: no AWS account is connected.
 #
-# Repository variables: AWS_ROLE_ARN, AWS_REGION, REGISTRY_URL, BASE_URL, CERTIFICATE_ARN,
-# TF_STATE_BUCKET. Repository secrets: LLM_API_KEY, JWT_SECRET, DB_PASSWORD.
+# Repository variables: AWS_ROLE_ARN, AWS_REGION, REGISTRY_URL, BASE_URL, CERTIFICATE_ARN, TF_STATE_BUCKET,
+# SECRETS_VERSION (raise it to write new secret values), PERMISSIONS_BOUNDARY_ARN, ALARM_EMAIL (optional).
+# Repository secrets: LLM_API_KEY, JWT_SECRET, DATABASE_URL, PLAN_ENCRYPTION_KEY, and optionally SMOKE_EMAIL and
+# SMOKE_PASSWORD (an existing account, for the signed-in smoke checks).
 on:
   workflow_call:
     inputs:
@@ -21,13 +28,24 @@ permissions:
   id-token: write
   contents: read
 
+# One deployment per environment at a time; a second waits instead of racing the first.
+concurrency:
+  group: deploy-${{ inputs.cloud }}-${{ inputs.environment }}
+  cancel-in-progress: false
+
 env:
+  TERRAFORM_VERSION: 1.12.2 # the plan and apply jobs must use the same version
+  AWS_REGION: ${{ vars.AWS_REGION }}
   TF_VAR_llm_api_key: ${{ secrets.LLM_API_KEY }}
   TF_VAR_jwt_secret: ${{ secrets.JWT_SECRET }}
-  TF_VAR_db_password: ${{ secrets.DB_PASSWORD }}
+  TF_VAR_database_url: ${{ secrets.DATABASE_URL }}
+  TF_VAR_secrets_version: ${{ vars.SECRETS_VERSION || '1' }}
   TF_VAR_certificate_arn: ${{ vars.CERTIFICATE_ARN }}
   TF_VAR_public_url: ${{ vars.BASE_URL }}
   TF_VAR_image_tag: ${{ github.sha }}
+  TF_VAR_region: ${{ vars.AWS_REGION }}
+  TF_VAR_alarm_email: ${{ vars.ALARM_EMAIL }}
+  TF_VAR_permissions_boundary_arn: ${{ vars.PERMISSIONS_BOUNDARY_ARN }}
   TF_INIT: >-
     -input=false
     -backend-config=bucket=${{ vars.TF_STATE_BUCKET }}
@@ -35,7 +53,18 @@ env:
     -backend-config=region=${{ vars.AWS_REGION }}
 
 jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: The certificate is issued, in this region and covers the public address
+        run: deployment/scripts/preflight.sh
   bootstrap-registry:
+    needs: preflight
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -44,6 +73,8 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
       - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
       - run: terraform -chdir=deployment/${{ inputs.cloud }} init $TF_INIT
       - name: Create the registry first so images have somewhere to go
         run: >
@@ -72,14 +103,39 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
       - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
       - run: terraform -chdir=deployment/${{ inputs.cloud }} init $TF_INIT
       - run: >
-          terraform -chdir=deployment/${{ inputs.cloud }} plan -input=false
+          terraform -chdir=deployment/${{ inputs.cloud }} plan -input=false -out=tfplan
           -var-file=../environments/${{ inputs.environment }}.tfvars
+      - name: Show the plan to the reviewer (sensitive values are masked by Terraform)
+        run: |
+          {
+            echo '## Terraform plan'
+            echo '```'
+            terraform -chdir=deployment/${{ inputs.cloud }} show -no-color tfplan
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Encrypt the plan (it holds the generated Redis token)
+        env:
+          PLAN_ENCRYPTION_KEY: ${{ secrets.PLAN_ENCRYPTION_KEY }}
+        run: >
+          gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256
+          --passphrase "$PLAN_ENCRYPTION_KEY"
+          --output tfplan.gpg deployment/${{ inputs.cloud }}/tfplan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}
+          path: tfplan.gpg
+          retention-days: 1
   apply:
     needs: plan
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment == 'prod' && 'prod-apply' || inputs.environment }}
+    outputs:
+      alb_dns: ${{ steps.outputs.outputs.alb_dns }}
     steps:
       - uses: actions/checkout@v4
       - uses: aws-actions/configure-aws-credentials@v4
@@ -87,14 +143,45 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
       - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}
+      - name: Decrypt the plan the reviewer approved
+        env:
+          PLAN_ENCRYPTION_KEY: ${{ secrets.PLAN_ENCRYPTION_KEY }}
+        run: >
+          gpg --batch --yes --pinentry-mode loopback --decrypt
+          --passphrase "$PLAN_ENCRYPTION_KEY"
+          --output deployment/${{ inputs.cloud }}/tfplan tfplan.gpg
       - run: terraform -chdir=deployment/${{ inputs.cloud }} init $TF_INIT
-      # Applies what the same commit and variables produce; the plan above is what a reviewer reads.
-      - run: >
-          terraform -chdir=deployment/${{ inputs.cloud }} apply -input=false -auto-approve
-          -var-file=../environments/${{ inputs.environment }}.tfvars
+      # The only place the database is migrated: from the image being released, before the services change.
+      - name: Migrate the database once
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+        run: deployment/scripts/migrate.sh ${{ inputs.cloud }} ${{ inputs.environment }} ${{ vars.REGISTRY_URL }}
+      # Applies the saved plan itself. Terraform refuses it if the state changed since the plan was made.
+      - run: terraform -chdir=deployment/${{ inputs.cloud }} apply -input=false tfplan
+      - id: outputs
+        run: |
+          echo "alb_dns=$(terraform -chdir=deployment/${{ inputs.cloud }} output -raw load_balancer_dns)" >> "$GITHUB_OUTPUT"
+          {
+            echo '## Outbound addresses (allow these in the Supabase network restrictions)'
+            terraform -chdir=deployment/${{ inputs.cloud }} output -json nat_public_ips
+          } >> "$GITHUB_STEP_SUMMARY"
   smoke:
     needs: apply
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: BASE_URL=${{ vars.BASE_URL }} deployment/scripts/smoke_test.sh
+      # ALB_DNS lets the check pass before DNS points at the load balancer, with the real certificate host.
+      - run: deployment/scripts/smoke_test.sh
+        env:
+          BASE_URL: ${{ vars.BASE_URL }}
+          ALB_DNS: ${{ needs.apply.outputs.alb_dns }}
+          EXPECT_DEMO_LOGIN: refused
+          SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}

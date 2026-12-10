@@ -1,0 +1,27 @@
+name: deploy
+
+# Start a deployment by hand. Tests run first; then the reusable pipeline builds, plans, waits for
+# approval (staging and prod) and applies. NOT run yet: no AWS account is connected.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [dev, staging, prod]
+        default: dev
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/test.yml
+  deploy:
+    needs: tests
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      cloud: aws
+      environment: ${{ inputs.environment }}
+    secrets: inherit

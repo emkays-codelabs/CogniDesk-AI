@@ -17,7 +17,7 @@ DEPLOY = ROOT / "deployment"
 CLOUDS = ["aws"]
 ENVS = ["dev", "staging", "prod"]
 SCRIPTS = ["deploy", "build_and_push", "smoke_test", "rollback", "destroy"]
-WORKFLOWS = ["test", "security", "docker-build", "terraform-validate", "_deploy"]
+WORKFLOWS = ["test", "security", "docker-build", "terraform-validate", "_deploy", "deploy"]
 
 
 def _text(path: pathlib.Path) -> str:
@@ -41,7 +41,7 @@ def test_secrets_are_variables_marked_sensitive_with_no_value(cloud):
 
 @pytest.mark.parametrize("cloud", CLOUDS)
 def test_the_state_backend_is_configured_outside_the_code(cloud):
-    assert re.search(r'backend "\w+" \{\}', _text(DEPLOY / cloud / "main.tf"))
+    assert re.search(r'backend "\w+" \{', _text(DEPLOY / cloud / "main.tf"))
 
 
 @pytest.mark.parametrize("env", ENVS)
@@ -114,7 +114,14 @@ def test_the_deploy_pipeline_orders_its_stages_and_gates_prod():
     text = _text(ROOT / ".github" / "workflows" / "_deploy.yml")
     data = yaml.safe_load(text)
     jobs = data["jobs"]
-    assert list(jobs) == ["bootstrap-registry", "build-and-push", "plan", "apply", "smoke"]
+    assert list(jobs) == [
+        "preflight",
+        "bootstrap-registry",
+        "build-and-push",
+        "plan",
+        "apply",
+        "smoke",
+    ]
     assert jobs["apply"]["needs"] == "plan"
     assert "prod-apply" in jobs["apply"]["environment"]
     assert data["permissions"]["id-token"] == "write", "OIDC, not long-lived keys"
@@ -141,3 +148,74 @@ def test_no_env_file_is_committed():
         text=True,
     ).stdout.split()
     assert tracked == []
+
+
+def _main_tf() -> str:
+    return _text(DEPLOY / "aws" / "main.tf")
+
+
+def test_the_state_is_locked_and_encrypted():
+    text = _main_tf()
+    assert "use_lockfile = true" in text
+    assert "encrypt      = true" in text
+    assert 'required_version = ">= 1.11"' in text
+
+
+def test_a_bad_release_rolls_itself_back_and_has_time_to_start():
+    text = _main_tf()
+    # Backend, frontend and worker: each service gets a circuit breaker.
+    assert text.count("deployment_circuit_breaker {") == 3
+    assert text.count("rollback = true") >= 3
+    assert text.count("health_check_grace_period_seconds") == 2
+    assert text.count("wait_for_steady_state") == 2
+
+
+def test_plain_http_only_redirects_and_the_certificate_is_checked():
+    text = _main_tf()
+    redirect = re.search(r'resource "aws_lb_listener" "http_redirect" \{.*?\n\}', text, re.S).group(
+        0
+    )
+    assert 'type = "redirect"' in redirect and "HTTP_301" in redirect
+    assert 'startswith(var.certificate_arn, "arn:aws:acm:${var.region}:")' in text
+    assert "drop_invalid_header_fields = true" in text
+
+
+def test_the_database_is_supabase_and_the_cloud_refuses_demo_login():
+    text = _main_tf()
+    assert "aws_db_instance" not in text, "the database is Supabase, not RDS"
+    assert '{ name = "DEMO_MODE", value = "false" }' in text
+    assert '{ name = "TRUSTED_PROXY_HOPS", value = "1" }' in text
+    assert 'variable "demo_mode"' not in _text(DEPLOY / "aws" / "variables.tf")
+    variables = _text(DEPLOY / "aws" / "variables.tf")
+    assert "sslmode=require" in variables and ":6543" in variables
+
+
+def test_documents_bucket_refuses_unencrypted_requests_and_registries_expire_old_images():
+    text = _main_tf()
+    assert "aws:SecureTransport" in text
+    assert "aws_ecr_lifecycle_policy" in text
+
+
+def test_alarms_exist_for_server_errors_and_unhealthy_hosts():
+    text = _main_tf()
+    assert "HTTPCode_Target_5XX_Count" in text and "UnHealthyHostCount" in text
+
+
+def test_scripts_check_the_account_and_the_images_before_changing_anything():
+    for name in ["deploy", "rollback"]:
+        text = _text(DEPLOY / "scripts" / f"{name}.sh")
+        assert "EXPECTED_AWS_ACCOUNT_ID" in text
+        assert "aws ecr describe-images" in text
+    assert "--platform linux/amd64" in _text(DEPLOY / "scripts" / "build_and_push.sh")
+    assert "--retry" in _text(DEPLOY / "scripts" / "smoke_test.sh")
+
+
+def test_deploys_start_from_a_caller_workflow_that_runs_the_tests_first():
+    caller = yaml.safe_load(_text(ROOT / ".github" / "workflows" / "deploy.yml"))
+    triggers = caller.get("on") or caller[True]
+    assert "workflow_dispatch" in triggers
+    assert caller["jobs"]["deploy"]["needs"] == "tests"
+    reusable = yaml.safe_load(_text(ROOT / ".github" / "workflows" / "_deploy.yml"))
+    assert "concurrency" in reusable
+    tests = yaml.safe_load(_text(ROOT / ".github" / "workflows" / "test.yml"))
+    assert "workflow_call" in (tests.get("on") or tests[True])

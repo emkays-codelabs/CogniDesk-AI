@@ -17,8 +17,10 @@ logger = logging.getLogger(__name__)
 class RateLimitMiddleware:
     """Fixed-window limit per client (N2): at most `limit` requests per 60-second window.
 
-    Plain ASGI, like RequestIdMiddleware. The client is the socket peer, never a header such as
-    X-Forwarded-For, which a caller can forge to get a fresh budget. If Redis is unreachable the
+    Plain ASGI, like RequestIdMiddleware. The client is the socket peer, never a header a caller can
+    forge. The one exception is `trusted_proxy_hops`: behind that many load balancers the client is
+    the Nth entry from the right of X-Forwarded-For, the part the load balancer itself appended;
+    anything a caller put to the left of it is ignored. If Redis is unreachable the
     request is let through and an error is logged: an outage in the limiter must not take the API
     down with it.
     """
@@ -28,10 +30,23 @@ class RateLimitMiddleware:
         app: ASGIApp,
         limit: int,
         clock: Callable[[], float] = time.time,
+        trusted_proxy_hops: int = 0,
     ) -> None:
         self.app = app
         self.limit = limit
         self.clock = clock
+        self.trusted_proxy_hops = trusted_proxy_hops
+
+    def _client(self, scope: Scope) -> str:
+        peer = scope["client"][0] if scope.get("client") else "unknown"
+        if self.trusted_proxy_hops <= 0:
+            return peer
+        headers = dict(scope.get("headers") or [])
+        forwarded = headers.get(b"x-forwarded-for", b"").decode("latin-1")
+        hops = [h.strip() for h in forwarded.split(",") if h.strip()]
+        if len(hops) < self.trusted_proxy_hops:
+            return peer
+        return hops[-self.trusted_proxy_hops]
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope["path"].startswith(EXEMPT_PREFIXES):
@@ -40,7 +55,7 @@ class RateLimitMiddleware:
 
         now = int(self.clock())
         window = now // WINDOW_SECONDS
-        client = scope["client"][0] if scope.get("client") else "unknown"
+        client = self._client(scope)
         key = f"ratelimit:{client}:{window}"
         try:
             redis = get_redis()

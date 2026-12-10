@@ -1,6 +1,6 @@
 # CLAUDE.md – CogniDesk AI, Project 1: Autonomous Customer Support & Resolution Platform
 
-_Last updated: 2026-12-10 21:00 +0530_
+_Last updated: 2026-12-10 23:37 +0530_
 
 This file is the single source of truth for building "Autonomous Customer Support & Resolution Platform". Read it before writing any code. When this file and a phase plan disagree, this file wins; update it first, then the code. The upstream product and architecture documents it is derived from are in `docs/` (§1.1).
 
@@ -168,7 +168,7 @@ database/      alembic/ (migrations) · schema.sql · rls_policies.sql · seed.s
 sample_data/   tickets.json · customers.json · subscriptions.json · workspaces.json · incidents.json
                previous_resolutions.json · products.json · knowledge_base/*.md (15 articles)
 tests/         unit/ · api/ · rag/ · agents/ · workflow/ · evaluation/ · deployment/
-deployment/    aws/ · environments/ · scripts/   (a kubernetes/ folder only if D5 is accepted)
+deployment/    README.md (AWS deployment guide) · aws/ · environments/ · scripts/   (a kubernetes/ folder only if D5 is accepted)
 data/          (git-ignored) uploaded documents when run outside Docker
 docs/          07_GIT_WORKFLOW.md · 08_CLAUDE_SETUP.md · 09_PHASE_DOCUMENTATION.md · 11_USER_GUIDE.md (step-by-step guide for a new agent, sign-in to resolution) · 12_GLOSSARY.md (every abbreviation written out) · 13_MCP_INTEGRATION.md (the optional MCP server, Claude Desktop setup, security)
                05_ARCHITECTURE.md · 06_API_CONTRACT.md (the API contract – source of truth for routes and types)
@@ -417,7 +417,7 @@ tags, summary) → `chunk_article` → embeddings → vector store + BM25 → `H
 - **Secrets:** never in code, never in memory notes, never in logs. Only `.env` (git-ignored; copy it from the
   placeholders-only `.env.example`, and the variable list is §10.1). `tests/unit/test_env_settings.py` checks that no
   `.env` file is tracked and that the template holds no secret value.
-- **Sign-in:** demo login (`DEMO_MODE=true`, no password), or email and password checked against `profiles.password_hash` (scrypt, `backend/app/core/passwords.py`, at least 12 characters). An administrator creates accounts with `python -m app.services.user_admin <email> <role> "Name"`; there is no self-registration, password reset screen or lockout beyond the rate limit. With `ENVIRONMENT` staging or prod the app refuses to start with demo login or a weak `JWT_SECRET`.
+- **Sign-in:** demo login (`DEMO_MODE=true`, no password), or email and password checked against `profiles.password_hash` (scrypt, `backend/app/core/passwords.py`, at least 12 characters). An administrator creates accounts with `python -m app.services.user_admin <email> <role> "Name"`; there is no self-registration, password reset screen or lockout beyond the rate limit. In any `ENVIRONMENT` other than `development`, `local` or `test` (so `dev`, `staging` and `prod` too) the app refuses to start with demo login or a weak `JWT_SECRET`; the AWS Terraform also fixes `DEMO_MODE=false`.
 - **JWT:** hash-based message authentication code (HMAC) with SHA-256 (HS256) via PyJWT, `JWT_SECRET`. Demo tokens
   expire in 8 h.
 - **Rate limit (N2):** fixed window per client in Redis, `RATE_LIMIT_PER_MINUTE` (demo 120).
@@ -465,6 +465,8 @@ EMBEDDING_BASE_URL      empty falls back to the LLM base URL
 VECTOR_STORE            memory (tests) | pgvector
 APPROVAL_REQUIRED_FOR_REFUNDS=true, MAX_REFUND_WITHOUT_APPROVAL=0
 TOOL_TIMEOUT_SECONDS, APPROVAL_TIMEOUT_MINUTES (default 1440), WORKER_MODE (inprocess | queue), RATE_LIMIT_PER_MINUTE, SAMPLE_DATA_DIR
+RUN_MIGRATIONS (default true; false in the cloud, where the pipeline migrates once with `python -m app.migrate` and every service only verifies the schema)
+TRUSTED_PROXY_HOPS (default 0; set 1 behind the AWS load balancer so the rate limit counts each real client)
 DOCUMENT_STORAGE (local | s3), DOCUMENT_BUCKET, DOCUMENT_STORAGE_PATH (./data/documents), MAX_UPLOAD_MB (10)   uploaded knowledge documents: where originals are kept, and the size limit
 LANGCHAIN_TRACING_V2, LANGCHAIN_API_KEY, LANGCHAIN_PROJECT (cognidesk-support)
 ```
@@ -609,7 +611,7 @@ Git and GitHub flow is in [`docs/07_GIT_WORKFLOW.md`](docs/07_GIT_WORKFLOW.md). 
 
 ## 15. Containers, infrastructure, delivery
 
-- **Built today:** the two Dockerfiles, the two `.dockerignore` files and `docker-compose.yml`. `deployment/` (Terraform for three clouds, five scripts, var-files) and `.github/workflows/` (five workflows) are written; the Terraform is validated and nothing is applied, and no workflow has run.
+- **Built today:** the two Dockerfiles, the two `.dockerignore` files and `docker-compose.yml`. `deployment/` (Terraform for AWS, five scripts, var-files, and a deployment guide in `deployment/README.md`) and `.github/workflows/` (five workflows) are written; the Terraform is validated and nothing is applied, and no workflow has run.
 - **Docker:** `backend/Dockerfile` (multi-stage, `python:3.12-slim`, non-root `app`, `HEALTHCHECK` on
   `/health/live`) built with context = repository root. `frontend/Dockerfile` (`node:22-alpine`,
   `output: "standalone"`, non-root, `HEALTHCHECK` on `/api/health`). Pin base images before production.
@@ -619,8 +621,10 @@ Git and GitHub flow is in [`docs/07_GIT_WORKFLOW.md`](docs/07_GIT_WORKFLOW.md). 
   (networking, container-registry, secrets, compute, load-balancer, monitoring, redis). Environments are
   var-files (`environments/{dev,staging,prod}/terraform.tfvars`), never copies of code. Remote state via
   `backend.hcl` (git-ignored). Secrets only through `TF_VAR_*` environment variables, never in committed files.
-- **Mapping:** ECR, ECS Fargate, ALB, RDS PostgreSQL with pgvector, ElastiCache, S3, Secrets Manager, CloudWatch.
-  The LLM and embedding API (Euron) is external.
+- **Mapping:** ECR, ECS Fargate, ALB, ElastiCache, S3, Secrets Manager, CloudWatch. The database is **Supabase PostgreSQL with pgvector**
+  (owner decision, 2026-12-10), outside AWS: Terraform takes its connection string as `TF_VAR_database_url`, and the app reads
+  `?sslmode=require` (`asyncpg_url` in `backend/app/core/database.py`). Use the **session pooler** (port 5432, works over IPv4; the direct connection is IPv6 only and the tasks have no IPv6), not the
+  transaction pooler. The LLM and embedding API (Euron) is external. Not run against a real Supabase project. Migration `0004` revokes the Supabase `anon` and `authenticated` roles from every table (the Data API must also be off). The Terraform adds a state lock file, an ECS deployment circuit breaker with automatic rollback, an HTTP-to-HTTPS redirect, ECR lifecycle and S3 TLS-only policies, CloudWatch alarms, private subnets with a NAT gateway for every task and the cache (no public addresses), Redis with TLS and an access token, and write-only (state-free) app secrets. The pipeline migrates once from the release image (`RUN_MIGRATIONS=false` on every service, which only verifies the schema), applies the exact saved and encrypted plan, and checks the certificate first; the deploy role's least-privilege policies and permissions boundary are in `deployment/iam/`. `deploy.yml` is the manual entry point that runs the tests first. Written and validated offline only, never planned against a real account; `scripts/check_database.py` checks a hosted database and has not been run against Supabase.
 - **Scripts:** `deployment/scripts/{deploy,build_and_push,smoke_test,rollback,destroy}.sh <cloud> <env>`.
   `--auto-approve` is refused for staging and prod by the script itself.
 - **CI (GitHub Actions):** `test.yml` (ruff, pytest, npm lint/test/build per matrix), `security.yml`
@@ -744,7 +748,7 @@ optional and is not a core exit criterion. All 14 phases are done and have their
   through make. Check each remaining target when the task that creates it lands (see `TASKS.md`), and fix this
   file if one differs.
 - Resolved in Phase 14: the per-environment var-files are `deployment/environments/<env>.tfvars`, not `terraform.tfvars`, so they can be committed while `terraform.tfvars` stays ignored. They hold non-secret sizing only.
-- Final deployment target: AWS (ECR, ECS Fargate, ALB, RDS, ElastiCache, S3, Secrets Manager, CloudWatch). The Azure and GCP roots were removed on 2026-12-08.
+- Final deployment target: AWS (ECR, ECS Fargate, ALB, ElastiCache, S3, Secrets Manager, CloudWatch, with Supabase PostgreSQL as the database). The Azure and GCP roots were removed on 2026-12-08.
 - Not built from the PRD (do not claim): take-over and assign controls beyond `PATCH /tickets/{id}`, and write-capable MCP (D3, deferred by the owner on 2026-12-05).
 - The upstream PRD, HLD and LLD are now in `docs/` (§1.1). The remaining course documents, and the
   `../deployment-agent/` and `../shared-infrastructure/` paths they reference, are still outside this

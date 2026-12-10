@@ -11,7 +11,7 @@ import sys
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import create_tables, current_tenant, dispose_engine, get_sessionmaker
+from app.core.database import current_tenant, dispose_engine, ensure_schema, get_sessionmaker
 from app.core.passwords import MIN_LENGTH, hash_password
 from app.models.entities import Tenant
 from app.repositories.profiles import ProfileRepository
@@ -48,7 +48,7 @@ async def add_user(
 
 
 async def _main(email: str, role: str, full_name: str, password: str) -> None:
-    await create_tables()
+    await ensure_schema()
     async with get_sessionmaker()() as session:
         outcome = await add_user(session, email, role, full_name, password)
         print(f"{outcome}: {email} ({role})")

@@ -52,7 +52,7 @@ async def test_a_short_password_is_not_accepted(client):
             await add_user(session, "a@example.com", "viewer", "A", "short")
 
 
-@pytest.mark.parametrize("environment", ["staging", "prod", "production"])
+@pytest.mark.parametrize("environment", ["dev", "staging", "prod", "production"])
 def test_unsafe_settings_stop_the_app_outside_development(environment):
     with pytest.raises(ValidationError, match="DEMO_MODE"):
         Settings(environment=environment, demo_mode=True, jwt_secret="x" * 40)

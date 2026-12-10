@@ -19,7 +19,7 @@ import redis
 from sqlalchemy.ext import asyncio as sa_asyncio
 from sqlalchemy.pool import NullPool
 
-from tests.pg import REDIS_URL, drop_databases, new_database
+from tests.pg import REDIS_URL, drop_databases, drop_since, mark, new_database
 
 if TYPE_CHECKING:
     from fastapi.testclient import TestClient
@@ -125,6 +125,14 @@ def _fresh_redis() -> Iterator[None]:
     get_redis.cache_clear()
     yield
     get_redis.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def _drop_this_tests_databases() -> Iterator[None]:
+    """Drop the private databases a test made once it ends (every one is function scoped)."""
+    point = mark()
+    yield
+    drop_since(point)
 
 
 @pytest.fixture(scope="session", autouse=True)

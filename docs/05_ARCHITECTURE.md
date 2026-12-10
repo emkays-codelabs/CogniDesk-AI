@@ -1,6 +1,6 @@
 # CogniDesk AI architecture
 
-_Last updated: 2026-12-10 21:00 +0530_
+_Last updated: 2026-12-10 23:37 +0530_
 
 Target architecture for the autonomous support-resolution platform. `CLAUDE.md` wins if this document disagrees with it.
 
@@ -418,7 +418,7 @@ Tests do not use this stack: they use `docker-compose.test.yml` (PostgreSQL and 
 
 ## 8. Cloud infrastructure
 
-Terraform has one root, `deployment/aws`, with flat files for networking, container registry, secrets, compute, load balancing, monitoring and Redis. Environments are var-files, `deployment/environments/{dev,staging,prod}.tfvars`, not copies of the code. Remote state uses a git-ignored `backend.hcl`. Secrets enter only as `TF_VAR_*`. The root is validated with `make terraform-validate` and never applied. It describes the frontend, backend and worker services, Relational Database Service (RDS) PostgreSQL with pgvector, Redis, a shared Elastic File System (EFS) volume for uploads and a Hypertext Transfer Protocol Secure (HTTPS) listener, which needs a certificate and a domain you supply. The services are Elastic Container Registry (ECR), Elastic Container Service (ECS) Fargate and Application Load Balancer (ALB).
+Terraform has one root, `deployment/aws`, with flat files for networking, container registry, secrets, compute, load balancing, monitoring and Redis. Environments are var-files, `deployment/environments/{dev,staging,prod}.tfvars`, not copies of the code. Remote state uses a git-ignored `backend.hcl`. Secrets enter only as `TF_VAR_*`. The root is validated with `make terraform-validate` and never applied. It describes the frontend, backend and worker services, Redis, an S3 bucket for uploads and a Hypertext Transfer Protocol Secure (HTTPS) listener, which needs a certificate and a domain you supply. The services are Elastic Container Registry (ECR), Elastic Container Service (ECS) Fargate and Application Load Balancer (ALB).
 
 Only the **LLM API** and the domain with its certificate stay outside the Terraform. AWS is the only deployment target (the Azure and GCP roots were removed on 2026-12-08). The AWS design is on hold until the owner decides it.
 
@@ -428,12 +428,14 @@ Image tags equal the git Secure Hash Algorithm (SHA). The image that was tested 
 
 ### 8.1 AWS
 
+Step-by-step deployment, prerequisites and known gaps: [`deployment/README.md`](../deployment/README.md). Status: written and validated, never deployed.
+
 | Module | Service |
 |---|---|
 | Networking | Virtual private cloud (VPC) |
 | Container registry | ECR |
 | Compute | ECS Fargate: frontend, backend and worker services |
-| Database | RDS PostgreSQL 16 with pgvector |
+| Database | Supabase PostgreSQL with pgvector (outside AWS; address in Secrets Manager) |
 | Uploaded documents | S3 (private, encrypted, versioned) |
 | Load balancer | ALB |
 | Secrets | Secrets Manager |
@@ -463,7 +465,7 @@ flowchart TB
     ApiTask --> Cache
     ApiTask --> Secrets
     ApiTask -.-> Logs
-    ApiTask --> DB[("RDS PostgreSQL + pgvector")]
+    ApiTask --> DB[("Supabase PostgreSQL + pgvector")]
     ApiTask --> Files[("S3 documents")]
     Worker --> Cache
     Worker --> DB

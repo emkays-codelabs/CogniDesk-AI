@@ -17,7 +17,7 @@ class Clock:
         return self.now
 
 
-def _client(limit: int, clock: Clock) -> TestClient:
+def _client(limit: int, clock: Clock, hops: int = 0) -> TestClient:
     app = FastAPI()
 
     @app.get("/ping")
@@ -28,7 +28,7 @@ def _client(limit: int, clock: Clock) -> TestClient:
     async def live() -> dict[str, str]:
         return {"status": "ok"}
 
-    app.add_middleware(RateLimitMiddleware, limit=limit, clock=clock)
+    app.add_middleware(RateLimitMiddleware, limit=limit, clock=clock, trusted_proxy_hops=hops)
     app.add_middleware(RequestIdMiddleware)
     return TestClient(app)
 
@@ -38,8 +38,8 @@ def build():
     """Clients held open, so each keeps one event loop for its Redis connection."""
     opened: list[TestClient] = []
 
-    def make(limit: int, clock: Clock) -> TestClient:
-        opened.append(_client(limit, clock).__enter__())
+    def make(limit: int, clock: Clock, hops: int = 0) -> TestClient:
+        opened.append(_client(limit, clock, hops).__enter__())
         return opened[-1]
 
     yield make
@@ -112,3 +112,26 @@ def test_the_redis_client_is_cached():
     first = get_redis()
     assert get_redis() is first
     assert type(first).__module__.startswith("redis")
+
+
+def test_behind_a_load_balancer_each_real_client_gets_its_own_budget(build):
+    client = build(1, Clock(), hops=1)
+
+    # The caller forges the left side; the load balancer appends the real address on the right.
+    first = client.get("/ping", headers={"X-Forwarded-For": "6.6.6.6, 203.0.113.7"})
+    second = client.get("/ping", headers={"X-Forwarded-For": "7.7.7.7, 203.0.113.7"})
+    other = client.get("/ping", headers={"X-Forwarded-For": "7.7.7.7, 198.51.100.9"})
+
+    assert first.status_code == 200
+    assert second.status_code == 429  # same real client, a different forged prefix
+    assert other.status_code == 200  # a different real client
+
+
+def test_the_header_is_ignored_when_no_proxy_is_trusted(build):
+    client = build(1, Clock())
+
+    first = client.get("/ping", headers={"X-Forwarded-For": "1.1.1.1"})
+    second = client.get("/ping", headers={"X-Forwarded-For": "2.2.2.2"})
+
+    assert first.status_code == 200
+    assert second.status_code == 429  # a forged header does not buy a fresh budget

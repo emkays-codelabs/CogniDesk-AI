@@ -23,9 +23,13 @@ region="$(echo "$registry" | cut -d. -f4)"
 backend="$registry/cognidesk-$env-backend:$sha"
 frontend="$registry/cognidesk-$env-frontend:$sha"
 
+caller="$(aws sts get-caller-identity --query Account --output text)"
+[ "$caller" = "$(echo "$registry" | cut -d. -f1)" ] \
+  || { echo "refused: signed in to account $caller, but the registry belongs to $(echo "$registry" | cut -d. -f1)" >&2; exit 5; }
+
 aws ecr get-login-password --region "$region" | docker login --username AWS --password-stdin "$registry"
-docker build -f backend/Dockerfile -t "$backend" .
-docker build -f frontend/Dockerfile --build-arg "NEXT_PUBLIC_API_URL=$api_url" -t "$frontend" frontend
+docker build --platform linux/amd64 -f backend/Dockerfile -t "$backend" .
+docker build --platform linux/amd64 -f frontend/Dockerfile --build-arg "NEXT_PUBLIC_API_URL=$api_url" -t "$frontend" frontend
 docker push "$backend"
 docker push "$frontend"
 echo "pushed $env images tagged $sha"

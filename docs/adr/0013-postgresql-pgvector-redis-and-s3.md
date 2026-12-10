@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (built 2026-12-08). Supersedes 0006 and the store choice in 0005.
+Accepted (built 2026-12-08). Supersedes 0006 and the store choice in 0005. The cloud database part is changed by [0015](0015-supabase-postgresql-as-the-cloud-database.md).
 
 ## Context
 

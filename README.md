@@ -1,6 +1,6 @@
 # CogniDesk AI
 
-_Last updated: 2026-12-10 21:00 +0530_
+_Last updated: 2026-12-10 23:37 +0530_
 
 > **Intelligent Resolution. Human-Controlled Decisions.**
 >
@@ -128,7 +128,7 @@ answers requests. What exists today:
   file, and the decision records are all checked, so a document that drifts fails the build.
 - A Claude Code setup in `.claude/` (see [6.2](#62-working-with-claude-code)).
 - The written specification and plan (see [7](#7-where-to-find-things)).
-- Architecture decision records in `docs/adr/`: fourteen decisions recorded. Two were built on 2026-12-04 (the prohibited tool tier and the harder evaluation bar) and two are deferred (write-capable MCP and Kubernetes).
+- Architecture decision records in `docs/adr/`: fifteen decisions recorded. Two were built on 2026-12-04 (the prohibited tool tier and the harder evaluation bar) and two are deferred (write-capable MCP and Kubernetes).
 - The system diagrams and the API contract in `docs/`. The routes in the contract are built.
 
 - **Language-model layer and agents (Phase 9):** a `get_llm()` factory with a deterministic fake provider and an

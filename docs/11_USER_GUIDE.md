@@ -33,7 +33,7 @@ The sample tickets (CD-1001 to CD-1013) and 15 help articles load by themselves.
 
 ### 2.2 On AWS
 
-The AWS setup is written (Terraform in `deployment/aws`: containers on Elastic Container Service Fargate, a PostgreSQL database, Redis, file storage in S3) but **has never been run against a real account**. Treat it as planned, not available. It needs an AWS account, a domain with a certificate and the deployment scripts in `deployment/scripts`; demo sign-in is refused there for staging and production.
+The AWS setup is written (Terraform in `deployment/aws`: containers on Elastic Container Service Fargate, a PostgreSQL database, Redis, file storage in S3) but **has never been run against a real account** (the database there is Supabase; see `deployment/README.md` for the steps and prerequisites). Treat it as planned, not available. It needs an AWS account, a domain with a certificate and the deployment scripts in `deployment/scripts`; demo sign-in is refused there for staging and production.
 
 ## 3. Open CogniDesk AI and sign in
 

@@ -4,9 +4,11 @@ import uuid
 from collections.abc import AsyncIterator
 from contextvars import ContextVar
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import event, inspect, text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -50,8 +52,18 @@ def _restrict(session, transaction, connection) -> None:
     connection.exec_driver_sql("SET LOCAL ROLE cognidesk_rls")
 
 
+def asyncpg_url(url: str) -> str:
+    """Accept the libpq spelling `?sslmode=require` (what a hosted database such as Supabase gives).
+
+    The other drivers (psycopg for checkpoints and vectors) read `sslmode`; asyncpg wants `ssl`.
+    """
+    parts = urlsplit(url)
+    query = [(("ssl" if k == "sslmode" else k), v) for k, v in parse_qsl(parts.query)]
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
 def _make_engine(url: str) -> AsyncEngine:
-    engine = create_async_engine(url)
+    engine = create_async_engine(asyncpg_url(url))
     event.listen(engine.sync_engine, "begin", set_tenant)
     return engine
 
@@ -93,6 +105,53 @@ async def create_tables(engine: AsyncEngine | None = None) -> None:
         # The backend and the worker start together; the lock makes the second one wait.
         await conn.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": MIGRATION_LOCK})
         await conn.run_sync(_migrate)
+
+
+class SchemaNotCurrent(RuntimeError):
+    """The database is behind this build's migrations and this process may not migrate it."""
+
+
+def _alembic_config() -> Config:
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS).replace("%", "%%"))
+    return config
+
+
+async def verify_schema(engine: AsyncEngine | None = None) -> str:
+    """Check, without changing anything, that the database has this build's migrations.
+
+    Returns the database revision. A database at a revision this build does not know is newer than
+    the build (a rollback to an older image), which is allowed because migrations are additive.
+    """
+    engine = engine or get_engine()
+    scripts = ScriptDirectory.from_config(_alembic_config())
+    head = scripts.get_current_head()
+    async with engine.connect() as conn:
+        present = await conn.run_sync(lambda c: "alembic_version" in inspect(c).get_table_names())
+        revision = (
+            (await conn.execute(text("SELECT version_num FROM alembic_version"))).scalar()
+            if present
+            else None
+        )
+    if revision is None:
+        raise SchemaNotCurrent(
+            "the database has no migrations applied; run `python -m app.migrate`"
+        )
+    known = revision in {script.revision for script in scripts.walk_revisions()}
+    if revision != head and known:
+        raise SchemaNotCurrent(
+            f"the database is at {revision} but this build needs {head}; "
+            "run `python -m app.migrate`"
+        )
+    return revision
+
+
+async def ensure_schema(engine: AsyncEngine | None = None) -> None:
+    """Migrate (RUN_MIGRATIONS=true) or only verify (false), as the process is configured."""
+    if get_settings().run_migrations:
+        await create_tables(engine)
+    else:
+        await verify_schema(engine)
 
 
 async def dispose_engine() -> None:

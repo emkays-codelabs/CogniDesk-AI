@@ -3,7 +3,7 @@ from functools import lru_cache
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit, urlunsplit
 
-from pydantic import SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 REDACTED = "***"
@@ -73,6 +73,13 @@ class Settings(BaseSettings):
     # queue: it queues them in Redis for the separate `python -m app.worker` process.
     worker_mode: Literal["inprocess", "queue"] = "inprocess"
     rate_limit_per_minute: int = 120
+    # Load balancers in front of the app (0 = none, the socket peer is the client). Behind one AWS
+    # Application Load Balancer set 1: the client is the last X-Forwarded-For entry it appended.
+    trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
+    # True: each process migrates the database at startup (local, Docker, tests). False: it only
+    # checks that the schema is current and refuses to start otherwise; the cloud migrates once,
+    # from the pipeline, with `python -m app.migrate`.
+    run_migrations: bool = True
     sample_data_dir: str = "./sample_data"
 
     # Observability
@@ -87,7 +94,9 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _safe_outside_development(self) -> "Settings":
-        if self.environment.lower() not in {"staging", "prod", "production"}:
+        # Only these may use demo login and a throwaway secret. Any other name (dev, staging,
+        # prod) is a deployed environment: a typo or a new name fails safe rather than open.
+        if self.environment.lower() in {"development", "local", "test"}:
             return self
         if self.demo_mode:
             raise ValueError("DEMO_MODE must be false here: demo login needs no password")

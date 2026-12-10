@@ -23,7 +23,7 @@ from app.api.settings import router as settings_router
 from app.api.tickets import router as tickets_router
 from app.api.workflow import router as workflow_router
 from app.core.config import get_settings, redact_url
-from app.core.database import create_tables, dispose_engine, get_sessionmaker
+from app.core.database import SchemaNotCurrent, dispose_engine, ensure_schema, get_sessionmaker
 from app.core.logging import setup_logging
 from app.middleware.audit import AuditMiddleware
 from app.middleware.rate_limit import RateLimitMiddleware
@@ -55,8 +55,10 @@ async def _sweep_expired_approvals(interval: float = APPROVAL_SWEEP_SECONDS) -> 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     try:
-        await create_tables()
+        await ensure_schema()
         await bootstrap_demo_data()
+    except SchemaNotCurrent:
+        raise  # a build that cannot use the schema must not start: ECS then rolls the release back
     except Exception as exc:
         # Log the class and a redacted URL only: SQLAlchemy messages can echo the URL, and a bad
         # database must still let /health/ready report `degraded` instead of failing startup.
@@ -115,7 +117,11 @@ def create_app() -> FastAPI:
     # first, is CORS -> RequestId -> RateLimit -> Audit (N6). A 429 therefore still carries the
     # request id and CORS headers, and the audit row sees the id RequestId already bound.
     app.add_middleware(AuditMiddleware)
-    app.add_middleware(RateLimitMiddleware, limit=settings.rate_limit_per_minute)
+    app.add_middleware(
+        RateLimitMiddleware,
+        limit=settings.rate_limit_per_minute,
+        trusted_proxy_hops=settings.trusted_proxy_hops,
+    )
     app.add_middleware(RequestIdMiddleware)
     app.add_middleware(
         CORSMiddleware,

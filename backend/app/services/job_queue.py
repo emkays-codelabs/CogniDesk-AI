@@ -15,6 +15,7 @@ from typing import Any
 from redis.exceptions import TimeoutError as RedisTimeout
 
 from app.core.config import get_settings
+from app.core.database import current_tenant
 from app.core.redis import get_redis
 
 logger = logging.getLogger(__name__)
@@ -29,6 +30,8 @@ def queue_mode() -> bool:
 async def _push(job: dict[str, Any]) -> bool:
     if not queue_mode():
         return False
+    # Every job names the tenant it runs for, so the worker never falls back to a default one.
+    job = {"tenant": current_tenant.get(), **job}
     await get_redis().lpush(QUEUE_KEY, json.dumps(job))
     logger.info("job queued", extra={"kind": job["kind"], "run_id": job.get("run_id")})
     return True

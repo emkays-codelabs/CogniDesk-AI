@@ -6,6 +6,7 @@ from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import get_settings
+from app.core.database import asyncpg_url
 from app.models.entities import Base
 
 # Tables other components create and own, so autogenerate must leave them alone.
@@ -31,7 +32,7 @@ def run(connection) -> None:
 
 
 async def run_from_command_line() -> None:
-    engine = create_async_engine(get_settings().database_url)
+    engine = create_async_engine(asyncpg_url(get_settings().database_url))
     async with engine.begin() as connection:
         await connection.run_sync(run)
     await engine.dispose()

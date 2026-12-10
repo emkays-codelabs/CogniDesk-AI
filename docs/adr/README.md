@@ -63,3 +63,4 @@ sections 6 and 20.
 | [0012](0012-the-harder-evaluation-bar-and-a-red-team-set.md) | The harder evaluation bar and a red-team set | Accepted (built 2026-12-04) | D6 |
 | [0013](0013-postgresql-pgvector-redis-and-s3.md) | PostgreSQL with pgvector, Redis and S3 | Accepted (built 2026-12-08) | Owner decision |
 | [0014](0014-the-application-checks-its-own-passwords.md) | The application checks its own passwords | Accepted (built 2026-12-08) | Owner decision |
+| [0015](0015-supabase-postgresql-as-the-cloud-database.md) | Supabase PostgreSQL as the cloud database | Accepted (2026-12-10, not deployed) | Owner decision |

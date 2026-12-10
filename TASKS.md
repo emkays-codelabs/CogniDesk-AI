@@ -1,6 +1,6 @@
 # CogniDesk AI — Task tracker
 
-_Last updated: 2026-12-10 21:11 +0530_
+_Last updated: 2026-12-10 23:37 +0530_
 
 > Concise checklist for GitHub-visible progress.
 > Task definitions record how each task was built; since 2026-12-08 SQLite, fakeredis and Qdrant are replaced by PostgreSQL (with pgvector) and Redis, and only AWS Terraform remains.
@@ -983,6 +983,7 @@ Not a build phase and not counted below. On 2026-12-05 the Knowledge Hub documen
 | Email and password sign-in (the app's own, no outside service); unsafe-settings guard | Completed ✅ | Tests pass; tried on the Docker stack on 2026-12-08 |
 | GitHub test and security jobs | Pending ❌ | Fixes written; not yet pushed or confirmed |
 | Root documents and API contract updated | Completed ✅ | Document tests |
+| Cloud database: Supabase PostgreSQL instead of RDS (Terraform, `sslmode` support, ADR 0015) | Completed ✅ | Terraform validates and tests pass; not run against a real Supabase project |
 | AWS deployment: deploy workflow, domain, backups | Pending ❌ | Deferred by the owner |
 
 ## Progress summary
